@@ -6,7 +6,17 @@ echo   Site-Builder SAAS  -  STOP
 echo ============================================
 echo.
 
-echo [1/2] Killing frontend/backend (ports 3200 / 3001)...
+echo [1/3] Killing by recorded PID (whole process tree)...
+if exist ".run\api.pid" (
+  for /f "usebackq" %%i in (".run\api.pid") do taskkill /F /T /PID %%i >nul 2>&1
+  del ".run\api.pid" >nul 2>&1
+)
+if exist ".run\web.pid" (
+  for /f "usebackq" %%i in (".run\web.pid") do taskkill /F /T /PID %%i >nul 2>&1
+  del ".run\web.pid" >nul 2>&1
+)
+
+echo [2/3] Port fallback (3200 / 3001)...
 for %%p in (3200 3001) do (
   for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":%%p " ^| findstr LISTENING') do (
     taskkill /F /T /PID %%a >nul 2>&1
@@ -14,7 +24,7 @@ for %%p in (3200 3001) do (
   )
 )
 
-echo [2/2] Stopping database containers...
+echo [3/3] Stopping database containers...
 docker compose stop
 if errorlevel 1 echo        WARN: docker not running - skipped
 

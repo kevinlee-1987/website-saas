@@ -13,14 +13,14 @@ if errorlevel 1 echo        WARN: docker not running/installed - DB skipped (ok 
 echo [2/3] Starting backend API (port 3001) in background...
 powershell -NoProfile -Command "Start-Process cmd -ArgumentList '/c npm --prefix apps/api run start:dev > _api.log 2>&1' -WindowStyle Hidden"
 
-echo [3/3] Starting frontend Web (port 3000) in background...
+echo [3/3] Starting frontend Web (port 3200) in background...
 powershell -NoProfile -Command "Start-Process cmd -ArgumentList '/c npm --prefix apps/web run dev > _web.log 2>&1' -WindowStyle Hidden"
 
 echo.
 echo ============================================
 echo   Started in background (no foreground window)
 echo.
-echo     Frontend  http://localhost:3000
+echo     Frontend  http://localhost:3200
 echo     Backend   http://localhost:3001
 echo     Logs      _web.log  /  _api.log
 echo     Stop      double-click stop.bat

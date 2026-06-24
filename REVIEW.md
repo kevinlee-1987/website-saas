@@ -29,7 +29,7 @@
 - **P1-2 ✅ 已修**:① 移除 SVG 上传支持(ALLOWED_MIME/EXT 去掉 svg);② `/uploads` 静态响应加硬化头 `CSP: default-src 'none'; sandbox` + `Content-Disposition: attachment` + `nosniff`(纵深防御,`<img>` 嵌入不受影响)。验证:svg(含 svg-mime+png-ext 伪装)上传 400、PNG 仍 201、三道头齐。
 - **P1-3 ✅ 已修**:Post/Product slug 加白名单 `^[a-z0-9-]{1,80}$`(`blog/dto.ts`、`shop/dto.ts`);`packages/seo/sitemap.ts` 的 robots 生成端额外剥离 CR/LF/控制字符(纵深防御)。验证:大写/特殊/含换行 slug → 400,合法 → 201。blog e2e 原用非法 slug 测 XML 转义的用例已改合法 slug(转义覆盖由 `packages/seo/sitemap.test.ts` 单测保证)。
 - **P1-4 ✅ 已修**:`seo-sanitize.ts` 加 `sanitizeSeoText`(剥 `<>"`+限长)/`sanitizeSeoUrl`(限 http(s) 或 / 开头),`seo.service.attach` 对 metaTitle/metaDesc/ogImage/canonicalUrl 落库前清洗。验证:`<script>` 标题被剥成纯文本(留中文)、ogImage `javascript:` → 400、超长 → 400。
-- **P1-5 ✅ 已修**:CORS 从 `origin:true` 反射改为白名单(`CORS_ORIGINS` 环境变量,默认 `http://localhost:3000`)。验证:恶意 Origin 无 ACAO、合法 Origin 正确回显;无 Origin 的服务端请求(e2e)不受影响。
+- **P1-5 ✅ 已修**:CORS 从 `origin:true` 反射改为白名单(`CORS_ORIGINS` 环境变量,默认 `http://localhost:3200`)。验证:恶意 Origin 无 ACAO、合法 Origin 正确回显;无 Origin 的服务端请求(e2e)不受影响。
 - **P2×6 ✅ 全部已修**:
   - P2-1:`shop/dto.ts` DECIMAL_RE 整数位封顶 `^\d{1,10}(\.\d{1,2})?$`(匹配 Decimal(12,2)),超限 400 而非 500。验证:12 位整数 basePrice → 400。
   - P2-2:`shop.service.priceQuote` 不再透传内部异常 message,改通用文案 + 服务端 Logger 记录。验证:未知 incoterm 报价返回「计价失败:请检查单价与 Incoterm 费用项」。

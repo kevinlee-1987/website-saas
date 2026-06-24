@@ -9,7 +9,7 @@
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:3200
 npm run typecheck  # tsc --noEmit
 npm run lint
 npm run build

@@ -12,7 +12,7 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   // P0-2:helmet 安全响应头。crossOriginResourcePolicy 放宽到 cross-origin,
-  // 否则 web(:3000)跨源加载 /uploads 图片会被默认 same-origin 策略挡掉。
+  // 否则 web(:3200)跨源加载 /uploads 图片会被默认 same-origin 策略挡掉。
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
   // 注意:契约路由是裸路径(/auth/login、/admin/...、/platform/...、/site/...)
@@ -20,7 +20,7 @@ async function bootstrap() {
 
   // P1-5:CORS 收窄为白名单(逗号分隔的 CORS_ORIGINS,默认本地 web)。
   // 不再反射任意 Origin;无 Origin 头的同源/服务端请求(如 e2e)照常放行。
-  const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3000')
+  const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3200')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);

@@ -6,8 +6,8 @@ echo   Site-Builder SAAS  -  STOP
 echo ============================================
 echo.
 
-echo [1/2] Killing frontend/backend (ports 3000 / 3001)...
-for %%p in (3000 3001) do (
+echo [1/2] Killing frontend/backend (ports 3200 / 3001)...
+for %%p in (3200 3001) do (
   for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":%%p " ^| findstr LISTENING') do (
     taskkill /F /T /PID %%a >nul 2>&1
     if not errorlevel 1 echo        killed port %%p  PID %%a

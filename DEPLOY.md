@@ -10,7 +10,7 @@
 ```
                           Caddy (443, 自动 TLS)
    domain / *.domain ──┬── /api/*  ──(去掉 /api 前缀)──▶ API   localhost:3001
-                       └── 其余     ───────────────────▶ Web   localhost:3000
+                       └── 其余     ───────────────────▶ Web   localhost:3200
 ```
 
 - **租户解析靠 Host**:访问 `acme.你的主域.com` → 中间件从 Host 取 `acme` → 命中租户(代码已支持,见 `tenant-resolve.middleware.ts`)。
@@ -63,7 +63,7 @@ Caddy 对**单层子域名** `*.你的主域.com` 需要 **DNS-01 验证**(HTTP 
 
     # 其余全部交给 Next.js
     handle {
-        reverse_proxy localhost:3000
+        reverse_proxy localhost:3200
     }
 }
 ```
@@ -134,7 +134,7 @@ module.exports = {
       name: 'sb-web',
       cwd: './apps/web',
       script: 'node_modules/next/dist/bin/next',
-      args: 'start -p 3000',
+      args: 'start -p 3200',
       env: { NODE_ENV: 'production' },
     },
   ],

@@ -1,0 +1,3407 @@
+import type { ApiClient, PublicListQuery } from "./client.types";
+import { NotFoundError, InsufficientCreditsError } from "./real";
+import { getUser } from "./session";
+import type {
+  AuthResult,
+  LoginDto,
+  SiteDto,
+  UpdateSiteDto,
+  ModuleId,
+  SkinId,
+  BlockNode,
+  ThemeConfigDto,
+  UpsertThemeConfigDto,
+  TemplateDto,
+  SiteRuntimeConfig,
+  CreateTenantDto,
+  UpdateTenantDto,
+  TenantListItem,
+  TenantDetailDto,
+  TenantOwnerInfo,
+  TenantStatus,
+  PlatformAdminDto,
+  CreatePlatformAdminDto,
+  MemberDto,
+  InviteMemberDto,
+  UpdateMemberRoleDto,
+  ResetMemberPasswordDto,
+  ChangePasswordDto,
+  ResetTenantOwnerPasswordDto,
+  ResetPlatformAdminPasswordDto,
+  DomainDto,
+  CreateDomainDto,
+  ProductDto,
+  UpsertProductDto,
+  SetProductStatusDto,
+  ProductListQuery,
+  BrandDto,
+  UpsertBrandDto,
+  CategoryDto,
+  UpsertCategoryDto,
+  QuoteDto,
+  QuotePricingDto,
+  OrderDto,
+  OrderStatus,
+  PostDto,
+  UpsertPostDto,
+  SetPostStatusDto,
+  PostListQuery,
+  PostCategoryDto,
+  TagDto,
+  AttachSeoDto,
+  SeoMetaDto,
+  MediaAssetDto,
+  CreateMediaDto,
+  SetTranslationsDto,
+  PageDto,
+  UpsertPageDto,
+  SetPageStatusDto,
+  FormDto,
+  UpsertFormDto,
+  SubmitFormDto,
+  FormSubmissionDto,
+  CreateQuoteDto,
+  PublicList,
+  PublicProductDetail,
+  PublicPostListItem,
+  PublicPostDetail,
+  AiGenerateContentDto,
+  AiGenerateResult,
+  AiSeoMetaDto,
+  AiSeoMetaResult,
+  AiTopicDto,
+  AiTopicResult,
+  AiProductOptimizeDto,
+  AiProductOptimizeResult,
+  AiTranslateDto,
+  AiTranslateResult,
+  AiGenerateSiteDto,
+  AiGenerateSiteResult,
+  AiSiteBriefRequestDto,
+  AiSiteBriefDto,
+  AiSiteProposal,
+  AiSiteProposalsRequestDto,
+  AiSiteProposalsDto,
+  AiSiteApplyRequestDto,
+  AiImageDto,
+  AiImageResult,
+  AiRestyleBlocksDto,
+  AiRestyleResult,
+  AiComposeFieldDto,
+  AiComposeFieldResult,
+  AiChatDto,
+  AiChatResult,
+  AiBalanceDto,
+  AiUsageDto,
+  AiUsageSummaryDto,
+  PlatformAiReportDto,
+  FeatureUsageStat,
+  AppConfigDto,
+  UpdateAppConfigDto,
+  TestProviderDto,
+  TestProviderResult,
+  AiProviderKeyStatus,
+  AiPricingDto,
+  AiFeatureRate,
+  AiFeature,
+  CreateTopupRequestDto,
+  TopupRequestDto,
+  TopupStatus,
+  ReviewTopupDto,
+  AgentToolDef,
+  AgentActionDto,
+  AgentPlanRequestDto,
+  AgentPlanDto,
+  AgentExecuteRequestDto,
+  AgentActionResult,
+  AgentExecuteResultDto,
+  CustomerGroupDto,
+  UpsertCustomerGroupDto,
+  CustomerDto,
+  CreateCustomerDto,
+  UpdateCustomerDto,
+  PriceTier,
+  VariantPriceTiersDto,
+  SetVariantPriceTiersDto,
+  EffectivePriceDto,
+  CustomerLoginDto,
+  CustomerSessionDto,
+  PortalProductPriceDto,
+  PortalVariantPriceDto,
+  PortalQuoteDto,
+  CreatePortalQuoteDto,
+} from "./types";
+import {
+  getCustomerToken,
+  getCustomer,
+  setCustomerSession,
+} from "./session";
+
+// In-memory mock backend. Seed data mirrors the Commander seed spec so the UI
+// behaves identically once NEXT_PUBLIC_USE_MOCK=0 points at backend A.
+// State persists for the lifetime of the tab (module singleton).
+
+const SEED_EMAIL = "owner@demo.com";
+const SEED_PASSWORD = "demo1234";
+const SEED_SLUG = "demo";
+
+// Platform super-admin (mirrors root .env PLATFORM_ADMIN_*). Login returns an
+// EMPTY memberships array -> the app routes this user to /platform.
+const PLATFORM_EMAIL = "jan19870622@gmail.com";
+const PLATFORM_PASSWORD = "kevinlee";
+
+const templates: TemplateDto[] = [
+  {
+    id: "tpl_b2b_classic",
+    key: "b2b-classic",
+    name: "B2B Classic",
+    category: "b2b",
+    isPublished: true,
+    previewUrl: undefined,
+    schemaJson: {
+      colors: [
+        { key: "primary", label: "Primary", default: "#4F46E5" },
+        { key: "bg", label: "Background", default: "#0F172A" },
+      ],
+      fonts: [{ key: "sans", label: "Body font", options: ["Inter", "Geist", "System"] }],
+      radius: [{ key: "card", label: "Card radius", default: 14 }],
+    },
+  },
+  {
+    id: "tpl_shop_modern",
+    key: "shop-modern",
+    name: "Shop Modern",
+    category: "shop",
+    isPublished: true,
+    previewUrl: undefined,
+    schemaJson: {
+      colors: [
+        { key: "primary", label: "Primary", default: "#4F46E5" },
+        { key: "bg", label: "Background", default: "#0F172A" },
+      ],
+      fonts: [{ key: "sans", label: "Body font", options: ["Inter", "Geist", "System"] }],
+      radius: [{ key: "card", label: "Card radius", default: 18 }],
+    },
+  },
+];
+
+const SEED_THEMES: ThemeConfigDto[] = [
+  {
+    id: "theme_indigo_slate",
+    name: "Indigo on Dark Slate",
+    templateKey: "b2b-classic",
+    tokens: { primary: "#4F46E5", bg: "#0F172A" },
+    version: 1,
+    isDefault: true,
+  },
+  {
+    id: "theme_emerald_slate",
+    name: "Emerald on Dark Slate",
+    templateKey: "b2b-classic",
+    tokens: { primary: "#10B981", bg: "#0F172A" },
+    version: 1,
+    isDefault: false,
+  },
+  {
+    id: "theme_rose_light",
+    name: "Rose on Porcelain",
+    templateKey: "shop-modern",
+    tokens: { primary: "#E11D48", bg: "#FAFAF9" },
+    version: 1,
+    isDefault: false,
+  },
+];
+
+const SEED_SITE: SiteDto = {
+  id: "site_demo",
+  name: "Demo Co.",
+  primaryDomain: undefined,
+  templateId: "tpl_b2b_classic",
+  activeThemeId: "theme_indigo_slate",
+  defaultLocale: "zh",
+  locales: ["zh"],
+};
+
+// Persist the mutable mock state in localStorage so admin changes survive a hard
+// navigation to /site (the real backend persists in the DB; this keeps the mock
+// demo faithful). Cleared by clearSession on logout is NOT needed — keep it simple.
+const STORE_KEY = "sb.mock.state";
+
+function loadState(): { site: SiteDto; themes: ThemeConfigDto[] } {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(STORE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through to seed */
+    }
+  }
+  return { site: { ...SEED_SITE }, themes: SEED_THEMES.map((t) => ({ ...t })) };
+}
+
+function saveState() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(STORE_KEY, JSON.stringify({ site, themes }));
+}
+
+const loaded = loadState();
+let themes: ThemeConfigDto[] = loaded.themes;
+let site: SiteDto = loaded.site;
+
+const delay = (ms = 220) => new Promise((r) => setTimeout(r, ms));
+
+function templateKeyOf(templateId: string): { key: string; category: TemplateDto["category"] } {
+  const t = templates.find((x) => x.id === templateId) ?? templates[0];
+  return { key: t.key, category: t.category };
+}
+
+function activeTokens(): Record<string, string | number> {
+  const theme = themes.find((t) => t.id === site.activeThemeId) ?? themes.find((t) => t.isDefault);
+  return theme?.tokens ?? { primary: "#4F46E5", bg: "#0F172A" };
+}
+
+// ---------------------------------------------------------------------------
+// Business data mock (products / posts / quotes / orders / media / seo).
+// Kept in its own localStorage key so it never collides with site/theme state.
+// ---------------------------------------------------------------------------
+const BIZ_KEY = "sb.mock.biz";
+const rid = (p: string) => p + "_" + Math.random().toString(36).slice(2, 9);
+const now = () => new Date().toISOString();
+
+interface BizState {
+  categories: CategoryDto[];
+  brands: BrandDto[];
+  products: ProductDto[];
+  postCategories: PostCategoryDto[];
+  tags: TagDto[];
+  posts: PostDto[];
+  quotes: QuoteDto[];
+  orders: OrderDto[];
+  media: MediaAssetDto[];
+  seo: Record<string, SeoMetaDto>; // key = `${target}:${targetId}`
+  pages: PageDto[];
+  forms: FormDto[];
+  submissions: FormSubmissionDto[];
+}
+
+function seedBiz(): BizState {
+  const catApparel: CategoryDto = { id: "cat_apparel", name: "服装", slug: "apparel" };
+  const catAccessory: CategoryDto = { id: "cat_accessory", name: "配饰", slug: "accessory" };
+  const pcGuide: PostCategoryDto = { id: "pc_guide", name: "采购指南", slug: "guides" };
+  const pcNews: PostCategoryDto = { id: "pc_news", name: "行业资讯", slug: "news" };
+  const tagOem: TagDto = { id: "tag_oem", name: "OEM", slug: "oem" };
+  const tagMoq: TagDto = { id: "tag_moq", name: "小批量", slug: "low-moq" };
+
+  const prodHoodie: ProductDto = {
+    id: "prod_hoodie",
+    title: "重磅纯棉连帽卫衣",
+    slug: "heavyweight-hoodie",
+    description: "380gsm 重磅纯棉，支持 LOGO 定制刺绣。",
+    status: "PUBLISHED",
+    type: "CUSTOM",
+    categoryId: "cat_apparel",
+    moq: 100,
+    leadTime: "25-30 天",
+    publishedAt: now(),
+    images: [
+      "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800",
+      "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800",
+    ],
+    // 后端 attrs 已支持 Unicode 文本(防原型污染/XSS 仍生效),中文属性值可直接用。
+    variants: [
+      { id: "v_hoodie_blk_m", sku: "HD-BLK-M", attrs: { 颜色: "黑", 尺码: "M" }, basePrice: "12.50" },
+      { id: "v_hoodie_blk_l", sku: "HD-BLK-L", attrs: { 颜色: "黑", 尺码: "L" }, basePrice: "12.80" },
+    ],
+  };
+  const prodTote: ProductDto = {
+    id: "prod_tote",
+    title: "帆布托特包",
+    slug: "canvas-tote",
+    description: "12oz 加厚帆布，丝印定制。",
+    status: "DRAFT",
+    type: "IN_STOCK",
+    categoryId: "cat_accessory",
+    moq: 200,
+    leadTime: "15-20 天",
+    images: ["https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?w=800"],
+    variants: [
+      { id: "v_tote_nat", sku: "TT-NAT", attrs: { color: "natural" }, basePrice: "3.20" },
+    ],
+  };
+
+  const postSourcing: PostDto = {
+    id: "post_sourcing",
+    title: "如何向中国工厂下小批量 OEM 订单",
+    slug: "low-moq-oem-china",
+    excerpt: "从打样到大货，一份给海外买家的实用清单。",
+    content: "# 小批量 OEM 指南\n\n选择支持低 MOQ 的工厂是关键……",
+    status: "PUBLISHED",
+    categoryIds: ["pc_guide"],
+    tagIds: ["tag_oem", "tag_moq"],
+    publishedAt: now(),
+  };
+  const postTrends: PostDto = {
+    id: "post_trends",
+    title: "2026 春夏面料趋势",
+    slug: "2026-ss-fabric-trends",
+    excerpt: "可持续与功能性面料持续走强。",
+    content: "# 面料趋势\n\n再生聚酯纤维需求增长……",
+    status: "DRAFT",
+    categoryIds: ["pc_news"],
+    tagIds: [],
+  };
+
+  const quotePending: QuoteDto = {
+    id: "quote_acme",
+    buyerName: "Acme Imports",
+    buyerEmail: "buyer@acme.com",
+    incoterm: "FOB",
+    currency: "USD",
+    status: "PENDING",
+    items: [{ productId: "prod_hoodie", qty: 500, unitPrice: "0" }],
+    createdAt: now(),
+  };
+  const quoteQuoted: QuoteDto = {
+    id: "quote_globex",
+    buyerName: "Globex Retail",
+    buyerEmail: "po@globex.com",
+    incoterm: "CIF",
+    currency: "USD",
+    status: "QUOTED",
+    total: "6650.00",
+    items: [{ productId: "prod_hoodie", qty: 500, unitPrice: "13.30" }],
+    createdAt: now(),
+  };
+
+  const pageAbout: PageDto = {
+    id: "page_about",
+    title: "关于我们",
+    slug: "about",
+    content:
+      "# 关于我们\n\n我们是一家专注外贸 OEM 的工厂，支持小批量定制。\n\n- 15 年生产经验\n- 支持 LOGO 定制\n- 全球发货",
+    status: "PUBLISHED",
+    publishedAt: now(),
+  };
+  const pageContact: PageDto = {
+    id: "page_contact",
+    title: "联系方式",
+    slug: "contact",
+    content: "# 联系方式\n\n邮箱：hello@demo.com\n\n欢迎留言询价。",
+    status: "DRAFT",
+  };
+
+  const formContact: FormDto = {
+    id: "form_contact",
+    name: "联系表单",
+    slug: "contact",
+    fields: [
+      { key: "name", label: "姓名", type: "text", required: true },
+      { key: "email", label: "邮箱", type: "email", required: true },
+      { key: "phone", label: "电话", type: "tel" },
+      { key: "topic", label: "咨询类型", type: "select", options: ["产品定制", "批发报价", "其他"] },
+      { key: "message", label: "留言", type: "textarea", required: true },
+    ],
+  };
+
+  const submissionSeed: FormSubmissionDto = {
+    id: "sub_seed",
+    formId: "form_contact",
+    data: { name: "李先生", email: "li@acme.com", topic: "批发报价", message: "想了解卫衣批发价" },
+    createdAt: now(),
+  };
+
+  return {
+    categories: [catApparel, catAccessory],
+    brands: [
+      { id: "brand_acme", name: "Acme", slug: "acme", description: "示例品牌" },
+    ],
+    products: [prodHoodie, prodTote],
+    postCategories: [pcGuide, pcNews],
+    tags: [tagOem, tagMoq],
+    posts: [postSourcing, postTrends],
+    quotes: [quotePending, quoteQuoted],
+    orders: [],
+    media: [
+      {
+        id: "media_logo",
+        url: "https://placehold.co/600x400/0F172A/4F46E5?text=Sample",
+        mimeType: "image/png",
+        width: 600,
+        height: 400,
+        alt: "示例产品图",
+        size: 24800,
+      },
+    ],
+    seo: {},
+    pages: [pageAbout, pageContact],
+    forms: [formContact],
+    submissions: [submissionSeed],
+  };
+}
+
+function loadBiz(): BizState {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(BIZ_KEY);
+      // 合并 seed 默认: 老的持久化状态可能缺少后加的 pages/forms/submissions。
+      if (raw) return { ...seedBiz(), ...JSON.parse(raw) };
+    } catch {
+      /* fall through to seed */
+    }
+  }
+  return seedBiz();
+}
+
+let biz: BizState = loadBiz();
+
+function saveBiz() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(BIZ_KEY, JSON.stringify(biz));
+}
+
+// ---------------------------------------------------------------------------
+// Platform super-admin mock state: tenants list (incl. one SUSPENDED) so the
+// /platform back-office is fully playable offline. Templates publish state is
+// shared with the `templates` array above (mutated by setTemplatePublish).
+// ---------------------------------------------------------------------------
+const PLATFORM_KEY = "sb.mock.platform";
+
+function seedTenants(): TenantListItem[] {
+  return [
+    {
+      id: "tenant_demo",
+      slug: "demo",
+      name: "Demo Co.",
+      status: "ACTIVE",
+      plan: "pro",
+      createdAt: new Date(Date.now() - 86400000 * 30).toISOString(),
+      memberCount: 3,
+      siteCount: 1,
+    },
+    {
+      id: "tenant_acme",
+      slug: "acme",
+      name: "Acme Industrial",
+      status: "TRIAL",
+      plan: "free",
+      createdAt: new Date(Date.now() - 86400000 * 7).toISOString(),
+      memberCount: 1,
+      siteCount: 1,
+    },
+    {
+      id: "tenant_oldco",
+      slug: "oldco",
+      name: "OldCo (停用)",
+      status: "SUSPENDED",
+      plan: "lite",
+      createdAt: new Date(Date.now() - 86400000 * 120).toISOString(),
+      memberCount: 2,
+      siteCount: 0,
+    },
+  ];
+}
+
+function loadTenants(): TenantListItem[] {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(PLATFORM_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through to seed */
+    }
+  }
+  return seedTenants();
+}
+
+let tenants: TenantListItem[] = loadTenants();
+
+function saveTenants() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(PLATFORM_KEY, JSON.stringify(tenants));
+}
+
+// 租户明细的额外字段(联系资料 + OWNER 账号),与 list 分开存,按 id 索引。
+// list 只承载 TenantListItem 形状;详情/编辑读写这里。
+const TENANT_EXTRA_KEY = "sb.mock.tenantExtra";
+
+interface TenantExtra {
+  contactName?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  aiCredits: number;
+  owners: TenantOwnerInfo[];
+}
+
+function seedTenantExtra(): Record<string, TenantExtra> {
+  return {
+    tenant_demo: {
+      contactName: "张三",
+      contactPhone: "13800138000",
+      contactEmail: "ops@demo.com",
+      aiCredits: 1200,
+      owners: [
+        { email: "owner@demo.com", name: "Demo Owner", role: "OWNER" },
+        { email: "admin@demo.com", name: "Demo Admin", role: "ADMIN" },
+      ],
+    },
+    tenant_acme: {
+      contactName: "李四",
+      contactPhone: "13900139000",
+      contactEmail: "contact@acme.com",
+      aiCredits: 50,
+      owners: [{ email: "owner@acme.com", name: "Acme Owner", role: "OWNER" }],
+    },
+    tenant_oldco: {
+      contactName: undefined,
+      contactPhone: undefined,
+      contactEmail: undefined,
+      aiCredits: 0,
+      owners: [{ email: "owner@oldco.com", role: "OWNER" }],
+    },
+  };
+}
+
+function loadTenantExtra(): Record<string, TenantExtra> {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(TENANT_EXTRA_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through to seed */
+    }
+  }
+  return seedTenantExtra();
+}
+
+let tenantExtra: Record<string, TenantExtra> = loadTenantExtra();
+
+function saveTenantExtra() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(TENANT_EXTRA_KEY, JSON.stringify(tenantExtra));
+}
+
+// ---------------------------------------------------------------------------
+// Platform staff accounts (SUPER_ADMIN manages these). Seeded with the root
+// super-admin + one example SALES so /platform/staff is playable offline and
+// a SALES login can be exercised against the mock.
+// ---------------------------------------------------------------------------
+const STAFF_KEY = "sb.mock.staff";
+
+// Demo SALES credentials (mock-only). The real API has its own accounts.
+const SALES_EMAIL = "sales@demo.com";
+const SALES_PASSWORD = "salespass99";
+
+function seedStaff(): PlatformAdminDto[] {
+  return [
+    {
+      id: "padmin_root",
+      email: PLATFORM_EMAIL,
+      name: "Platform Admin",
+      role: "SUPER_ADMIN",
+      createdAt: new Date(Date.now() - 86400000 * 90).toISOString(),
+    },
+    {
+      id: "padmin_sales",
+      email: SALES_EMAIL,
+      name: "示例销售",
+      role: "SALES",
+      createdAt: new Date(Date.now() - 86400000 * 10).toISOString(),
+    },
+  ];
+}
+
+function loadStaff(): PlatformAdminDto[] {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(STAFF_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through to seed */
+    }
+  }
+  return seedStaff();
+}
+
+let staff: PlatformAdminDto[] = loadStaff();
+
+function saveStaff() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(STAFF_KEY, JSON.stringify(staff));
+}
+
+// Platform-account password overrides keyed by lowercased email. Empty by default
+// (logins fall back to the PLATFORM_PASSWORD/SALES_PASSWORD constants); a staff
+// reset or a self-change writes here so the new password takes effect in the mock.
+const PLATFORM_PW_KEY = "sb.mock.platformpw";
+
+function loadPlatformPw(): Record<string, string> {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(PLATFORM_PW_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through */
+    }
+  }
+  return {};
+}
+
+let platformPw: Record<string, string> = loadPlatformPw();
+
+function savePlatformPw() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(PLATFORM_PW_KEY, JSON.stringify(platformPw));
+}
+
+// Current logged-in principal, read from the session store (mock has no server).
+function currentSessionEmail(): string | null {
+  return getUser()?.email ?? null;
+}
+function currentSessionUserId(): string | null {
+  return getUser()?.id ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Tenant members (OWNER manages these). Seeded for the `demo` tenant so
+// /admin/members is playable offline. Passwords live in a parallel map so the
+// mock can model "invite with initial password -> that member can log in" and
+// password resets, without leaking creds into MemberDto.
+// ---------------------------------------------------------------------------
+const MEMBERS_KEY = "sb.mock.members";
+
+function seedMembers(): MemberDto[] {
+  return [
+    { membershipId: "mem_owner", userId: "user_owner", email: SEED_EMAIL, name: "Demo Owner", role: "OWNER" },
+    { membershipId: "mem_editor", userId: "user_editor", email: "editor@demo.com", name: "示例编辑", role: "EDITOR" },
+    { membershipId: "mem_viewer", userId: "user_viewer", email: "viewer@demo.com", name: "示例访客", role: "VIEWER" },
+  ];
+}
+
+function loadMembers(): MemberDto[] {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(MEMBERS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through to seed */
+    }
+  }
+  return seedMembers();
+}
+
+let members: MemberDto[] = loadMembers();
+
+function saveMembers() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
+}
+
+// membershipId -> password. Seeded so the seed OWNER keeps demo1234. Invites add
+// an entry; resets overwrite it. Self-change-password mutates by email below.
+const MEMBER_PW_KEY = "sb.mock.memberpw";
+
+function seedMemberPw(): Record<string, string> {
+  return { mem_owner: SEED_PASSWORD, mem_editor: "editor1234", mem_viewer: "viewer1234" };
+}
+
+function loadMemberPw(): Record<string, string> {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(MEMBER_PW_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through */
+    }
+  }
+  return seedMemberPw();
+}
+
+let memberPw: Record<string, string> = loadMemberPw();
+
+function saveMemberPw() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(MEMBER_PW_KEY, JSON.stringify(memberPw));
+}
+
+// ---------------------------------------------------------------------------
+// Custom domains (ADMIN+ manages these). Seeded with one ACTIVE domain so
+// /admin/domains is playable offline. addDomain returns PENDING + an example
+// cnameTarget; refreshDomain flips PENDING->ACTIVE on the SECOND refresh so the
+// demo can show the full provisioning flow (and ssl pending_validation->active).
+// ---------------------------------------------------------------------------
+const DOMAINS_KEY = "sb.mock.domains";
+
+// Mock CF fallback origin clients CNAME to. Real backend returns the tenant's
+// actual CF custom-hostname target.
+const MOCK_CNAME_TARGET = "ssl.example.com";
+
+// Cheap FQDN check mirroring the page-level guard; the real backend validates too.
+function isFqdn(host: string): boolean {
+  return /^(?=.{1,253}$)(?!-)([a-z0-9-]{1,63})(\.[a-z0-9-]{1,63})+$/i.test(host) && !host.endsWith("-");
+}
+
+function seedDomains(): DomainDto[] {
+  return [
+    {
+      id: "dom_seed",
+      hostname: "shop.demo.com",
+      status: "ACTIVE",
+      cnameTarget: MOCK_CNAME_TARGET,
+      sslStatus: "active",
+      createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+    },
+  ];
+}
+
+function loadDomains(): DomainDto[] {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(DOMAINS_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through to seed */
+    }
+  }
+  return seedDomains();
+}
+
+let domains: DomainDto[] = loadDomains();
+
+function saveDomains() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(DOMAINS_KEY, JSON.stringify(domains));
+}
+
+// Rough mock pricing: total = Σ(qty * unitPrice) + flat freight estimate per order.
+function computeQuoteTotal(items: { qty: number; unitPrice: string }[], incoterm: string): string {
+  const goods = items.reduce((sum, it) => sum + it.qty * Number(it.unitPrice || "0"), 0);
+  // CIF/DDP carry extra freight+insurance vs FOB — keep it simple but visible.
+  const surcharge = incoterm === "CIF" ? 0.06 : incoterm === "DDP" ? 0.12 : 0;
+  return (goods * (1 + surcharge)).toFixed(2);
+}
+
+// ---------------------------------------------------------------------------
+// B2B 采购门户 mock (Phase4-④): 客户分组 + 买家账号 + 分组×变体阶梯价 + 门户报价。
+// 阶梯解析镜像后端: qty -> 取 minQty<=qty 中最大 minQty 那档价;无匹配回退 basePrice。
+// MOQ = 该 (group,variant) 最小 minQty(无阶梯则用 product.moq / 1)。
+// 买家会话用独立 customer token (setCustomerSession),与租户/平台 token 互不串。
+// ---------------------------------------------------------------------------
+const B2B_KEY = "sb.mock.b2b";
+
+// 阶梯价 key: `${groupId}:${variantId}` -> 升序阶梯。
+interface B2BState {
+  groups: CustomerGroupDto[];
+  customers: CustomerDto[];
+  customerPw: Record<string, string>;   // customerId -> password
+  tiers: Record<string, PriceTier[]>;   // `${groupId}:${variantId}` -> tiers (升序)
+  quotes: PortalQuoteDto[];             // 门户报价/订单
+  quoteOwner: Record<string, string>;   // quoteId -> customerId (本买家隔离)
+}
+
+const tierKey = (groupId: string, variantId: string) => `${groupId}:${variantId}`;
+
+function seedB2B(): B2BState {
+  const gWholesale: CustomerGroupDto = {
+    id: "grp_wholesale",
+    name: "批发客户",
+    slug: "wholesale",
+    note: "走量批发,享阶梯折扣",
+    customerCount: 1,
+  };
+  const gVip: CustomerGroupDto = {
+    id: "grp_vip",
+    name: "VIP 大客户",
+    slug: "vip",
+    note: "长期合作,最优价",
+    customerCount: 0,
+  };
+  const custAcme: CustomerDto = {
+    id: "cust_acme",
+    email: "buyer@acme.com",
+    name: "Acme 采购部",
+    groupId: "grp_wholesale",
+    groupName: "批发客户",
+    status: "ACTIVE",
+    createdAt: now(),
+  };
+  // 阶梯价: 批发组对 hoodie 两个变体设阶梯 (basePrice 12.50 / 12.80)。
+  const tiers: Record<string, PriceTier[]> = {
+    [tierKey("grp_wholesale", "v_hoodie_blk_m")]: [
+      { minQty: 100, price: "11.80" },
+      { minQty: 500, price: "11.20" },
+      { minQty: 1000, price: "10.50" },
+    ],
+    [tierKey("grp_wholesale", "v_hoodie_blk_l")]: [
+      { minQty: 100, price: "12.00" },
+      { minQty: 500, price: "11.40" },
+    ],
+  };
+  return {
+    groups: [gWholesale, gVip],
+    customers: [custAcme],
+    customerPw: { cust_acme: "buyer1234" },
+    tiers,
+    quotes: [],
+    quoteOwner: {},
+  };
+}
+
+function loadB2B(): B2BState {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(B2B_KEY);
+      if (raw) return { ...seedB2B(), ...JSON.parse(raw) };
+    } catch {
+      /* fall through to seed */
+    }
+  }
+  return seedB2B();
+}
+
+let b2b: B2BState = loadB2B();
+
+function saveB2B() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(B2B_KEY, JSON.stringify(b2b));
+}
+
+// 维护 group.customerCount(每次买家增删改组后调一次)。
+function recountGroups() {
+  for (const g of b2b.groups) {
+    g.customerCount = b2b.customers.filter((c) => c.groupId === g.id).length;
+  }
+}
+
+// slug 校验: ^[a-z0-9-]{1,80}$。
+function assertGroupSlug(slug: string) {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) {
+    throw new Error("slug 只能含小写字母/数字/连字符,1-80 位");
+  }
+}
+
+// 找变体所属产品(用于 basePrice/moq 回退)。
+function findVariant(variantId: string): { product: ProductDto; variant: ProductVariantDtoLike } | null {
+  for (const p of biz.products) {
+    const v = p.variants.find((x) => x.id === variantId);
+    if (v) return { product: p, variant: v };
+  }
+  return null;
+}
+type ProductVariantDtoLike = ProductDto["variants"][number];
+
+// 阶梯解析: 升序阶梯里取 minQty<=qty 的最大 minQty 那档;无匹配 -> basePrice。
+function resolveTierPrice(
+  tiers: PriceTier[],
+  qty: number,
+  basePrice: string,
+): { unitPrice: string; tierApplied?: PriceTier } {
+  const sorted = [...tiers].sort((a, b) => a.minQty - b.minQty);
+  let chosen: PriceTier | undefined;
+  for (const t of sorted) {
+    if (t.minQty <= qty) chosen = t;
+  }
+  return chosen ? { unitPrice: chosen.price, tierApplied: chosen } : { unitPrice: basePrice };
+}
+
+// MOQ = 该 (group,variant) 阶梯最小 minQty;无阶梯则 product.moq / 1。
+function moqFor(tiers: PriceTier[], productMoq?: number): number {
+  if (tiers.length) return Math.min(...tiers.map((t) => t.minQty));
+  return productMoq && productMoq > 0 ? productMoq : 1;
+}
+
+// 当前登录买家(读独立 customer 会话);未登录 -> null。
+function currentCustomer(): CustomerDto | null {
+  if (!getCustomerToken()) return null;
+  const stored = getCustomer();
+  if (!stored) return null;
+  return b2b.customers.find((c) => c.id === stored.id) ?? null;
+}
+
+function requireCustomer(): CustomerDto {
+  const c = currentCustomer();
+  if (!c) throw new Error("请先登录买家门户");
+  if (c.status !== "ACTIVE") throw new Error("账号已停用,请联系供应商");
+  return c;
+}
+
+// ---------------------------------------------------------------------------
+// AI mock: a per-tenant credit balance + a small usage log. The tenant-scoped
+// AI calls deduct a fixed cost and throw InsufficientCreditsError (mirrors 402)
+// when the balance can't cover the call — so the 402 UX is playable offline.
+// Platform grantAiCredits adds to the SAME store so the充值 flow shows the
+// balance climb. Set the seed to 5 so a couple of calls drains it quickly.
+// ---------------------------------------------------------------------------
+const AI_KEY = "sb.mock.ai";
+const AI_CALL_COST = 2; // credits per AI call in the mock
+const AI_LOW_CREDITS = 20; // 低额度告警阈值 (mock 镜像后端 lowCredits 语义)
+
+interface AiState {
+  credits: number; // current tenant balance
+  usage: AiUsageDto[]; // newest-first, capped at 50
+}
+
+function loadAi(): AiState {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(AI_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through */
+    }
+  }
+  return { credits: 5, usage: [] };
+}
+
+let ai: AiState = loadAi();
+
+function saveAi() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AI_KEY, JSON.stringify(ai));
+}
+
+// Deduct cost + record a usage row, or throw 402 if the balance is too low.
+function aiCharge(feature: string): void {
+  if (ai.credits < AI_CALL_COST) {
+    throw new InsufficientCreditsError("AI 额度不足");
+  }
+  ai.credits -= AI_CALL_COST;
+  const row: AiUsageDto = {
+    id: rid("aiu"),
+    feature,
+    model: "mock-gemini",
+    tokensIn: 120 + Math.floor(Math.random() * 200),
+    tokensOut: 200 + Math.floor(Math.random() * 400),
+    creditsConsumed: AI_CALL_COST,
+    createdAt: now(),
+  };
+  ai.usage = [row, ...ai.usage].slice(0, 50);
+  saveAi();
+}
+
+// ---------------------------------------------------------------------------
+// Platform AI config mock (SUPER_ADMIN). Mirrors the real backend's DB>env model:
+//   - DB keys live in `dbKeys` (plaintext, mock-only); presence => source 'db'.
+//   - `envKeys` simulates keys configured via root .env (read-only); they show as
+//     source 'env' UNTIL a DB key overrides. Seeded: gemini has an env key
+//     (masked ...GsF4) to match the real local backend.
+//   - GET returns ONLY masks (末4位); the real API never returns plaintext.
+//   - update semantics: 省略=不动; 非空=写 DB; 空串=清除 DB key(回退 env)。
+//     creditsPer1kTokens=0 清除回退默认。
+// ---------------------------------------------------------------------------
+const AICFG_KEY = "sb.mock.aiconfig";
+type ProviderId = "claude" | "openai" | "gemini";
+const DEFAULT_CREDITS_PER_1K = 1; // backend fallback when DB value is cleared
+
+interface AiCfgState {
+  defaultProvider: ProviderId;
+  dbKeys: Partial<Record<ProviderId, string>>; // plaintext (mock-only)
+  models: Partial<Record<ProviderId, string>>;
+  creditsPer1kTokens: number;
+}
+
+// env-configured keys (read-only, no override). gemini matches the real backend.
+const ENV_KEYS: Partial<Record<ProviderId, string>> = {
+  gemini: "AIzaSyA-mock-env-gemini-key-ending-GsF4",
+};
+
+function seedAiCfg(): AiCfgState {
+  return {
+    defaultProvider: "gemini",
+    dbKeys: {},
+    models: {},
+    creditsPer1kTokens: DEFAULT_CREDITS_PER_1K,
+  };
+}
+
+function loadAiCfg(): AiCfgState {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(AICFG_KEY);
+      if (raw) return { ...seedAiCfg(), ...JSON.parse(raw) };
+    } catch {
+      /* fall through */
+    }
+  }
+  return seedAiCfg();
+}
+
+let aicfg: AiCfgState = loadAiCfg();
+
+function saveAiCfg() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AICFG_KEY, JSON.stringify(aicfg));
+}
+
+function mask(key: string): string {
+  return "..." + key.slice(-4);
+}
+
+function keyStatus(p: ProviderId): AiProviderKeyStatus {
+  const db = aicfg.dbKeys[p];
+  if (db) return { configured: true, source: "db", masked: mask(db) };
+  const env = ENV_KEYS[p];
+  if (env) return { configured: true, source: "env", masked: mask(env) };
+  return { configured: false, source: "none" };
+}
+
+// Resolve the effective key for a test (new key passed in, else stored DB, else env).
+function effectiveKey(p: ProviderId, override?: string): string | undefined {
+  if (override && override.trim()) return override.trim();
+  return aicfg.dbKeys[p] ?? ENV_KEYS[p];
+}
+
+// ---------------------------------------------------------------------------
+// 计量产品化 mock: 费率透明 (镜像后端 pricing.ts 口径) + 自助充值申请闭环。
+//   - 费率: 8 功能各按 token/image 模式估算 estCreditsPerCall, cheap=1/quality=3。
+//     token 类公式 = ceil(typicalTokens/1000 * creditsPer1kTokens * multiplier)。
+//   - 充值申请: 租户提交 PENDING -> 平台审批; 批准时 grantAiCredits 加余额 (复用 ai 状态)。
+// ---------------------------------------------------------------------------
+const CREDITS_PER_IMAGE = 20; // 镜像后端 DEFAULT_CREDITS_PER_IMAGE
+
+// 各功能档位 (镜像后端 feature-tier.ts: 长文/整站/优化走 quality, 其余 cheap)。
+const TIER_BY_FEATURE: Record<AiFeature, "cheap" | "quality"> = {
+  content: "quality",
+  seo: "cheap",
+  topic: "cheap",
+  product_opt: "quality",
+  translate: "cheap",
+  site_gen: "quality",
+  image: "cheap",
+  chat: "cheap",
+  agent: "quality",
+};
+
+const FEATURE_LABEL_RATE: Record<AiFeature, string> = {
+  content: "内容生成",
+  seo: "SEO Meta 生成",
+  topic: "文章选题",
+  product_opt: "产品页优化",
+  translate: "多语言翻译",
+  site_gen: "AI 整站生成",
+  image: "AI 生图",
+  chat: "询价客服",
+  agent: "AI 助手",
+};
+
+// 代表性单次「典型用量」(in+out tokens), 仅用于 estCreditsPerCall 估算展示。
+const TYPICAL_TOKENS: Record<Exclude<AiFeature, "image">, number> = {
+  content: 1600,
+  seo: 500,
+  topic: 700,
+  product_opt: 1300,
+  translate: 900,
+  site_gen: 6000,
+  chat: 600,
+  agent: 1800,
+};
+
+const MOCK_PACKAGES = [
+  { id: "starter", label: "入门包", credits: 5000, refPriceRmb: 99 },
+  { id: "pro", label: "专业包", credits: 20000, refPriceRmb: 349 },
+  { id: "scale", label: "规模包", credits: 100000, refPriceRmb: 1499 },
+];
+
+const ALL_FEATURES: AiFeature[] = [
+  "content",
+  "seo",
+  "topic",
+  "product_opt",
+  "translate",
+  "site_gen",
+  "image",
+  "chat",
+];
+
+function buildPricing(): AiPricingDto {
+  const creditsPer1kTokens = aicfg.creditsPer1kTokens;
+  const features: AiFeatureRate[] = ALL_FEATURES.map((feature) => {
+    const tier = TIER_BY_FEATURE[feature];
+    const multiplier = tier === "quality" ? 3 : 1;
+    if (feature === "image") {
+      return {
+        feature,
+        label: FEATURE_LABEL_RATE[feature],
+        tier,
+        multiplier,
+        mode: "image",
+        estCreditsPerCall: CREDITS_PER_IMAGE,
+      };
+    }
+    const typical = TYPICAL_TOKENS[feature];
+    const estCreditsPerCall = Math.max(
+      0,
+      Math.ceil((typical / 1000) * creditsPer1kTokens * multiplier),
+    );
+    return {
+      feature,
+      label: FEATURE_LABEL_RATE[feature],
+      tier,
+      multiplier,
+      mode: "token",
+      estCreditsPerCall,
+    };
+  });
+  return {
+    creditsPer1kTokens,
+    creditsPerImage: CREDITS_PER_IMAGE,
+    balance: ai.credits,
+    features,
+    packages: MOCK_PACKAGES.map((p) => ({ ...p })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// AI Agent 执行层 mock。真后端用 LLM 把自然语言转成结构化计划; 这里用规则解析
+// 几类可演示的指令(打折 / 上下架 / 建促销页), 产出 actions 让前端走「确认 → 执行」
+// 的安全闭环。execute 在 mock 内真的改 biz 数据并返回逐条结果。
+// ---------------------------------------------------------------------------
+const AGENT_TOOLS: AgentToolDef[] = [
+  { name: "list_products", label: "查询产品", mutating: false },
+  { name: "set_product_price", label: "调整产品价格", mutating: true },
+  { name: "set_product_status", label: "上架 / 下架产品", mutating: true },
+  { name: "create_page", label: "新建页面", mutating: true },
+];
+
+// 把价格字符串按折扣率换算(8折 = ×0.8), 保留两位小数。
+function applyDiscount(price: string, rate: number): string {
+  const v = Number(price || "0");
+  if (!Number.isFinite(v)) return price;
+  return (v * rate).toFixed(2);
+}
+
+// 从指令里抽折扣率: 「打8折」「8折」「打八折」-> 0.8; 「打85折」-> 0.85。无 -> null。
+function parseDiscountRate(msg: string): number | null {
+  const cnNum: Record<string, string> = {
+    零: "0", 一: "1", 二: "2", 两: "2", 三: "3", 四: "4",
+    五: "5", 六: "6", 七: "7", 八: "8", 九: "9",
+  };
+  const normalized = msg.replace(/[零一二两三四五六七八九]/g, (c) => cnNum[c] ?? c);
+  const m = normalized.match(/打?\s*(\d{1,2})\s*折/);
+  if (!m) return null;
+  const digits = m[1];
+  // 「85折」=0.85; 「8折」=0.8。
+  const rate = digits.length >= 2 ? Number(digits) / 100 : Number(digits) / 10;
+  return rate > 0 && rate < 1 ? rate : null;
+}
+
+// 指令命中哪些产品: 含「夏季/夏天/summer」按季节关键词在 title/description 里匹配;
+// 含「所有/全部/all」或没有限定词时取全部产品(只对可调价的非空变体产品)。
+function pickProductsForAgent(msg: string): ProductDto[] {
+  const lower = msg.toLowerCase();
+  const seasonHit = /(夏季|夏天|summer)/i.test(msg);
+  const all = biz.products.filter((p) => p.variants.length > 0);
+  if (seasonHit) {
+    const matched = all.filter(
+      (p) =>
+        /(夏|summer|短袖|t恤|tee|帆布|tote|卫衣|hoodie)/i.test(p.title) ||
+        /(夏|summer)/i.test(p.description ?? ""),
+    );
+    // 季节匹配为空时, 退回全部, 避免演示无动作。
+    return matched.length > 0 ? matched : all;
+  }
+  if (/所有|全部|all/i.test(lower)) return all;
+  return all;
+}
+
+function buildAgentPlan(message: string): AgentPlanDto {
+  const msg = message.trim();
+  if (!msg) {
+    return {
+      summary: "",
+      actions: [],
+      clarification: "请描述你想让 AI 执行的后台操作，例如「把所有夏季产品打8折并建一个促销页」。",
+    };
+  }
+
+  const rate = parseDiscountRate(msg);
+  const wantPromoPage = /(促销页|活动页|促销|活动|落地页|landing)/i.test(msg);
+  const wantPublish = /(上架|发布|publish)/i.test(msg) && !/(下架|unpublish)/i.test(msg);
+  const wantUnpublish = /(下架|unpublish)/i.test(msg);
+
+  const actions: AgentActionDto[] = [];
+
+  // 1) 打折 -> 每个命中产品的每个变体一条 set_product_price。
+  // 折扣标签按中文惯例: 0.8 -> 「8折」, 0.85 -> 「8.5折」。
+  const discountLabel = rate != null ? `${Number((rate * 10).toFixed(1))}折` : "";
+  if (rate != null) {
+    const products = pickProductsForAgent(msg);
+    for (const p of products) {
+      for (const v of p.variants) {
+        const next = applyDiscount(v.basePrice, rate);
+        actions.push({
+          tool: "set_product_price",
+          args: { productId: p.id, variantId: v.id, sku: v.sku, price: next },
+          label: `「${p.title}」${v.sku} 价格 ${v.basePrice} → ${next}（${discountLabel}）`,
+          mutating: true,
+        });
+      }
+    }
+  }
+
+  // 2) 上/下架。
+  if (wantPublish || wantUnpublish) {
+    const products = pickProductsForAgent(msg);
+    const status = wantPublish ? "PUBLISHED" : "DRAFT";
+    const verb = wantPublish ? "上架" : "下架";
+    for (const p of products) {
+      actions.push({
+        tool: "set_product_status",
+        args: { productId: p.id, status },
+        label: `${verb}「${p.title}」`,
+        mutating: true,
+      });
+    }
+  }
+
+  // 3) 建促销页。
+  if (wantPromoPage) {
+    const stamp = Math.random().toString(36).slice(2, 6);
+    actions.push({
+      tool: "create_page",
+      args: {
+        title: "限时促销",
+        slug: `promo-${stamp}`,
+        content:
+          "# 限时促销\n\n本次活动精选商品享专属折扣，数量有限，先到先得。\n\n- 多款产品参与\n- 支持小批量定制\n- 活动期内下单享优惠价",
+      },
+      label: `新建促销页「限时促销」（/promo-${stamp}）`,
+      mutating: true,
+    });
+  }
+
+  if (actions.length === 0) {
+    return {
+      summary: "",
+      actions: [],
+      clarification:
+        "没太理解这条指令。试试更具体的说法，例如「把所有夏季产品打8折」「下架帆布托特包」或「建一个促销页」。",
+    };
+  }
+
+  const mutCount = actions.filter((a) => a.mutating).length;
+  const parts: string[] = [];
+  if (rate != null) parts.push(`将 ${actions.filter((a) => a.tool === "set_product_price").length} 个变体调价（${discountLabel}）`);
+  if (wantPublish) parts.push("上架相关产品");
+  if (wantUnpublish) parts.push("下架相关产品");
+  if (wantPromoPage) parts.push("新建一个促销页");
+
+  return {
+    summary: `根据指令将执行：${parts.join("、")}。共 ${actions.length} 个动作（${mutCount} 个写操作），确认后执行。`,
+    actions,
+  };
+}
+
+// execute 阶段: 逐条把动作落到 mock 数据上(不另扣额度), 返回成功/失败 + ref。
+function runMockAgentAction(a: AgentActionDto): AgentActionResult {
+  try {
+    switch (a.tool) {
+      case "set_product_price": {
+        const productId = String(a.args.productId ?? "");
+        const variantId = a.args.variantId != null ? String(a.args.variantId) : undefined;
+        const price = String(a.args.price ?? "");
+        const product = biz.products.find((p) => p.id === productId);
+        if (!product) return { tool: a.tool, label: a.label, ok: false, message: "产品不存在" };
+        let hit = false;
+        product.variants = product.variants.map((v) => {
+          if (variantId ? v.id === variantId : true) {
+            hit = true;
+            return { ...v, basePrice: price };
+          }
+          return v;
+        });
+        if (!hit) return { tool: a.tool, label: a.label, ok: false, message: "未找到目标变体" };
+        return { tool: a.tool, label: a.label, ok: true, message: `已更新价格为 ${price}`, ref: product.id };
+      }
+      case "set_product_status": {
+        const productId = String(a.args.productId ?? "");
+        const status = String(a.args.status ?? "DRAFT") as ProductDto["status"];
+        const product = biz.products.find((p) => p.id === productId);
+        if (!product) return { tool: a.tool, label: a.label, ok: false, message: "产品不存在" };
+        product.status = status;
+        product.publishedAt = status === "PUBLISHED" ? now() : product.publishedAt;
+        return {
+          tool: a.tool,
+          label: a.label,
+          ok: true,
+          message: status === "PUBLISHED" ? "已上架" : "已下架",
+          ref: product.id,
+        };
+      }
+      case "create_page": {
+        const title = String(a.args.title ?? "未命名页面");
+        const slug = String(a.args.slug ?? `page-${Math.random().toString(36).slice(2, 6)}`);
+        const content = String(a.args.content ?? "");
+        if (biz.pages.some((p) => p.slug === slug)) {
+          return { tool: a.tool, label: a.label, ok: false, message: `slug「${slug}」已存在` };
+        }
+        const created: PageDto = { id: rid("page"), title, slug, content, status: "DRAFT" };
+        biz.pages = [created, ...biz.pages];
+        return { tool: a.tool, label: a.label, ok: true, message: "已创建草稿页面", ref: created.id };
+      }
+      default:
+        return { tool: a.tool, label: a.label, ok: false, message: `不支持的工具「${a.tool}」` };
+    }
+  } catch (e) {
+    return { tool: a.tool, label: a.label, ok: false, message: e instanceof Error ? e.message : "执行失败" };
+  }
+}
+
+// 充值申请闭环 mock 状态。租户提交进 PENDING; 平台审批改状态 + (批准时) 加余额。
+const TOPUP_KEY = "sb.mock.topups";
+
+function seedTopups(): TopupRequestDto[] {
+  return [
+    {
+      id: "topup_seed",
+      tenantId: "tenant_demo",
+      tenantSlug: SEED_SLUG,
+      tenantName: "Demo Co.",
+      amount: 5000,
+      packageId: "starter",
+      note: "示例: 上线前先充一个入门包。联系 wx: demo-buyer",
+      status: "PENDING",
+      createdAt: new Date(Date.now() - 86400000).toISOString(),
+    },
+  ];
+}
+
+function loadTopups(): TopupRequestDto[] {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(TOPUP_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through */
+    }
+  }
+  return seedTopups();
+}
+
+let topups: TopupRequestDto[] = loadTopups();
+
+function saveTopups() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(TOPUP_KEY, JSON.stringify(topups));
+}
+
+export const mockClient: ApiClient = {
+  async login(dto: LoginDto): Promise<AuthResult> {
+    await delay();
+    // Platform super-admin -> carries platformRole -> app routes to /platform.
+    const superPw = platformPw[PLATFORM_EMAIL.toLowerCase()] ?? PLATFORM_PASSWORD;
+    if (dto.email === PLATFORM_EMAIL && dto.password === superPw) {
+      return {
+        token: "mock.jwt.platform." + btoa(dto.email),
+        user: { id: "padmin_root", email: PLATFORM_EMAIL, name: "Platform Admin" },
+        memberships: [],
+        platformRole: "SUPER_ADMIN",
+      };
+    }
+    // Example SALES staff -> platformRole=SALES -> /platform with tenants-only nav.
+    const salesPw = platformPw[SALES_EMAIL.toLowerCase()] ?? SALES_PASSWORD;
+    if (dto.email === SALES_EMAIL && dto.password === salesPw) {
+      return {
+        token: "mock.jwt.platform." + btoa(dto.email),
+        user: { id: "padmin_sales", email: SALES_EMAIL, name: "示例销售" },
+        memberships: [],
+        platformRole: "SALES",
+      };
+    }
+    // Tenant members: match against the live member roster + password map so
+    // invited members / resets / self-changes all work end-to-end in the mock.
+    const member = members.find((m) => m.email.toLowerCase() === dto.email.trim().toLowerCase());
+    if (!member || memberPw[member.membershipId] !== dto.password) {
+      throw new Error("邮箱或密码错误");
+    }
+    return {
+      token: "mock.jwt." + btoa(member.email),
+      user: { id: member.userId, email: member.email, name: member.name },
+      memberships: [{ tenantId: "tenant_demo", slug: SEED_SLUG, role: member.role }],
+    };
+  },
+
+  // ---- platform super-admin ----
+  async listTenants(): Promise<TenantListItem[]> {
+    await delay(140);
+    return tenants.map((t) => ({ ...t }));
+  },
+
+  async getTenantDetail(id: string): Promise<TenantDetailDto> {
+    await delay(140);
+    const t = tenants.find((x) => x.id === id);
+    if (!t) throw new NotFoundError("租户不存在");
+    const extra = tenantExtra[id];
+    return {
+      id: t.id,
+      slug: t.slug,
+      name: t.name,
+      status: t.status,
+      plan: t.plan,
+      createdAt: t.createdAt,
+      contactName: extra?.contactName,
+      contactPhone: extra?.contactPhone,
+      contactEmail: extra?.contactEmail,
+      aiCredits: extra?.aiCredits ?? 0,
+      memberCount: t.memberCount,
+      siteCount: t.siteCount,
+      owners: extra?.owners ? extra.owners.map((o) => ({ ...o })) : [],
+    };
+  },
+
+  async createTenant(dto: CreateTenantDto): Promise<TenantListItem> {
+    await delay(200);
+    if (tenants.some((t) => t.slug === dto.slug)) throw new Error("slug 已被占用");
+    const id = rid("tenant");
+    const created: TenantListItem = {
+      id,
+      slug: dto.slug,
+      name: dto.name,
+      status: "ACTIVE",
+      plan: dto.plan ?? "free",
+      createdAt: now(),
+      memberCount: 1, // the owner membership created server-side
+      siteCount: 0,
+    };
+    tenants = [created, ...tenants];
+    saveTenants();
+    tenantExtra[id] = {
+      contactName: dto.contactName,
+      contactPhone: dto.contactPhone,
+      contactEmail: dto.contactEmail,
+      aiCredits: 0,
+      owners: [{ email: dto.ownerEmail, role: "OWNER" }],
+    };
+    saveTenantExtra();
+    return { ...created };
+  },
+
+  async updateTenantStatus(id: string, status: TenantStatus): Promise<TenantListItem> {
+    await delay(160);
+    let updated: TenantListItem | undefined;
+    tenants = tenants.map((t) => {
+      if (t.id !== id) return t;
+      updated = { ...t, status };
+      return updated;
+    });
+    if (!updated) throw new Error("租户不存在");
+    saveTenants();
+    return { ...updated };
+  },
+
+  async updateTenant(id: string, dto: UpdateTenantDto): Promise<TenantDetailDto> {
+    await delay(180);
+    const t = tenants.find((x) => x.id === id);
+    if (!t) throw new NotFoundError("租户不存在");
+    // 回写 list 形状里的 name/plan。
+    tenants = tenants.map((x) =>
+      x.id === id
+        ? { ...x, name: dto.name ?? x.name, plan: dto.plan ?? x.plan }
+        : x,
+    );
+    saveTenants();
+    // 回写联系资料 (仅写传入的字段; undefined 视为不动)。
+    const prev = tenantExtra[id] ?? { aiCredits: 0, owners: [] };
+    tenantExtra[id] = {
+      ...prev,
+      contactName: dto.contactName !== undefined ? dto.contactName : prev.contactName,
+      contactPhone: dto.contactPhone !== undefined ? dto.contactPhone : prev.contactPhone,
+      contactEmail: dto.contactEmail !== undefined ? dto.contactEmail : prev.contactEmail,
+    };
+    saveTenantExtra();
+    return this.getTenantDetail(id);
+  },
+
+  async listPlatformTemplates(): Promise<TemplateDto[]> {
+    await delay(140);
+    // platform sees ALL templates incl. unpublished ones.
+    return templates.map((t) => ({ ...t }));
+  },
+
+  async setTemplatePublish(id: string, isPublished: boolean): Promise<TemplateDto> {
+    await delay(160);
+    const idx = templates.findIndex((t) => t.id === id);
+    if (idx === -1) throw new Error("模板不存在");
+    templates[idx] = { ...templates[idx], isPublished };
+    return { ...templates[idx] };
+  },
+
+  // ---- platform staff accounts (SUPER_ADMIN only) ----
+  async listPlatformAdmins(): Promise<PlatformAdminDto[]> {
+    await delay(140);
+    return staff.map((s) => ({ ...s }));
+  },
+
+  async createPlatformAdmin(dto: CreatePlatformAdminDto): Promise<PlatformAdminDto> {
+    await delay(200);
+    // mirror backend validation: 400 password<10, 409 email taken
+    if (!dto.password || dto.password.length < 10) throw new Error("密码至少 10 位");
+    if (staff.some((s) => s.email.toLowerCase() === dto.email.trim().toLowerCase())) {
+      throw new Error("邮箱已存在");
+    }
+    const created: PlatformAdminDto = {
+      id: rid("padmin"),
+      email: dto.email.trim(),
+      name: dto.name?.trim() || undefined,
+      role: dto.role,
+      createdAt: now(),
+    };
+    staff = [created, ...staff];
+    saveStaff();
+    return { ...created };
+  },
+
+  // ---- account lifecycle: platform (SUPER_ADMIN) ----
+  async resetTenantOwnerPassword(id: string, dto: ResetTenantOwnerPasswordDto): Promise<void> {
+    await delay(180);
+    if (!dto.newPassword || dto.newPassword.length < 10) throw new Error("密码至少 10 位");
+    const tenant = tenants.find((t) => t.id === id);
+    if (!tenant) throw new NotFoundError("租户不存在");
+    // Mock owner check: only the demo tenant's seeded OWNER email is valid here.
+    const ownerEmail = tenant.slug === SEED_SLUG ? SEED_EMAIL : `owner@${tenant.slug}.com`;
+    if (dto.ownerEmail.trim().toLowerCase() !== ownerEmail.toLowerCase()) {
+      throw new NotFoundError("该邮箱不是此租户的 OWNER");
+    }
+    // For the demo tenant, reflect the new password so the OWNER can log in with it.
+    if (tenant.slug === SEED_SLUG) {
+      const owner = members.find((m) => m.role === "OWNER");
+      if (owner) {
+        memberPw[owner.membershipId] = dto.newPassword;
+        saveMemberPw();
+      }
+    }
+  },
+
+  async deleteTenant(id: string): Promise<void> {
+    await delay(200);
+    const tenant = tenants.find((t) => t.id === id);
+    if (!tenant) throw new NotFoundError("租户不存在");
+    tenants = tenants.filter((t) => t.id !== id);
+    saveTenants();
+  },
+
+  async resetPlatformAdminPassword(id: string, dto: ResetPlatformAdminPasswordDto): Promise<void> {
+    await delay(180);
+    if (!dto.newPassword || dto.newPassword.length < 10) throw new Error("密码至少 10 位");
+    const admin = staff.find((s) => s.id === id);
+    if (!admin) throw new NotFoundError("员工不存在");
+    platformPw[admin.email.toLowerCase()] = dto.newPassword;
+    savePlatformPw();
+  },
+
+  async deletePlatformAdmin(id: string): Promise<void> {
+    await delay(180);
+    const admin = staff.find((s) => s.id === id);
+    if (!admin) throw new NotFoundError("员工不存在");
+    // mirror backend: cannot delete yourself or the last super-admin.
+    if (id === currentSessionUserId()) throw new Error("不能删除自己");
+    const supers = staff.filter((s) => s.role === "SUPER_ADMIN");
+    if (admin.role === "SUPER_ADMIN" && supers.length <= 1) {
+      throw new Error("不能删除最后一个超级管理员");
+    }
+    staff = staff.filter((s) => s.id !== id);
+    saveStaff();
+  },
+
+  // ---- tenant member management (OWNER) ----
+  async listMembers(): Promise<MemberDto[]> {
+    await delay(140);
+    return members.map((m) => ({ ...m }));
+  },
+
+  async inviteMember(dto: InviteMemberDto): Promise<MemberDto> {
+    await delay(200);
+    const email = dto.email.trim().toLowerCase();
+    const existing = members.find((m) => m.email.toLowerCase() === email);
+    if (existing) throw new Error("该邮箱已是成员"); // mirror backend 409
+    // New user MUST carry an initial password (>=10), else backend 400.
+    if (!dto.initialPassword || dto.initialPassword.length < 10) {
+      throw new Error("新用户需设置初始密码（至少 10 位）");
+    }
+    const created: MemberDto = {
+      membershipId: rid("mem"),
+      userId: rid("user"),
+      email: dto.email.trim(),
+      role: dto.role,
+    };
+    members = [...members, created];
+    memberPw[created.membershipId] = dto.initialPassword;
+    saveMembers();
+    saveMemberPw();
+    return { ...created };
+  },
+
+  async updateMemberRole(dto: UpdateMemberRoleDto): Promise<MemberDto> {
+    await delay(160);
+    let updated: MemberDto | undefined;
+    members = members.map((m) => {
+      if (m.membershipId !== dto.membershipId) return m;
+      updated = { ...m, role: dto.role };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("成员不存在");
+    saveMembers();
+    return { ...updated };
+  },
+
+  async resetMemberPassword(dto: ResetMemberPasswordDto): Promise<void> {
+    await delay(180);
+    if (!dto.newPassword || dto.newPassword.length < 10) throw new Error("密码至少 10 位");
+    const member = members.find((m) => m.membershipId === dto.membershipId);
+    if (!member) throw new NotFoundError("成员不存在");
+    memberPw[dto.membershipId] = dto.newPassword;
+    saveMemberPw();
+  },
+
+  async removeMember(membershipId: string): Promise<void> {
+    await delay(180);
+    const member = members.find((m) => m.membershipId === membershipId);
+    if (!member) throw new NotFoundError("成员不存在");
+    // mirror backend: cannot remove the last OWNER.
+    if (member.role === "OWNER" && members.filter((m) => m.role === "OWNER").length <= 1) {
+      throw new Error("不能移除最后一个 OWNER");
+    }
+    members = members.filter((m) => m.membershipId !== membershipId);
+    delete memberPw[membershipId];
+    saveMembers();
+    saveMemberPw();
+  },
+
+  // ---- self-service: change own password ----
+  async changePassword(dto: ChangePasswordDto): Promise<void> {
+    await delay(200);
+    if (!dto.newPassword || dto.newPassword.length < 10) throw new Error("新密码至少 10 位");
+    const email = (currentSessionEmail() ?? "").toLowerCase();
+    if (!email) throw new Error("未登录");
+
+    // Platform principal? Validate against the override-or-constant password.
+    if (email === PLATFORM_EMAIL.toLowerCase() || email === SALES_EMAIL.toLowerCase()) {
+      const fallback = email === PLATFORM_EMAIL.toLowerCase() ? PLATFORM_PASSWORD : SALES_PASSWORD;
+      const current = platformPw[email] ?? fallback;
+      if (dto.oldPassword !== current) throw new Error("旧密码不正确"); // mirror 401
+      platformPw[email] = dto.newPassword;
+      savePlatformPw();
+      return;
+    }
+
+    // Tenant member: validate + rotate in the member password map.
+    const member = members.find((m) => m.email.toLowerCase() === email);
+    if (!member) throw new Error("未登录");
+    if (memberPw[member.membershipId] !== dto.oldPassword) throw new Error("旧密码不正确");
+    memberPw[member.membershipId] = dto.newPassword;
+    saveMemberPw();
+  },
+
+  // ---- custom domains (ADMIN+) ----
+  async listDomains(): Promise<DomainDto[]> {
+    await delay(140);
+    return domains.map((d) => ({ ...d }));
+  },
+
+  async addDomain(dto: CreateDomainDto): Promise<DomainDto> {
+    await delay(200);
+    const hostname = dto.hostname.trim().toLowerCase();
+    if (!isFqdn(hostname)) throw new Error("请输入合法的域名（如 www.acme.com）"); // mirror 400
+    if (domains.some((d) => d.hostname.toLowerCase() === hostname)) {
+      throw new Error("该域名已被占用"); // mirror 409
+    }
+    const created: DomainDto = {
+      id: rid("dom"),
+      hostname,
+      status: "PENDING",
+      cnameTarget: MOCK_CNAME_TARGET,
+      sslStatus: "pending_validation",
+      createdAt: now(),
+    };
+    domains = [created, ...domains];
+    saveDomains();
+    return { ...created };
+  },
+
+  async refreshDomain(id: string): Promise<DomainDto> {
+    await delay(220);
+    let updated: DomainDto | undefined;
+    domains = domains.map((d) => {
+      if (d.id !== id) return d;
+      // Simulate CF provisioning: a PENDING domain becomes ACTIVE on refresh so
+      // the demo shows the full flow. ACTIVE/ERROR are returned unchanged.
+      updated =
+        d.status === "PENDING"
+          ? { ...d, status: "ACTIVE", sslStatus: "active" }
+          : { ...d };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("域名不存在");
+    saveDomains();
+    return { ...updated };
+  },
+
+  async deleteDomain(id: string): Promise<void> {
+    await delay(180);
+    const domain = domains.find((d) => d.id === id);
+    if (!domain) throw new NotFoundError("域名不存在");
+    domains = domains.filter((d) => d.id !== id);
+    saveDomains();
+  },
+
+  async getSite(): Promise<SiteDto> {
+    await delay(120);
+    return { ...site };
+  },
+
+  async updateSite(dto: UpdateSiteDto): Promise<SiteDto> {
+    await delay(160);
+    site = { ...site, ...dto };
+    saveState();
+    return { ...site };
+  },
+
+  // ---- 行业模板 v2(mock:真后端落地;mock 给可演示数据 + 设 site.modules) ----
+  async listBlueprints() {
+    await delay(80);
+    const heroPrev = (h: string, s: string): BlockNode[] => [
+      { id: rid("blk"), type: "hero", variant: "split", props: { heading: h, subheading: s } },
+      { id: rid("blk"), type: "features", variant: "grid-3", props: { heading: "Highlights", items: [{ title: "A", desc: "" }, { title: "B", desc: "" }, { title: "C", desc: "" }] } },
+    ];
+    return [
+      { key: "b2b-classic", label: "B2B 定制现货展示", modules: ["products", "quote", "priceTier", "customerGroup", "blog", "pages", "forms"] as ModuleId[], defaultSkin: "pro-blue" as SkinId, preview: heroPrev("Custom & In-Stock Manufacturing", "Low MOQ, OEM/ODM, fast lead times.") },
+      { key: "blog-editorial", label: "博客 · 作品集", modules: ["blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "mono-ink" as SkinId, preview: heroPrev("Words & Work", "Essays, notes, and selected projects.") },
+      { key: "corp-clean", label: "企业官网", modules: ["pages", "blog", "forms"] as ModuleId[], defaultSkin: "corp-calm" as SkinId, preview: heroPrev("Reliable Solutions for Growing Businesses", "Consulting, delivery, and support.") },
+    ];
+  },
+  async listSkins() {
+    await delay(80);
+    const mk = (id: SkinId, label: string, primary: string, bg: string, navLayout: string, heroLayout: string, cardLayout: string, variantFamily: Record<string, string>) =>
+      ({ id, label, tokens: { primary, bg }, layout: { navLayout, heroLayout, cardLayout }, variantFamily });
+    return [
+      mk("pro-blue", "专业蓝(B2B)", "#2563EB", "#F8FAFC", "split", "split", "bordered", { hero: "split", features: "stat-row" }),
+      mk("mono-ink", "极简黑白(博客)", "#111111", "#FFFFFF", "center", "minimal", "sharp", { hero: "minimal", features: "list-rows" }),
+      mk("corp-calm", "沉稳企业(官网)", "#0F766E", "#F7F9F9", "left", "centered", "soft", { hero: "centered", features: "grid-3" }),
+      mk("warm-trust", "暖色亲和", "#C2410C", "#FFFBF5", "center", "card", "soft", { hero: "card", features: "grid-2" }),
+      mk("tech-dark", "科技深色", "#6366F1", "#0B0B0F", "center", "fullbleed", "bordered", { hero: "fullbleed", features: "grid-3" }),
+      mk("bold-studio", "大胆现代", "#DB2777", "#FFFFFF", "split", "fullbleed", "soft", { hero: "fullbleed", features: "stat-row" }),
+    ];
+  },
+  async applyBlueprint(key: string) {
+    await delay(300);
+    const bps = await this.listBlueprints();
+    const bp = bps.find((b) => b.key === key) ?? bps[0];
+    site = { ...site, modules: bp.modules };
+    saveState();
+    return { applied: bp.key, skin: bp.defaultSkin, pagesCreated: 0, modules: bp.modules };
+  },
+  async applySkin(skinId: string) {
+    await delay(200);
+    return { skin: skinId, themeId: "theme_" + Math.random().toString(36).slice(2, 8) };
+  },
+
+  async getThemes(): Promise<ThemeConfigDto[]> {
+    await delay(120);
+    return themes.map((t) => ({ ...t }));
+  },
+
+  async createTheme(dto: UpsertThemeConfigDto): Promise<ThemeConfigDto> {
+    await delay(160);
+    const created: ThemeConfigDto = {
+      id: "theme_" + Math.random().toString(36).slice(2, 8),
+      name: dto.name,
+      templateKey: dto.templateKey,
+      tokens: dto.tokens,
+      assets: dto.assets,
+      version: 1,
+      isDefault: !!dto.setDefault,
+    };
+    if (dto.setDefault) themes = themes.map((t) => ({ ...t, isDefault: false }));
+    themes = [...themes, created];
+    saveState();
+    return { ...created };
+  },
+
+  async updateTheme(id: string, dto: Partial<UpsertThemeConfigDto>): Promise<ThemeConfigDto> {
+    await delay(160);
+    themes = themes.map((t) =>
+      t.id === id
+        ? { ...t, ...dto, tokens: dto.tokens ?? t.tokens, version: t.version + 1 }
+        : dto.setDefault
+          ? { ...t, isDefault: false }
+          : t,
+    );
+    const updated = themes.find((t) => t.id === id);
+    if (!updated) throw new Error("主题不存在");
+    saveState();
+    return { ...updated };
+  },
+
+  // 租户「选模板」: 镜像真实 GET /admin/templates —— 只暴露已上架(isPublished)模板。
+  async getTemplates(): Promise<TemplateDto[]> {
+    await delay(120);
+    return templates.filter((t) => t.isPublished).map((t) => ({ ...t }));
+  },
+
+  async getRuntimeConfig(): Promise<SiteRuntimeConfig> {
+    await delay(120);
+    return {
+      site: { ...site },
+      template: templateKeyOf(site.templateId),
+      theme: { tokens: activeTokens(), assets: {} },
+    };
+  },
+
+  // ---- products ----
+  async getProducts(): Promise<ProductDto[]> {
+    await delay(120);
+    return biz.products.filter((p) => !p.deletedAt).map((p) => ({ ...p }));
+  },
+
+  async listProducts(query: ProductListQuery = {}): Promise<PublicList<ProductDto>> {
+    await delay(120);
+    const deleted = query.deleted === true;
+    let items = biz.products.filter((p) => (deleted ? !!p.deletedAt : !p.deletedAt));
+    if (query.status) items = items.filter((p) => p.status === query.status);
+    if (query.type) items = items.filter((p) => p.type === query.type);
+    if (query.categoryId) items = items.filter((p) => p.categoryId === query.categoryId);
+    if (query.brandId) items = items.filter((p) => p.brandId === query.brandId);
+    if (query.q) {
+      const s = query.q.toLowerCase();
+      items = items.filter((p) => p.title.toLowerCase().includes(s) || p.slug.toLowerCase().includes(s));
+    }
+    if (query.sort === "title") {
+      items = [...items].sort((a, b) => a.title.localeCompare(b.title));
+      if (query.dir === "desc") items.reverse();
+    }
+    const total = items.length;
+    const page = Math.max(1, query.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 20));
+    const slice = items.slice((page - 1) * pageSize, page * pageSize).map((p) => ({ ...p }));
+    return { items: slice, total, page, pageSize };
+  },
+
+  async createProduct(dto: UpsertProductDto): Promise<ProductDto> {
+    await delay(160);
+    if (biz.products.some((p) => p.slug === dto.slug)) throw new Error("slug 已存在");
+    const created: ProductDto = {
+      id: rid("prod"),
+      ...dto,
+      type: dto.type ?? "IN_STOCK",
+      status: "DRAFT",
+      variants: dto.variants.map((v) => ({ ...v, id: v.id ?? rid("v") })),
+    };
+    biz.products = [created, ...biz.products];
+    saveBiz();
+    return { ...created };
+  },
+
+  async updateProduct(id: string, dto: UpsertProductDto): Promise<ProductDto> {
+    await delay(160);
+    let updated: ProductDto | undefined;
+    biz.products = biz.products.map((p) => {
+      if (p.id !== id) return p;
+      updated = {
+        ...p,
+        ...dto,
+        variants: dto.variants.map((v) => ({ ...v, id: v.id ?? rid("v") })),
+      };
+      return updated;
+    });
+    if (!updated) throw new Error("产品不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  async setProductStatus(id: string, dto: SetProductStatusDto): Promise<ProductDto> {
+    await delay(140);
+    if (dto.status === "SCHEDULED" && !dto.publishAt) throw new Error("定时发布需填 publishAt");
+    let updated: ProductDto | undefined;
+    biz.products = biz.products.map((p) => {
+      if (p.id !== id) return p;
+      updated = {
+        ...p,
+        status: dto.status,
+        publishedAt: dto.status === "PUBLISHED" ? now() : dto.status === "SCHEDULED" ? dto.publishAt : p.publishedAt,
+      };
+      return updated;
+    });
+    if (!updated) throw new Error("产品不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  // 产品多语言译文 (覆盖式;仅合并该语言传入的字段)
+  async setProductTranslations(id: string, dto: SetTranslationsDto): Promise<ProductDto> {
+    await delay(160);
+    let updated: ProductDto | undefined;
+    biz.products = biz.products.map((p) => {
+      if (p.id !== id) return p;
+      const translations = { ...(p.translations ?? {}) };
+      translations[dto.locale] = { ...(translations[dto.locale] ?? {}), ...dto.fields };
+      updated = { ...p, translations };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("产品不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  async deleteProduct(id: string): Promise<{ id: string }> {
+    await delay(120);
+    biz.products = biz.products.map((p) => (p.id === id ? { ...p, deletedAt: now() } : p));
+    saveBiz();
+    return { id };
+  },
+  async restoreProduct(id: string): Promise<ProductDto> {
+    await delay(120);
+    let updated: ProductDto | undefined;
+    biz.products = biz.products.map((p) => {
+      if (p.id !== id) return p;
+      updated = { ...p, deletedAt: undefined };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("产品不存在");
+    saveBiz();
+    return { ...updated };
+  },
+  async purgeProduct(id: string): Promise<{ id: string }> {
+    await delay(120);
+    biz.products = biz.products.filter((p) => p.id !== id);
+    saveBiz();
+    return { id };
+  },
+
+  // ---- categories ----
+  async getCategories(): Promise<CategoryDto[]> {
+    await delay(100);
+    return biz.categories.map((c) => ({ ...c }));
+  },
+
+  async createCategory(dto: UpsertCategoryDto): Promise<CategoryDto> {
+    await delay(140);
+    if (biz.categories.some((c) => c.slug === dto.slug)) throw new Error("分类 slug 已存在");
+    const created: CategoryDto = { id: rid("cat"), ...dto };
+    biz.categories = [...biz.categories, created];
+    saveBiz();
+    return { ...created };
+  },
+  async updateCategory(id: string, dto: UpsertCategoryDto): Promise<CategoryDto> {
+    await delay(140);
+    let updated: CategoryDto | undefined;
+    biz.categories = biz.categories.map((c) => {
+      if (c.id !== id) return c;
+      updated = { ...c, ...dto };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("分类不存在");
+    saveBiz();
+    return { ...updated };
+  },
+  async deleteCategory(id: string): Promise<{ id: string }> {
+    await delay(120);
+    biz.categories = biz.categories.filter((c) => c.id !== id);
+    biz.products = biz.products.map((p) => (p.categoryId === id ? { ...p, categoryId: undefined } : p));
+    saveBiz();
+    return { id };
+  },
+
+  // ---- brands ----
+  async getBrands(): Promise<BrandDto[]> {
+    await delay(100);
+    return biz.brands.map((b) => ({ ...b }));
+  },
+  async createBrand(dto: UpsertBrandDto): Promise<BrandDto> {
+    await delay(140);
+    if (biz.brands.some((b) => b.slug === dto.slug)) throw new Error("品牌 slug 已存在");
+    const created: BrandDto = { id: rid("brand"), ...dto };
+    biz.brands = [...biz.brands, created];
+    saveBiz();
+    return { ...created };
+  },
+  async updateBrand(id: string, dto: UpsertBrandDto): Promise<BrandDto> {
+    await delay(140);
+    let updated: BrandDto | undefined;
+    biz.brands = biz.brands.map((b) => {
+      if (b.id !== id) return b;
+      updated = { ...b, ...dto };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("品牌不存在");
+    saveBiz();
+    return { ...updated };
+  },
+  async deleteBrand(id: string): Promise<{ id: string }> {
+    await delay(120);
+    biz.brands = biz.brands.filter((b) => b.id !== id);
+    biz.products = biz.products.map((p) => (p.brandId === id ? { ...p, brandId: undefined } : p));
+    saveBiz();
+    return { id };
+  },
+
+  // ---- quotes / orders ----
+  async getQuotes(): Promise<QuoteDto[]> {
+    await delay(120);
+    return biz.quotes.map((q) => ({ ...q }));
+  },
+
+  async priceQuote(id: string, dto: QuotePricingDto): Promise<QuoteDto> {
+    await delay(180);
+    let updated: QuoteDto | undefined;
+    biz.quotes = biz.quotes.map((q) => {
+      if (q.id !== id) return q;
+      const items = q.items.map((it) => {
+        const priced = dto.items.find((d) => d.productId === it.productId);
+        return { ...it, unitPrice: priced?.unitPrice ?? it.unitPrice };
+      });
+      updated = {
+        ...q,
+        items,
+        status: "QUOTED",
+        total: computeQuoteTotal(items, q.incoterm),
+      };
+      return updated;
+    });
+    if (!updated) throw new Error("询价不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  async quoteToOrder(id: string): Promise<OrderDto> {
+    await delay(180);
+    const quote = biz.quotes.find((q) => q.id === id);
+    if (!quote) throw new Error("询价不存在");
+    if (quote.status !== "QUOTED") throw new Error("仅已报价的询价可转订单");
+    const order: OrderDto = {
+      id: rid("order"),
+      quoteId: quote.id,
+      status: "DRAFT",
+      total: quote.total ?? computeQuoteTotal(quote.items, quote.incoterm),
+      createdAt: now(),
+    };
+    biz.orders = [order, ...biz.orders];
+    biz.quotes = biz.quotes.map((q) => (q.id === id ? { ...q, status: "ACCEPTED" } : q));
+    saveBiz();
+    return { ...order };
+  },
+
+  async getOrders(): Promise<OrderDto[]> {
+    await delay(120);
+    return biz.orders.map((o) => ({ ...o }));
+  },
+
+  async updateOrderStatus(id: string, status: OrderStatus): Promise<OrderDto> {
+    await delay(140);
+    let updated: OrderDto | undefined;
+    biz.orders = biz.orders.map((o) => {
+      if (o.id !== id) return o;
+      updated = { ...o, status };
+      return updated;
+    });
+    if (!updated) throw new Error("订单不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  // ---- posts ----
+  async getPosts(): Promise<PostDto[]> {
+    await delay(120);
+    return biz.posts.filter((p) => !p.deletedAt).map((p) => ({ ...p }));
+  },
+
+  async listPosts(query: PostListQuery = {}): Promise<PublicList<PostDto>> {
+    await delay(120);
+    const deleted = query.deleted === true;
+    let items = biz.posts.filter((p) => (deleted ? !!p.deletedAt : !p.deletedAt));
+    if (query.status) items = items.filter((p) => p.status === query.status);
+    if (query.categoryId) items = items.filter((p) => p.categoryIds.includes(query.categoryId!));
+    if (query.q) {
+      const s = query.q.toLowerCase();
+      items = items.filter((p) => p.title.toLowerCase().includes(s) || p.slug.toLowerCase().includes(s));
+    }
+    if (query.sort === "title") {
+      items = [...items].sort((a, b) => a.title.localeCompare(b.title));
+      if (query.dir === "desc") items.reverse();
+    }
+    const total = items.length;
+    const page = Math.max(1, query.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 20));
+    const slice = items.slice((page - 1) * pageSize, page * pageSize).map((p) => ({ ...p }));
+    return { items: slice, total, page, pageSize };
+  },
+
+  async createPost(dto: UpsertPostDto): Promise<PostDto> {
+    await delay(160);
+    if (biz.posts.some((p) => p.slug === dto.slug)) throw new Error("slug 已存在");
+    const created: PostDto = {
+      id: rid("post"),
+      ...dto,
+      status: "DRAFT",
+      categoryIds: dto.categoryIds ?? [],
+      tagIds: dto.tagIds ?? [],
+    };
+    biz.posts = [created, ...biz.posts];
+    saveBiz();
+    return { ...created };
+  },
+
+  async updatePost(id: string, dto: UpsertPostDto): Promise<PostDto> {
+    await delay(160);
+    let updated: PostDto | undefined;
+    biz.posts = biz.posts.map((p) => {
+      if (p.id !== id) return p;
+      updated = {
+        ...p,
+        ...dto,
+        categoryIds: dto.categoryIds ?? p.categoryIds,
+        tagIds: dto.tagIds ?? p.tagIds,
+      };
+      return updated;
+    });
+    if (!updated) throw new Error("文章不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  async setPostStatus(id: string, dto: SetPostStatusDto): Promise<PostDto> {
+    await delay(140);
+    if (dto.status === "SCHEDULED" && !dto.publishAt) throw new Error("定时发布需填 publishAt");
+    let updated: PostDto | undefined;
+    biz.posts = biz.posts.map((p) => {
+      if (p.id !== id) return p;
+      updated = {
+        ...p,
+        status: dto.status,
+        publishedAt: dto.status === "PUBLISHED" ? now() : dto.status === "SCHEDULED" ? dto.publishAt : p.publishedAt,
+      };
+      return updated;
+    });
+    if (!updated) throw new Error("文章不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  // 文章多语言译文 (覆盖式;仅合并该语言传入的字段)
+  async setPostTranslations(id: string, dto: SetTranslationsDto): Promise<PostDto> {
+    await delay(160);
+    let updated: PostDto | undefined;
+    biz.posts = biz.posts.map((p) => {
+      if (p.id !== id) return p;
+      const translations = { ...(p.translations ?? {}) };
+      translations[dto.locale] = { ...(translations[dto.locale] ?? {}), ...dto.fields };
+      updated = { ...p, translations };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("文章不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  async deletePost(id: string): Promise<{ id: string }> {
+    await delay(120);
+    biz.posts = biz.posts.map((p) => (p.id === id ? { ...p, deletedAt: now() } : p));
+    saveBiz();
+    return { id };
+  },
+  async restorePost(id: string): Promise<PostDto> {
+    await delay(120);
+    let updated: PostDto | undefined;
+    biz.posts = biz.posts.map((p) => {
+      if (p.id !== id) return p;
+      updated = { ...p, deletedAt: undefined };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("文章不存在");
+    saveBiz();
+    return { ...updated };
+  },
+  async purgePost(id: string): Promise<{ id: string }> {
+    await delay(120);
+    biz.posts = biz.posts.filter((p) => p.id !== id);
+    saveBiz();
+    return { id };
+  },
+
+  // ---- post taxonomy ----
+  async getPostCategories(): Promise<PostCategoryDto[]> {
+    await delay(100);
+    return biz.postCategories.map((c) => ({ ...c }));
+  },
+
+  async createPostCategory(dto: { name: string; slug: string }): Promise<PostCategoryDto> {
+    await delay(140);
+    if (biz.postCategories.some((c) => c.slug === dto.slug)) throw new Error("分类 slug 已存在");
+    const created: PostCategoryDto = { id: rid("pc"), ...dto };
+    biz.postCategories = [...biz.postCategories, created];
+    saveBiz();
+    return { ...created };
+  },
+  async updatePostCategory(id: string, dto: { name: string; slug: string }): Promise<PostCategoryDto> {
+    await delay(140);
+    let updated: PostCategoryDto | undefined;
+    biz.postCategories = biz.postCategories.map((c) => {
+      if (c.id !== id) return c;
+      updated = { ...c, ...dto };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("分类不存在");
+    saveBiz();
+    return { ...updated };
+  },
+  async deletePostCategory(id: string): Promise<{ id: string }> {
+    await delay(120);
+    biz.postCategories = biz.postCategories.filter((c) => c.id !== id);
+    biz.posts = biz.posts.map((p) => ({ ...p, categoryIds: p.categoryIds.filter((c) => c !== id) }));
+    saveBiz();
+    return { id };
+  },
+
+  async getTags(): Promise<TagDto[]> {
+    await delay(100);
+    return biz.tags.map((t) => ({ ...t }));
+  },
+
+  async createTag(dto: { name: string; slug: string }): Promise<TagDto> {
+    await delay(140);
+    if (biz.tags.some((t) => t.slug === dto.slug)) throw new Error("标签 slug 已存在");
+    const created: TagDto = { id: rid("tag"), ...dto };
+    biz.tags = [...biz.tags, created];
+    saveBiz();
+    return { ...created };
+  },
+
+  // ---- unified SEO ----
+  async attachSeo(dto: AttachSeoDto): Promise<SeoMetaDto> {
+    await delay(160);
+    const key = `${dto.target}:${dto.targetId}`;
+    const saved: SeoMetaDto = { ...dto.seo, id: biz.seo[key]?.id ?? rid("seo") };
+    biz.seo[key] = saved;
+    // reflect the link back on the entity so the panel can prefill next time
+    if (dto.target === "product") {
+      biz.products = biz.products.map((p) =>
+        p.id === dto.targetId ? { ...p, seoMetaId: saved.id } : p,
+      );
+    } else {
+      biz.posts = biz.posts.map((p) =>
+        p.id === dto.targetId ? { ...p, seoMetaId: saved.id } : p,
+      );
+    }
+    saveBiz();
+    return { ...saved };
+  },
+
+  // ---- pages (content.contract) ----
+  async getPages(): Promise<PageDto[]> {
+    await delay(120);
+    return biz.pages.map((p) => ({ ...p }));
+  },
+
+  async getPage(id: string): Promise<PageDto> {
+    await delay(100);
+    const p = biz.pages.find((x) => x.id === id);
+    if (!p) throw new NotFoundError("页面不存在");
+    return { ...p };
+  },
+
+  async createPage(dto: UpsertPageDto): Promise<PageDto> {
+    await delay(160);
+    if (biz.pages.some((p) => p.slug === dto.slug)) throw new Error("slug 已存在");
+    const created: PageDto = { id: rid("page"), ...dto, status: "DRAFT" };
+    biz.pages = [created, ...biz.pages];
+    saveBiz();
+    return { ...created };
+  },
+
+  async updatePage(id: string, dto: UpsertPageDto): Promise<PageDto> {
+    await delay(160);
+    let updated: PageDto | undefined;
+    biz.pages = biz.pages.map((p) => {
+      if (p.id !== id) return p;
+      updated = { ...p, ...dto };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("页面不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  async setPageStatus(id: string, dto: SetPageStatusDto): Promise<PageDto> {
+    await delay(140);
+    if (dto.status === "SCHEDULED" && !dto.publishAt) throw new Error("定时发布需填 publishAt");
+    let updated: PageDto | undefined;
+    biz.pages = biz.pages.map((p) => {
+      if (p.id !== id) return p;
+      updated = {
+        ...p,
+        status: dto.status,
+        publishedAt: dto.status === "PUBLISHED" ? now() : dto.status === "SCHEDULED" ? dto.publishAt : p.publishedAt,
+      };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("页面不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  // 页面多语言译文 (覆盖式; 仅合并该语言传入的字段)
+  async setPageTranslations(id: string, dto: SetTranslationsDto): Promise<PageDto> {
+    await delay(160);
+    let updated: PageDto | undefined;
+    biz.pages = biz.pages.map((p) => {
+      if (p.id !== id) return p;
+      const translations = { ...(p.translations ?? {}) };
+      translations[dto.locale] = { ...(translations[dto.locale] ?? {}), ...dto.fields };
+      updated = { ...p, translations };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("页面不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  // ---- forms (content.contract) ----
+  async getForms(): Promise<FormDto[]> {
+    await delay(120);
+    return biz.forms.map((f) => ({ ...f }));
+  },
+
+  async getForm(id: string): Promise<FormDto> {
+    await delay(100);
+    const f = biz.forms.find((x) => x.id === id);
+    if (!f) throw new NotFoundError("表单不存在");
+    return { ...f };
+  },
+
+  async createForm(dto: UpsertFormDto): Promise<FormDto> {
+    await delay(160);
+    if (biz.forms.some((f) => f.slug === dto.slug)) throw new Error("slug 已存在");
+    const created: FormDto = { id: rid("form"), name: dto.name, slug: dto.slug, fields: dto.fields };
+    biz.forms = [created, ...biz.forms];
+    saveBiz();
+    return { ...created };
+  },
+
+  async updateForm(id: string, dto: UpsertFormDto): Promise<FormDto> {
+    await delay(160);
+    let updated: FormDto | undefined;
+    biz.forms = biz.forms.map((f) => {
+      if (f.id !== id) return f;
+      updated = { ...f, name: dto.name, slug: dto.slug, fields: dto.fields };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("表单不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  async getFormSubmissions(id: string): Promise<FormSubmissionDto[]> {
+    await delay(140);
+    if (!biz.forms.some((f) => f.id === id)) throw new NotFoundError("表单不存在");
+    return biz.submissions
+      .filter((s) => s.formId === id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((s) => ({ ...s }));
+  },
+
+  // ---- media ----
+  async getMedia(): Promise<MediaAssetDto[]> {
+    await delay(120);
+    return biz.media.map((m) => ({ ...m }));
+  },
+
+  async uploadMedia(file: File, alt?: string): Promise<MediaAssetDto> {
+    await delay(260);
+    // In mock we cannot persist a blob URL across reloads, so embed a stable
+    // placeholder while still echoing the real filename/size/mime.
+    const created: MediaAssetDto = {
+      id: rid("media"),
+      url: `https://placehold.co/600x400/0F172A/4F46E5?text=${encodeURIComponent(file.name.slice(0, 16))}`,
+      mimeType: file.type || "application/octet-stream",
+      alt: alt || file.name,
+      size: file.size,
+    };
+    biz.media = [created, ...biz.media];
+    saveBiz();
+    return { ...created };
+  },
+
+  async updateMedia(id: string, dto: Partial<CreateMediaDto>): Promise<MediaAssetDto> {
+    await delay(140);
+    let updated: MediaAssetDto | undefined;
+    biz.media = biz.media.map((m) => {
+      if (m.id !== id) return m;
+      updated = { ...m, ...dto };
+      return updated;
+    });
+    if (!updated) throw new Error("媒体不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  // ---- public storefront READ (mirrors /site/*: only PUBLISHED, paginated) ----
+  async getPublicProducts(q: PublicListQuery & { category?: string } = {}): Promise<PublicList<ProductDto>> {
+    await delay(120);
+    let items = biz.products.filter((p) => p.status === "PUBLISHED");
+    if (q.category) {
+      const cat = biz.categories.find((c) => c.slug === q.category);
+      items = items.filter((p) => p.categoryId === cat?.id);
+    }
+    // 命中 translations[lang] 覆盖 title/description(镜像后端公开读叠加)。
+    return paginate(
+      items.map((p) => overlayTranslations({ ...p }, q.lang, ["title", "description"])),
+      q.page,
+      q.pageSize,
+    );
+  },
+
+  async getPublicProduct(slug: string, _tenantSlug?: string, lang?: string): Promise<PublicProductDetail> {
+    await delay(120);
+    const p = biz.products.find((x) => x.slug === slug && x.status === "PUBLISHED");
+    if (!p) throw new NotFoundError("产品不存在或未发布");
+    const seo = biz.seo[`product:${p.id}`];
+    const localized = overlayTranslations({ ...p }, lang, ["title", "description"]);
+    return { ...localized, ...(seo ? { seo } : {}) };
+  },
+
+  async getPublicCategories(): Promise<CategoryDto[]> {
+    await delay(80);
+    return biz.categories.map((c) => ({ ...c }));
+  },
+
+  async getPublicPosts(q: PublicListQuery = {}): Promise<PublicList<PublicPostListItem>> {
+    await delay(120);
+    const items = biz.posts
+      .filter((p) => p.status === "PUBLISHED")
+      .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
+      // 列表 title/excerpt 可本地化(content 不在列表载荷内)
+      .map((p) => overlayTranslations({ ...p }, q.lang, ["title", "excerpt"]))
+      // list payload omits content (matches PublicPostListItem)
+      .map(({ content: _content, ...rest }) => rest as PublicPostListItem);
+    return paginate(items, q.page, q.pageSize);
+  },
+
+  async getPublicPost(slug: string, _tenantSlug?: string, lang?: string): Promise<PublicPostDetail> {
+    await delay(120);
+    const p = biz.posts.find((x) => x.slug === slug && x.status === "PUBLISHED");
+    if (!p) throw new NotFoundError("文章不存在或未发布");
+    const seo = biz.seo[`post:${p.id}`];
+    const localized = overlayTranslations({ ...p }, lang, ["title", "excerpt", "content"]);
+    return { ...localized, ...(seo ? { seo } : {}) };
+  },
+
+  // 公开页面读 (仅 PUBLISHED; 命中 translations[lang] 覆盖 title/content)
+  async getPublicPage(slug: string, _tenantSlug?: string, lang?: string): Promise<PageDto> {
+    await delay(120);
+    const p = biz.pages.find((x) => x.slug === slug && x.status === "PUBLISHED");
+    if (!p) throw new NotFoundError("页面不存在或未发布");
+    return overlayTranslations({ ...p }, lang, ["title", "content"]);
+  },
+
+  // 公开表单定义读 (任意已建表单都可对外渲染)
+  async getPublicForm(slug: string): Promise<FormDto> {
+    await delay(120);
+    const f = biz.forms.find((x) => x.slug === slug);
+    if (!f) throw new NotFoundError("表单不存在");
+    return { ...f };
+  },
+
+  // 公开表单提交 (按字段定义做必填校验, 镜像后端)
+  async submitForm(slug: string, dto: SubmitFormDto): Promise<FormSubmissionDto> {
+    await delay(220);
+    const form = biz.forms.find((x) => x.slug === slug);
+    if (!form) throw new NotFoundError("表单不存在");
+    const data = dto.data ?? {};
+    for (const f of form.fields) {
+      if (f.required && !(data[f.key] ?? "").trim()) {
+        throw new Error(`请填写「${f.label}」`);
+      }
+      if (f.type === "email" && (data[f.key] ?? "").trim()) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data[f.key].trim())) {
+          throw new Error(`「${f.label}」邮箱格式不正确`);
+        }
+      }
+    }
+    const created: FormSubmissionDto = {
+      id: rid("sub"),
+      formId: form.id,
+      data: { ...data },
+      createdAt: now(),
+    };
+    biz.submissions = [created, ...biz.submissions];
+    saveBiz();
+    return { ...created };
+  },
+
+  async createQuote(dto: CreateQuoteDto): Promise<QuoteDto> {
+    await delay(220);
+    if (!dto.buyerName?.trim() || !dto.buyerEmail?.trim()) throw new Error("请填写姓名与邮箱");
+    if (!dto.items?.length) throw new Error("请至少选择一个产品数量");
+    const created: QuoteDto = {
+      id: rid("quote"),
+      buyerName: dto.buyerName,
+      buyerEmail: dto.buyerEmail,
+      incoterm: dto.incoterm,
+      currency: dto.currency ?? "USD",
+      status: "PENDING",
+      items: dto.items.map((it) => ({ ...it, unitPrice: "0" })),
+      createdAt: now(),
+    };
+    biz.quotes = [created, ...biz.quotes];
+    saveBiz();
+    return { ...created };
+  },
+
+  // ---- AI (mock: deducts credits, throws 402 when empty) ----
+  async aiContent(dto: AiGenerateContentDto): Promise<AiGenerateResult> {
+    await delay(600);
+    aiCharge("content");
+    const tone = dto.tone ? `（${dto.tone}语气）` : "";
+    const kindLabel =
+      dto.kind === "article" ? "文章" : dto.kind === "marketing" ? "营销文案" : "产品描述";
+    const text = [
+      `${kindLabel}${tone}：${dto.brief}`,
+      "",
+      `这是一段由 AI 生成的示例${kindLabel}。围绕「${dto.brief}」展开，突出核心卖点与价值主张，` +
+        "语言流畅、结构清晰，适合直接填入编辑器后再做润色。",
+      "",
+      "• 要点一：明确目标受众与使用场景。",
+      "• 要点二：强调差异化优势与可信证据。",
+      "• 要点三：以清晰的行动号召收尾。",
+    ].join("\n");
+    return { text };
+  },
+
+  async aiSeo(dto: AiSeoMetaDto): Promise<AiSeoMetaResult> {
+    await delay(500);
+    aiCharge("seo");
+    const base = dto.title.trim() || "未命名";
+    return {
+      metaTitle: `${base} | 专业${dto.target === "product" ? "产品" : "内容"}`,
+      metaDesc: `了解「${base}」的核心信息。${
+        dto.content ? dto.content.replace(/\s+/g, " ").slice(0, 80) : "为搜索引擎优化的示例描述。"
+      }`,
+      keywords: [base, dto.target === "product" ? "采购" : "指南", "OEM", "批发", "定制"].slice(0, 5),
+    };
+  },
+
+  async aiTopics(dto: AiTopicDto): Promise<AiTopicResult> {
+    await delay(500);
+    aiCharge("topic");
+    const count = Math.min(Math.max(1, dto.count ?? 5), 10);
+    const angles = ["新手入门", "趋势洞察", "实操清单", "成本对比", "案例拆解", "避坑指南"];
+    const topics = Array.from({ length: count }, (_, i) => ({
+      title: `${dto.industry}行业选题 ${i + 1}：${angles[i % angles.length]}`,
+      angle: angles[i % angles.length],
+      score: Math.round((95 - i * 5) * 10) / 10,
+    }));
+    return { topics };
+  },
+
+  async aiProductOptimize(dto: AiProductOptimizeDto): Promise<AiProductOptimizeResult> {
+    await delay(600);
+    aiCharge("product_opt");
+    return {
+      title: `${dto.title.trim()}｜厂家直供 · 支持定制`,
+      description:
+        (dto.description?.trim() ? dto.description.trim() + "\n\n" : "") +
+        `【AI 优化】围绕「${dto.title.trim()}」补充材质、工艺、MOQ 与交期等买家最关心的信息，提升转化。`,
+      suggestions: [
+        "标题中加入核心关键词与卖点（如材质/工艺）。",
+        "描述补充 MOQ、交期、认证等 B2B 买家关注项。",
+        "为变体补全 SKU 与清晰的属性命名。",
+      ],
+    };
+  },
+
+  // ---- 多语言翻译 (mock) ----
+  async aiTranslate(dto: AiTranslateDto): Promise<AiTranslateResult> {
+    await delay(500);
+    aiCharge("translate");
+    const text = dto.text.trim();
+    if (!text) return { text: "" };
+    return { text: `[译→${dto.targetLang}] ${text}` };
+  },
+
+  // ---- AI 整站生成 (mock: 真后端会建草稿; mock 这里也插入草稿产品/文章) ----
+  async aiGenerateSite(dto: AiGenerateSiteDto): Promise<AiGenerateSiteResult> {
+    await delay(1200);
+    aiCharge("site_gen");
+    const productCount = Math.min(Math.max(0, dto.productCount ?? 3), 8);
+    const postCount = Math.min(Math.max(0, dto.postCount ?? 2), 5);
+    const base = dto.businessDesc.trim().slice(0, 20) || "示例业务";
+    const stamp = Math.random().toString(36).slice(2, 6);
+    for (let i = 0; i < productCount; i++) {
+      const created: ProductDto = {
+        id: rid("prod"),
+        title: `${base} 示例产品 ${i + 1}`,
+        slug: `ai-prod-${stamp}-${i + 1}`,
+        description: `由 AI 根据「${dto.businessDesc.trim()}」生成的示例产品草稿。`,
+        status: "DRAFT",
+        type: "IN_STOCK",
+        categoryId: undefined,
+        moq: 100,
+        leadTime: "20-25 天",
+        variants: [{ id: rid("v"), sku: `AI-${stamp}-${i + 1}`, attrs: {}, basePrice: "9.90" }],
+      };
+      biz.products = [created, ...biz.products];
+    }
+    for (let i = 0; i < postCount; i++) {
+      const created: PostDto = {
+        id: rid("post"),
+        title: `${base} 示例文章 ${i + 1}`,
+        slug: `ai-post-${stamp}-${i + 1}`,
+        excerpt: "AI 生成的示例文章草稿。",
+        content: `# ${base}\n\n这是一篇由 AI 根据业务描述生成的示例文章草稿，可直接编辑润色后发布。`,
+        status: "DRAFT",
+        categoryIds: [],
+        tagIds: [],
+      };
+      biz.posts = [created, ...biz.posts];
+    }
+    saveBiz();
+    return {
+      themeId: undefined,
+      productsCreated: productCount,
+      postsCreated: postCount,
+      pagesCreated: 0,
+      summary: `已根据业务描述生成 ${productCount} 个产品与 ${postCount} 篇文章草稿，请到产品/文章页查看并完善后发布。`,
+    };
+  },
+
+  // ---- 向导式整站生成 (mock: 真后端经 LLM; mock 给可演示假数据) ----
+  // step1 理解需求: 回业务理解摘要 + 几条澄清问题 + 建议站名 (只读不扣库)。
+  async siteBrief(dto: AiSiteBriefRequestDto): Promise<AiSiteBriefDto> {
+    await delay(700);
+    aiCharge("site_gen");
+    const desc = dto.businessDesc.trim();
+    const short = desc.slice(0, 24) || "你的业务";
+    return {
+      brief:
+        `根据你的描述，这是一家围绕「${short}」展开的业务。` +
+        `核心是把主营产品/服务清晰呈现给目标客户，并通过内容与询价引导转化。` +
+        `建议站点以产品展示 + 信任背书 + 询价入口为主线。`,
+      questions: [
+        "目标客户主要是 B2B 采购商还是 C 端消费者？",
+        "希望首页最先突出哪一点：产品力、价格优势、还是定制能力？",
+        "是否需要多语言（如中英双语）站点？",
+        "有没有期望的品牌色调或风格参考？",
+      ],
+      suggestedName: short.length > 12 ? short.slice(0, 12) : `${short} 优选`,
+    };
+  },
+
+  // step2 生成多套风格方案 (只读不扣库): 3 套不同主色/风格/structure。
+  async siteProposals(dto: AiSiteProposalsRequestDto): Promise<AiSiteProposalsDto> {
+    await delay(900);
+    aiCharge("site_gen");
+    const count = Math.min(Math.max(2, dto.count ?? 3), 3);
+    const short = dto.businessDesc.trim().slice(0, 16) || "品牌";
+    const all: AiSiteProposal[] = [
+      {
+        id: "p1",
+        name: "现代极简",
+        style: "minimal / 留白 / 无衬线",
+        description: "大量留白与克制的色彩，突出产品本身，适合追求质感与专业感的品牌。",
+        theme: { primary: "#4F46E5", bg: "#0F172A" },
+        sampleHeadline: `${short}，把简单做到极致`,
+        structure: ["首页 Hero", "核心产品", "为什么选我们", "客户案例", "询价表单", "页脚"],
+      },
+      {
+        id: "p2",
+        name: "活力商务",
+        style: "bold / 高饱和 / 卡片化",
+        description: "鲜明主色搭配卡片布局，信息层级清晰，适合主打增长与转化的外贸/批发业务。",
+        theme: { primary: "#0EA5E9", bg: "#FFFFFF" },
+        sampleHeadline: `${short}，助你的生意快人一步`,
+        structure: ["首页 Hero", "产品分类网格", "数据/资质背书", "热门文章", "联系/询价", "页脚"],
+      },
+      {
+        id: "p3",
+        name: "沉稳高端",
+        style: "elegant / 深色 / 衬线标题",
+        description: "深色基调与衬线标题营造高端感，适合定制、精品或注重品牌调性的业务。",
+        theme: { primary: "#D4AF37", bg: "#111111" },
+        sampleHeadline: `${short}，专为高要求而生`,
+        structure: ["首页 Hero", "精选系列", "品牌故事", "工艺/定制", "预约咨询", "页脚"],
+      },
+    ];
+    return { proposals: all.slice(0, count) };
+  },
+
+  // step3 选定方案落地 (mock: 真建主题 + 产品/文章草稿并回 result)。
+  async siteApply(dto: AiSiteApplyRequestDto): Promise<AiGenerateSiteResult> {
+    await delay(1200);
+    aiCharge("site_gen");
+    const productCount = Math.min(Math.max(0, dto.productCount ?? 3), 8);
+    const postCount = Math.min(Math.max(0, dto.postCount ?? 2), 5);
+    const base = dto.businessDesc.trim().slice(0, 20) || "示例业务";
+    const stamp = Math.random().toString(36).slice(2, 6);
+
+    // 按选定方案建一个主题 (mock: 用 proposal.theme 的主色/背景)。
+    const theme: ThemeConfigDto = {
+      id: "theme_" + Math.random().toString(36).slice(2, 8),
+      name: `${dto.proposal.name}（AI 生成）`,
+      templateKey: "b2b-classic",
+      tokens: { primary: dto.proposal.theme.primary, bg: dto.proposal.theme.bg },
+      version: 1,
+      isDefault: false,
+    };
+    themes = [...themes, theme];
+    saveState();
+
+    for (let i = 0; i < productCount; i++) {
+      const created: ProductDto = {
+        id: rid("prod"),
+        title: `${base} 示例产品 ${i + 1}`,
+        slug: `ai-prod-${stamp}-${i + 1}`,
+        description: `由 AI 按「${dto.proposal.name}」方案生成的示例产品草稿。`,
+        status: "DRAFT",
+        type: "IN_STOCK",
+        categoryId: undefined,
+        moq: 100,
+        leadTime: "20-25 天",
+        variants: [{ id: rid("v"), sku: `AI-${stamp}-${i + 1}`, attrs: {}, basePrice: "9.90" }],
+      };
+      biz.products = [created, ...biz.products];
+    }
+    for (let i = 0; i < postCount; i++) {
+      const created: PostDto = {
+        id: rid("post"),
+        title: `${base} 示例文章 ${i + 1}`,
+        slug: `ai-post-${stamp}-${i + 1}`,
+        excerpt: "AI 生成的示例文章草稿。",
+        content: `# ${base}\n\n这是一篇按「${dto.proposal.name}」方案生成的示例文章草稿，可编辑润色后发布。`,
+        status: "DRAFT",
+        categoryIds: [],
+        tagIds: [],
+      };
+      biz.posts = [created, ...biz.posts];
+    }
+    saveBiz();
+    return {
+      themeId: theme.id,
+      productsCreated: productCount,
+      postsCreated: postCount,
+      pagesCreated: 0,
+      summary:
+        `已按「${dto.proposal.name}」方案创建主题，并生成 ${productCount} 个产品与 ${postCount} 篇文章草稿，` +
+        `请到产品/文章页完善后发布，主题已在「站点 & 主题」可启用。`,
+    };
+  },
+
+  // ---- AI 生图 (mock: 占位图 + MediaAsset) ----
+  async aiImage(dto: AiImageDto): Promise<AiImageResult> {
+    await delay(900);
+    aiCharge("image");
+    const created: MediaAssetDto = {
+      id: rid("media"),
+      url: `https://placehold.co/600x600/4F46E5/FFFFFF?text=${encodeURIComponent(
+        dto.prompt.slice(0, 16) || "AI",
+      )}`,
+      mimeType: "image/png",
+      width: 600,
+      height: 600,
+      alt: dto.prompt.slice(0, 80),
+      size: 30000,
+    };
+    biz.media = [created, ...biz.media];
+    saveBiz();
+    return { mediaId: created.id, url: created.url };
+  },
+
+  // ---- 一键换风格 (mock: 真后端经 LLM 重排+换变体; mock 仅倒序演示「换了风格」, 文案不动) ----
+  async aiRestyle(dto: AiRestyleBlocksDto): Promise<AiRestyleResult> {
+    await delay(700);
+    aiCharge("agent");
+    return { blocks: [...dto.blocks].reverse() };
+  },
+
+  // ---- 字段级 ✦AI 文案 (mock: 真后端经 LLM; mock 给可演示草稿) ----
+  async aiComposeField(dto: AiComposeFieldDto): Promise<AiComposeFieldResult> {
+    await delay(500);
+    aiCharge("content");
+    const base = dto.current?.trim()
+      ? `${dto.current.trim()}（AI 润色示例）`
+      : `AI 为「${dto.fieldLabel}」生成的示例文案`;
+    return { text: base.slice(0, dto.maxLen ?? 200) };
+  },
+
+  // ---- 公开访客聊天 (mock: 套话 reply; 额度不足 -> 友好「客服暂不可用」) ----
+  async aiChat(dto: AiChatDto): Promise<AiChatResult> {
+    await delay(500);
+    if (ai.credits < AI_CALL_COST) {
+      return { reply: "客服暂不可用，请稍后再试或直接留言询价，我们会尽快回复。" };
+    }
+    aiCharge("chat");
+    return {
+      reply: `您好！关于「${dto.message.trim().slice(0, 30)}」，我们支持小批量定制，起订量通常为 100 件起，交期约 20-30 天。需要的话可以留下联系方式，由销售为您报价。`,
+    };
+  },
+
+  async aiBalance(): Promise<AiBalanceDto> {
+    await delay(120);
+    return { aiCredits: ai.credits };
+  },
+
+  async aiUsage(): Promise<AiUsageDto[]> {
+    await delay(140);
+    return ai.usage.map((u) => ({ ...u }));
+  },
+
+  // 租户自助用量看板: 从本地 usage 日志汇总 byFeature + 近 20 条 + lowCredits。
+  async getAiUsageSummary(): Promise<AiUsageSummaryDto> {
+    await delay(160);
+    const byFeatureMap = new Map<string, FeatureUsageStat>();
+    let totalConsumed = 0;
+    for (const u of ai.usage) {
+      totalConsumed += u.creditsConsumed;
+      const cur = byFeatureMap.get(u.feature) ?? { feature: u.feature, credits: 0, calls: 0 };
+      cur.credits += u.creditsConsumed;
+      cur.calls += 1;
+      byFeatureMap.set(u.feature, cur);
+    }
+    const byFeature = [...byFeatureMap.values()].sort((a, b) => b.credits - a.credits);
+    return {
+      balance: ai.credits,
+      totalConsumed,
+      byFeature,
+      recent: ai.usage.slice(0, 20).map((u) => ({ ...u })),
+      lowCredits: ai.credits < AI_LOW_CREDITS,
+    };
+  },
+
+  // ---- AI Agent 执行层 (mock: 真后端会用 LLM 产计划; mock 用规则解析常见指令) ----
+  async agentTools(): Promise<AgentToolDef[]> {
+    await delay(120);
+    return AGENT_TOOLS.map((t) => ({ ...t }));
+  },
+
+  // plan: 只规划不写。消耗 agent 额度 (额度不足 -> 402 友好提示)。
+  // 根据自然语言生成「打折 -> set_product_price + 可选 create_page」类计划;
+  // 看不懂的指令返回 clarification 引导补充。
+  async agentPlan(dto: AgentPlanRequestDto): Promise<AgentPlanDto> {
+    await delay(700);
+    aiCharge("agent");
+    return buildAgentPlan(dto.message ?? "");
+  },
+
+  // execute: 用户确认后的动作集, 逐条真的改 mock 数据并返回结果 (不另扣额度)。
+  async agentExecute(dto: AgentExecuteRequestDto): Promise<AgentExecuteResultDto> {
+    await delay(600);
+    const results: AgentActionResult[] = (dto.actions ?? []).map((a) => runMockAgentAction(a));
+    saveBiz();
+    return { results };
+  },
+
+  // ---- 计量产品化: 费率透明 ----
+  async getAiPricing(): Promise<AiPricingDto> {
+    await delay(140);
+    return buildPricing();
+  },
+
+  // ---- 充值申请闭环 (租户层) ----
+  async createTopupRequest(dto: CreateTopupRequestDto): Promise<TopupRequestDto> {
+    await delay(220);
+    if (!Number.isFinite(dto.amount) || dto.amount <= 0) {
+      throw new Error("申请额度需为正整数");
+    }
+    const created: TopupRequestDto = {
+      id: rid("topup"),
+      tenantId: "tenant_demo",
+      tenantSlug: SEED_SLUG,
+      tenantName: "Demo Co.",
+      amount: Math.floor(dto.amount),
+      packageId: dto.packageId,
+      note: dto.note?.trim() || undefined,
+      status: "PENDING",
+      createdAt: now(),
+    };
+    topups = [created, ...topups];
+    saveTopups();
+    return { ...created };
+  },
+
+  async listTopupRequests(): Promise<TopupRequestDto[]> {
+    await delay(140);
+    // 租户自己的历史: mock 只有一个租户, 直接全量返回。
+    return topups
+      .filter((t) => t.tenantId === "tenant_demo")
+      .map((t) => ({ ...t }));
+  },
+
+  // ---- 充值申请审批 (平台层) ----
+  async platformListTopupRequests(status?: TopupStatus): Promise<TopupRequestDto[]> {
+    await delay(160);
+    return topups
+      .filter((t) => !status || t.status === status)
+      .map((t) => ({ ...t }));
+  },
+
+  async reviewTopupRequest(id: string, dto: ReviewTopupDto): Promise<TopupRequestDto> {
+    await delay(220);
+    const existing = topups.find((t) => t.id === id);
+    if (!existing) throw new NotFoundError("充值申请不存在");
+    if (existing.status !== "PENDING") {
+      throw new Error("该申请已处理，不能重复审批"); // mirror 409
+    }
+    if (dto.approve) {
+      const actual = dto.amount ?? existing.amount;
+      if (!Number.isInteger(actual) || actual <= 0) throw new Error("发放额必须为正整数");
+      // 发放: 加到同一 AI 余额, 让租户页刷新看到余额上涨。
+      ai.credits += actual;
+      saveAi();
+    }
+    let updated: TopupRequestDto | undefined;
+    topups = topups.map((t) => {
+      if (t.id !== id) return t;
+      updated = {
+        ...t,
+        // 批准且改了额度时, amount 反映实际发放额 (与后端事务一致)。
+        amount: dto.approve ? (dto.amount ?? t.amount) : t.amount,
+        status: dto.approve ? "APPROVED" : "REJECTED",
+        reviewedAt: now(),
+      };
+      return updated;
+    });
+    saveTopups();
+    return { ...(updated as TopupRequestDto) };
+  },
+
+  async grantAiCredits(tenantId: string, amount: number): Promise<AiBalanceDto> {
+    await delay(200);
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error("充值额度需为正整数");
+    const add = Math.floor(amount);
+    ai.credits += add;
+    saveAi();
+    // 同步该租户详情里的余额, 让租户详情面板的 AI 余额随充值上涨。
+    const extra = tenantExtra[tenantId];
+    if (extra) {
+      extra.aiCredits += add;
+      saveTenantExtra();
+    }
+    return { aiCredits: ai.credits };
+  },
+
+  // 平台用量/收入报表: mock 用本地 usage 汇总消耗, 用 tenants 列表造 topTenants,
+  // 发放/成本造合理样例值, 让报表页的卡片/列表/条形全部有数。
+  async getPlatformAiReport(): Promise<PlatformAiReportDto> {
+    await delay(180);
+    const byFeatureMap = new Map<string, FeatureUsageStat>();
+    let totalCreditsConsumed = 0;
+    for (const u of ai.usage) {
+      totalCreditsConsumed += u.creditsConsumed;
+      const cur = byFeatureMap.get(u.feature) ?? { feature: u.feature, credits: 0, calls: 0 };
+      cur.credits += u.creditsConsumed;
+      cur.calls += 1;
+      byFeatureMap.set(u.feature, cur);
+    }
+    const byFeature = [...byFeatureMap.values()].sort((a, b) => b.credits - a.credits);
+
+    // topTenants: 当前租户用真实余额/消耗, 其余租户造样例消耗。
+    const topTenants = tenants
+      .map((t, i) => ({
+        tenantId: t.id,
+        slug: t.slug,
+        name: t.name,
+        consumed: t.slug === SEED_SLUG ? totalCreditsConsumed : Math.max(0, 180 - i * 40),
+        balance: t.slug === SEED_SLUG ? ai.credits : Math.max(0, 500 - i * 120),
+      }))
+      .sort((a, b) => b.consumed - a.consumed);
+
+    const aggregateConsumed = topTenants.reduce((s, t) => s + t.consumed, 0);
+    // 发放(收入代理): 取消耗的约 1.6 倍 + 本地余额, 造一个高于消耗的发放量。
+    const totalCreditsGranted = Math.round(aggregateConsumed * 1.6) + ai.credits + 1000;
+
+    return {
+      totalCreditsConsumed: aggregateConsumed,
+      totalCreditsGranted,
+      // 估算供应商成本(微美元): 每 credit 约 $0.004 -> 4000 微美元/credit。
+      totalCostMicroUsd: aggregateConsumed * 4000,
+      byFeature,
+      byProvider: [
+        { provider: "gemini", credits: Math.round(aggregateConsumed * 0.6), calls: Math.round(ai.usage.length * 0.6) + 12 },
+        { provider: "claude", credits: Math.round(aggregateConsumed * 0.3), calls: Math.round(ai.usage.length * 0.3) + 6 },
+        { provider: "openai", credits: Math.round(aggregateConsumed * 0.1), calls: Math.round(ai.usage.length * 0.1) + 2 },
+      ],
+      topTenants,
+    };
+  },
+
+  // ---- 平台 API 配置 (SUPER_ADMIN; key 只回掩码) ----
+  async getAiConfig(): Promise<AppConfigDto> {
+    await delay(140);
+    return {
+      defaultProvider: aicfg.defaultProvider,
+      providers: {
+        claude: keyStatus("claude"),
+        openai: keyStatus("openai"),
+        gemini: keyStatus("gemini"),
+      },
+      claudeModel: aicfg.models.claude,
+      openaiModel: aicfg.models.openai,
+      geminiModel: aicfg.models.gemini,
+      creditsPer1kTokens: aicfg.creditsPer1kTokens,
+    };
+  },
+
+  async updateAiConfig(dto: UpdateAppConfigDto): Promise<AppConfigDto> {
+    await delay(220);
+    if (dto.defaultProvider) {
+      aicfg.defaultProvider = dto.defaultProvider as ProviderId;
+    }
+    // key:省略=不动;非空=写 DB;空串=清除 DB key(回退 env)。
+    const applyKey = (p: ProviderId, value: string | undefined) => {
+      if (value === undefined) return;
+      if (value === "") delete aicfg.dbKeys[p];
+      else aicfg.dbKeys[p] = value;
+    };
+    applyKey("claude", dto.claudeApiKey);
+    applyKey("openai", dto.openaiApiKey);
+    applyKey("gemini", dto.geminiApiKey);
+    // model:省略=不动;空串=清除(走默认)。
+    const applyModel = (p: ProviderId, value: string | undefined) => {
+      if (value === undefined) return;
+      if (value.trim() === "") delete aicfg.models[p];
+      else aicfg.models[p] = value.trim();
+    };
+    applyModel("claude", dto.claudeModel);
+    applyModel("openai", dto.openaiModel);
+    applyModel("gemini", dto.geminiModel);
+    if (dto.creditsPer1kTokens !== undefined) {
+      // 0 = 清除回退默认。
+      aicfg.creditsPer1kTokens =
+        dto.creditsPer1kTokens === 0 ? DEFAULT_CREDITS_PER_1K : dto.creditsPer1kTokens;
+    }
+    saveAiCfg();
+    return this.getAiConfig();
+  },
+
+  async testAiProvider(dto: TestProviderDto): Promise<TestProviderResult> {
+    await delay(420);
+    const key = effectiveKey(dto.provider, dto.apiKey);
+    if (!key) {
+      return { ok: false, error: "未配置该供应商的 API key" };
+    }
+    // crude validity heuristic so an obviously bad key shows the error UX.
+    if (key.trim().length < 12 || key.trim().toLowerCase().includes("invalid")) {
+      return { ok: false, error: "无效的 API key（认证失败）" };
+    }
+    return { ok: true, latencyMs: 90 + Math.floor(Math.random() * 120) };
+  },
+
+  // ---- B2B 后台: 客户分组 ----
+  async listCustomerGroups(): Promise<CustomerGroupDto[]> {
+    await delay(160);
+    recountGroups();
+    return b2b.groups.map((g) => ({ ...g }));
+  },
+
+  async createCustomerGroup(dto: UpsertCustomerGroupDto): Promise<CustomerGroupDto> {
+    await delay(200);
+    if (!dto.name?.trim()) throw new Error("分组名称必填");
+    assertGroupSlug(dto.slug);
+    if (b2b.groups.some((g) => g.slug === dto.slug)) throw new Error("该 slug 已被占用");
+    const g: CustomerGroupDto = {
+      id: rid("grp"),
+      name: dto.name.trim(),
+      slug: dto.slug,
+      note: dto.note?.trim() || undefined,
+      customerCount: 0,
+    };
+    b2b.groups = [...b2b.groups, g];
+    saveB2B();
+    return { ...g };
+  },
+
+  async updateCustomerGroup(id: string, dto: UpsertCustomerGroupDto): Promise<CustomerGroupDto> {
+    await delay(200);
+    const g = b2b.groups.find((x) => x.id === id);
+    if (!g) throw new NotFoundError("分组不存在");
+    if (!dto.name?.trim()) throw new Error("分组名称必填");
+    assertGroupSlug(dto.slug);
+    if (b2b.groups.some((x) => x.slug === dto.slug && x.id !== id)) throw new Error("该 slug 已被占用");
+    g.name = dto.name.trim();
+    g.slug = dto.slug;
+    g.note = dto.note?.trim() || undefined;
+    saveB2B();
+    return { ...g };
+  },
+
+  async deleteCustomerGroup(id: string): Promise<void> {
+    await delay(180);
+    const g = b2b.groups.find((x) => x.id === id);
+    if (!g) throw new NotFoundError("分组不存在");
+    // 解除买家与该组的绑定(移出分组),并清掉该组的阶梯价。
+    b2b.customers = b2b.customers.map((c) =>
+      c.groupId === id ? { ...c, groupId: undefined, groupName: undefined } : c,
+    );
+    for (const k of Object.keys(b2b.tiers)) {
+      if (k.startsWith(`${id}:`)) delete b2b.tiers[k];
+    }
+    b2b.groups = b2b.groups.filter((x) => x.id !== id);
+    recountGroups();
+    saveB2B();
+  },
+
+  // ---- B2B 后台: 买家账号 ----
+  async listCustomers(): Promise<CustomerDto[]> {
+    await delay(160);
+    return b2b.customers.map((c) => ({ ...c }));
+  },
+
+  async createCustomer(dto: CreateCustomerDto): Promise<CustomerDto> {
+    await delay(220);
+    if (!dto.email?.trim()) throw new Error("邮箱必填");
+    if (!dto.password || dto.password.length < 8) throw new Error("密码至少 8 位");
+    if (b2b.customers.some((c) => c.email.toLowerCase() === dto.email.trim().toLowerCase())) {
+      throw new Error("该邮箱已存在");
+    }
+    const group = dto.groupId ? b2b.groups.find((g) => g.id === dto.groupId) : undefined;
+    const c: CustomerDto = {
+      id: rid("cust"),
+      email: dto.email.trim(),
+      name: dto.name?.trim() || undefined,
+      groupId: group?.id,
+      groupName: group?.name,
+      status: "ACTIVE",
+      createdAt: now(),
+    };
+    b2b.customers = [c, ...b2b.customers];
+    b2b.customerPw[c.id] = dto.password;
+    recountGroups();
+    saveB2B();
+    return { ...c };
+  },
+
+  async updateCustomer(id: string, dto: UpdateCustomerDto): Promise<CustomerDto> {
+    await delay(200);
+    const c = b2b.customers.find((x) => x.id === id);
+    if (!c) throw new NotFoundError("买家不存在");
+    if (dto.name !== undefined) c.name = dto.name.trim() || undefined;
+    if (dto.status) c.status = dto.status;
+    if (dto.groupId !== undefined) {
+      if (dto.groupId === null) {
+        c.groupId = undefined;
+        c.groupName = undefined;
+      } else {
+        const g = b2b.groups.find((x) => x.id === dto.groupId);
+        if (!g) throw new Error("分组不存在");
+        c.groupId = g.id;
+        c.groupName = g.name;
+      }
+    }
+    if (dto.password !== undefined) {
+      if (dto.password.length < 8) throw new Error("密码至少 8 位");
+      b2b.customerPw[c.id] = dto.password;
+    }
+    recountGroups();
+    saveB2B();
+    return { ...c };
+  },
+
+  // ---- B2B 后台: 分组×变体 阶梯价 ----
+  async getVariantPriceTiers(groupId: string, variantId: string): Promise<VariantPriceTiersDto> {
+    await delay(150);
+    const fv = findVariant(variantId);
+    return {
+      groupId,
+      variantId,
+      sku: fv?.variant.sku,
+      basePrice: fv?.variant.basePrice,
+      tiers: (b2b.tiers[tierKey(groupId, variantId)] ?? []).map((t) => ({ ...t })),
+    };
+  },
+
+  async setVariantPriceTiers(dto: SetVariantPriceTiersDto): Promise<VariantPriceTiersDto> {
+    await delay(220);
+    if (!b2b.groups.some((g) => g.id === dto.groupId)) throw new Error("分组不存在");
+    const fv = findVariant(dto.variantId);
+    if (!fv) throw new NotFoundError("变体不存在");
+    // 校验: minQty>=1、price 合法、minQty 唯一。
+    const seen = new Set<number>();
+    for (const t of dto.tiers) {
+      if (!Number.isInteger(t.minQty) || t.minQty < 1) throw new Error("起订量须为 >=1 的整数");
+      if (seen.has(t.minQty)) throw new Error(`起订量 ${t.minQty} 重复`);
+      seen.add(t.minQty);
+      if (!(Number(t.price) > 0)) throw new Error("单价须为正数");
+    }
+    const sorted = [...dto.tiers].sort((a, b) => a.minQty - b.minQty).map((t) => ({
+      minQty: t.minQty,
+      price: Number(t.price).toFixed(2),
+    }));
+    const key = tierKey(dto.groupId, dto.variantId);
+    if (sorted.length) b2b.tiers[key] = sorted;
+    else delete b2b.tiers[key]; // 空数组 = 清除
+    saveB2B();
+    return {
+      groupId: dto.groupId,
+      variantId: dto.variantId,
+      sku: fv.variant.sku,
+      basePrice: fv.variant.basePrice,
+      tiers: sorted,
+    };
+  },
+
+  async getEffectivePrice(variantId: string, qty: number, groupId: string): Promise<EffectivePriceDto> {
+    await delay(120);
+    const fv = findVariant(variantId);
+    const basePrice = fv?.variant.basePrice ?? "0";
+    const tiers = b2b.tiers[tierKey(groupId, variantId)] ?? [];
+    const { unitPrice, tierApplied } = resolveTierPrice(tiers, qty, basePrice);
+    return { variantId, qty, unitPrice, basePrice, tierApplied };
+  },
+
+  // ---- B2B 买家门户 (独立 customer 会话) ----
+  async customerLogin(dto: CustomerLoginDto): Promise<CustomerSessionDto> {
+    await delay(260);
+    const c = b2b.customers.find((x) => x.email.toLowerCase() === dto.email.trim().toLowerCase());
+    if (!c || b2b.customerPw[c.id] !== dto.password) throw new Error("邮箱或密码错误");
+    if (c.status !== "ACTIVE") throw new Error("账号已停用,请联系供应商");
+    const session: CustomerSessionDto = {
+      token: `mock.customer.${c.id}.${Math.random().toString(36).slice(2, 9)}`,
+      customer: {
+        id: c.id,
+        email: c.email,
+        name: c.name,
+        groupId: c.groupId,
+        groupName: c.groupName,
+      },
+    };
+    setCustomerSession(session);
+    return session;
+  },
+
+  async customerMe(): Promise<CustomerSessionDto["customer"]> {
+    await delay(120);
+    const c = requireCustomer();
+    return { id: c.id, email: c.email, name: c.name, groupId: c.groupId, groupName: c.groupName };
+  },
+
+  async portalProducts(): Promise<PortalProductPriceDto[]> {
+    await delay(220);
+    const c = requireCustomer();
+    const groupId = c.groupId;
+    // 仅 PUBLISHED 产品。每个变体按买家分组算 groupPrice + 阶梯 + MOQ。
+    return biz.products
+      .filter((p) => p.status === "PUBLISHED")
+      .map((p) => {
+        const variants: PortalVariantPriceDto[] = p.variants.map((v) => {
+          const tiers = groupId ? (b2b.tiers[tierKey(groupId, v.id ?? "")] ?? []) : [];
+          const moq = moqFor(tiers, p.moq);
+          // groupPrice = qty=moq(最低阶梯起订量)时的有效价。
+          const { unitPrice } = resolveTierPrice(tiers, moq, v.basePrice);
+          return {
+            variantId: v.id ?? "",
+            sku: v.sku,
+            attrs: v.attrs,
+            basePrice: v.basePrice,
+            groupPrice: unitPrice,
+            tiers: tiers.map((t) => ({ ...t })),
+            moq,
+          };
+        });
+        return { productId: p.id, slug: p.slug, title: p.title, variants };
+      });
+  },
+
+  async portalQuotes(): Promise<PortalQuoteDto[]> {
+    await delay(180);
+    const c = requireCustomer();
+    return b2b.quotes
+      .filter((q) => b2b.quoteOwner[q.id] === c.id)
+      .map((q) => ({ ...q, items: q.items.map((it) => ({ ...it })) }));
+  },
+
+  async portalQuote(id: string): Promise<PortalQuoteDto> {
+    await delay(150);
+    const c = requireCustomer();
+    const q = b2b.quotes.find((x) => x.id === id && b2b.quoteOwner[x.id] === c.id);
+    if (!q) throw new NotFoundError("报价不存在");
+    return { ...q, items: q.items.map((it) => ({ ...it })) };
+  },
+
+  async createPortalQuote(dto: CreatePortalQuoteDto): Promise<PortalQuoteDto> {
+    await delay(280);
+    const c = requireCustomer();
+    if (!dto.items?.length) throw new Error("请至少选择一个产品数量");
+    const groupId = c.groupId;
+    const items = dto.items.map((line) => {
+      const product = biz.products.find((p) => p.id === line.productId);
+      if (!product) throw new Error("产品不存在");
+      // 变体: 指定则用,否则取首个;按分组阶梯定价 + 校验 MOQ。
+      const variant = line.variantId
+        ? product.variants.find((v) => v.id === line.variantId)
+        : product.variants[0];
+      if (!variant) throw new Error(`${product.title} 无可下单变体`);
+      const tiers = groupId ? (b2b.tiers[tierKey(groupId, variant.id ?? "")] ?? []) : [];
+      const moq = moqFor(tiers, product.moq);
+      if (line.qty < moq) throw new Error(`${product.title} 起订量 ${moq},当前 ${line.qty}`);
+      const { unitPrice } = resolveTierPrice(tiers, line.qty, variant.basePrice);
+      return {
+        productId: product.id,
+        productTitle: product.title,
+        qty: line.qty,
+        unitPrice,
+      };
+    });
+    const currency = dto.currency ?? "USD";
+    const incoterm = dto.incoterm ?? "FOB";
+    const total = computeQuoteTotal(items, incoterm);
+    const q: PortalQuoteDto = {
+      id: rid("pq"),
+      status: "PENDING",
+      incoterm,
+      currency,
+      total,
+      createdAt: now(),
+      items,
+    };
+    b2b.quotes = [q, ...b2b.quotes];
+    b2b.quoteOwner[q.id] = c.id;
+    saveB2B();
+    return { ...q, items: q.items.map((it) => ({ ...it })) };
+  },
+
+  async reorderPortalQuote(id: string): Promise<PortalQuoteDto> {
+    await delay(260);
+    const c = requireCustomer();
+    const src = b2b.quotes.find((x) => x.id === id && b2b.quoteOwner[x.id] === c.id);
+    if (!src) throw new NotFoundError("报价不存在");
+    // 复制条目为新报价(沿用原单价快照,镜像后端 reorder 复制语义)。
+    const q: PortalQuoteDto = {
+      id: rid("pq"),
+      status: "PENDING",
+      incoterm: src.incoterm,
+      currency: src.currency,
+      total: src.total,
+      createdAt: now(),
+      items: src.items.map((it) => ({ ...it })),
+    };
+    b2b.quotes = [q, ...b2b.quotes];
+    b2b.quoteOwner[q.id] = c.id;
+    saveB2B();
+    return { ...q, items: q.items.map((it) => ({ ...it })) };
+  },
+};
+
+// 多语言:把某语言的译文叠加到基础实体上(命中 translations[lang] 的字段覆盖)。
+// 默认语言 / 空 lang / 无该语言译文 -> 原样返回基础字段。镜像后端公开读叠加逻辑。
+function overlayTranslations<T extends { translations?: Record<string, Record<string, string>> }>(
+  entity: T,
+  lang: string | undefined,
+  fields: (keyof T)[],
+): T {
+  if (!lang) return entity;
+  const tr = entity.translations?.[lang];
+  if (!tr) return entity;
+  const out = { ...entity };
+  for (const f of fields) {
+    const v = tr[f as string];
+    if (typeof v === "string" && v.length > 0) {
+      (out as Record<string, unknown>)[f as string] = v;
+    }
+  }
+  return out;
+}
+
+// Clamp pagination the same way the backend does (default 24, hard cap 48).
+function paginate<T>(items: T[], page = 1, pageSize = 24): PublicList<T> {
+  const ps = Math.min(Math.max(1, pageSize), 48);
+  const p = Math.max(1, page);
+  const start = (p - 1) * ps;
+  return { items: items.slice(start, start + ps), total: items.length, page: p, pageSize: ps };
+}

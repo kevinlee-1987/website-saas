@@ -1,0 +1,462 @@
+"use client";
+
+import Link from "next/link";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { tokensToCssVars } from "@/lib/theme/tokens";
+import { resolveLayout } from "@/lib/theme/layout";
+import { ModeToggle } from "@/components/ModeToggle";
+import { ChatWidget } from "@/components/site/ChatWidget";
+import { useSiteLang, useT } from "@/components/site/SiteLangProvider";
+import { localeLabel } from "@/lib/site/locales";
+import type { NavItem, ModuleId } from "@/lib/api";
+
+// /site 路由前缀 → 所属业务模块。关掉模块时,后台配置的对应入口在头/尾导航中不渲染。
+// (与 apps/api 的 ModuleGuard 后端门控对应;前端隐藏 + 后端 404 双重保证。)
+const MODULE_ROUTES: { prefix: string; module: ModuleId }[] = [
+  { prefix: "/site/products", module: "products" },
+  { prefix: "/site/blog", module: "blog" },
+  { prefix: "/site/forms", module: "forms" },
+  { prefix: "/site/pages", module: "pages" },
+  { prefix: "/site/portal", module: "customerGroup" },
+];
+
+// Storefront chrome shared by every /site/** page. It:
+//  - reads the tenant runtime-config (via SiteLangProvider) and injects its theme
+//    tokens as CSS vars on the skin root (brand/bg follow the admin's active theme);
+//  - renders the public nav (产品 / 博客) + 语言切换器 + light/dark toggle;
+//  - keeps light/dark mode (surface ramp) independent of the tenant brand color.
+// Tokens are white-listed/validated in tokensToCssVars before touching the DOM.
+export function SiteShell({ children }: { children: React.ReactNode }) {
+  const { cfg, lang, locales, setLang } = useSiteLang();
+  const t = useT();
+
+  const vars = tokensToCssVars(cfg?.theme.tokens ?? {});
+  const style = vars as CSSProperties;
+  const siteName = cfg?.site.name ?? "Demo Co.";
+  const navLayout = resolveLayout(cfg?.theme.tokens).nav;
+
+  // Sticky-header scroll shadow via a sentinel + IntersectionObserver (no scroll
+  // listener). When the sentinel leaves the top, the glass header gains a shadow.
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting), {
+      threshold: 0,
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // 行业模板模块门控:没该模块就不出对应入口。modules 缺省=全开。
+  const modules = cfg?.site.modules;
+  const has = (m: ModuleId) => !modules || modules.includes(m);
+  // 后台配置的导航 url 归一化口径与 resolveHref 一致后,按 /site 路由前缀整体门控
+  // (覆盖 products/blog/forms/pages/portal,而非只 products/blog);外链/非 /site 链接不门控。
+  const navOk = (url?: string) => {
+    const u = url?.trim() ?? "";
+    if (!u || /^https?:\/\//i.test(u)) return true;
+    const path = u.startsWith("/") ? u : `/${u}`;
+    for (const { prefix, module } of MODULE_ROUTES) {
+      if (path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`)) {
+        return has(module);
+      }
+    }
+    return true;
+  };
+
+  // 后台配置的导航优先(按模块过滤);未配置时回退到默认入口(产品 / 博客,同样门控)。
+  const headerNav = (cfg?.site.headerNav ?? []).filter((n) => navOk(n.url));
+  const footerNav = (cfg?.site.footerNav ?? []).filter((n) => navOk(n.url));
+
+  return (
+    <div data-skin-root style={style} className="min-h-screen bg-canvas text-text">
+      <div ref={sentinelRef} aria-hidden className="absolute top-0 h-px w-px" />
+      <header
+        data-site-header
+        data-scrolled={scrolled ? "true" : "false"}
+        className="sticky top-0 z-40 border-b border-[var(--site-ring)] bg-canvas/70 backdrop-blur-xl transition-shadow duration-300 [transition-timing-function:var(--site-ease)]"
+      >
+        <HeaderBar
+          navLayout={navLayout}
+          siteName={siteName}
+          headerNav={headerNav}
+          showProducts={has("products")}
+          showBlog={has("blog")}
+          lang={lang}
+          locales={locales}
+          setLang={setLang}
+        />
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+
+      <footer className="border-t border-border">
+        <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+          {footerNav.length > 0 && <FooterNav items={footerNav} />}
+          <p className="text-xs text-text-soft">
+            © {new Date().getFullYear()} {siteName} · {t("footer.poweredBy")}
+          </p>
+        </div>
+      </footer>
+
+      <ChatWidget />
+    </div>
+  );
+}
+
+// 头部三段式排布,按 navLayout 变体切换 logo / 主导航 / 操作区(语言+亮暗)的位置。
+//  - split:  logo 左,主导航 + 操作靠右(原样式)。
+//  - left:   logo 左,主导航紧挨 logo 靠左;操作靠右。
+//  - center: logo 左,主导航在桌面端绝对居中;操作靠右。
+// 窄屏(< md):三种变体统一收成 logo 左 + 操作右的单行(主导航此处简化省略,
+//   与原行为一致——原本窄屏也是全部挤在一行,不引入回归)。
+function HeaderBar({
+  navLayout,
+  siteName,
+  headerNav,
+  showProducts,
+  showBlog,
+  lang,
+  locales,
+  setLang,
+}: {
+  navLayout: "left" | "center" | "split";
+  siteName: string;
+  headerNav: NavItem[];
+  showProducts: boolean;
+  showBlog: boolean;
+  lang: string;
+  locales: string[];
+  setLang: (lang: string) => void;
+}) {
+  const t = useT();
+  const logo = (
+    <Link href="/site" className="group flex shrink-0 items-center gap-2.5">
+      <span
+        className="grid h-8 w-8 place-items-center rounded-[10px] text-sm font-bold shadow-[var(--site-shadow)] transition-transform duration-300 [transition-timing-function:var(--site-ease)] group-hover:scale-105"
+        style={{
+          backgroundImage:
+            "linear-gradient(135deg, rgb(var(--brand)), rgb(var(--brand) / 0.7))",
+          color: "rgb(var(--brand-fg))",
+        }}
+      >
+        {siteName.slice(0, 1).toUpperCase()}
+      </span>
+      <span className="text-sm font-semibold tracking-tight">{siteName}</span>
+    </Link>
+  );
+
+  const primaryNav = (
+    <nav className="flex items-center gap-1 text-sm">
+      {headerNav.length > 0 ? (
+        headerNav.map((n, i) => <HeaderNavEntry key={i} item={n} />)
+      ) : (
+        <>
+          {showProducts && <NavLink href="/site/products">{t("nav.products")}</NavLink>}
+          {showBlog && <NavLink href="/site/blog">{t("nav.blog")}</NavLink>}
+        </>
+      )}
+    </nav>
+  );
+
+  const actions = (
+    <div className="flex items-center gap-1 text-sm">
+      {/* 语言切换器:仅启用 >1 种语言时显示 */}
+      {locales.length > 1 && (
+        <label className="ml-1 flex items-center">
+          <span className="sr-only">{t("lang.label")}</span>
+          <select
+            value={lang}
+            onChange={(e) => setLang(e.target.value)}
+            className="h-8 rounded-lg border border-border bg-surface px-2 text-xs text-text outline-none transition-colors hover:border-brand/50 focus:border-brand"
+            aria-label={t("lang.select")}
+          >
+            {locales.map((code) => (
+              <option key={code} value={code}>
+                {localeLabel(code)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <ModeToggle className="ml-2" />
+    </div>
+  );
+
+  // center: 桌面端用三段网格,中间列绝对居中主导航;窄屏退化为 split 单行。
+  if (navLayout === "center") {
+    return (
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:grid md:grid-cols-[1fr_auto_1fr]">
+        {logo}
+        <div className="hidden justify-center md:flex">{primaryNav}</div>
+        {/* 窄屏:主导航跟随 actions 之前;桌面端隐藏(已在中列渲染) */}
+        <div className="ml-auto flex items-center gap-1 md:ml-0 md:justify-end">
+          <div className="md:hidden">{primaryNav}</div>
+          {actions}
+        </div>
+      </div>
+    );
+  }
+
+  // left: logo + 主导航都靠左(导航紧挨 logo);操作靠右。
+  if (navLayout === "left") {
+    return (
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
+        {logo}
+        <div className="hidden md:block">{primaryNav}</div>
+        <div className="ml-auto flex items-center gap-1">
+          <div className="md:hidden">{primaryNav}</div>
+          {actions}
+        </div>
+      </div>
+    );
+  }
+
+  // split(默认):logo 左,主导航 + 操作靠右。
+  return (
+    <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+      {logo}
+      <div className="flex items-center gap-1">
+        {primaryNav}
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="rounded-lg px-3 py-1.5 text-text-soft transition-colors hover:bg-surface-2 hover:text-text"
+    >
+      {children}
+    </Link>
+  );
+}
+
+// 归一化一个 url 为 href + 是否外链;url 为空返回 null。
+function resolveHref(url?: string): { href: string; external: boolean } | null {
+  const u = url?.trim();
+  if (!u) return null;
+  if (/^https?:\/\//i.test(u)) return { href: u, external: true };
+  return { href: u.startsWith("/") ? u : `/${u}`, external: false };
+}
+
+// 通用链接:站内相对路径用 Next Link(客户端导航), 外链用 <a target=_blank>。
+function SmartLink({
+  url,
+  className,
+  children,
+}: {
+  url: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const r = resolveHref(url);
+  if (!r) return null;
+  if (r.external) {
+    return (
+      <a href={r.href} target="_blank" rel="noopener noreferrer" className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={r.href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+// 头部单个配置项:无 children → 普通链接;有 children → 下拉菜单。
+// 跳过 label 为空的项;无 url 的父项渲染为不可跳转的触发按钮(仍可展开子菜单)。
+function HeaderNavEntry({ item }: { item: NavItem }) {
+  const label = item.label?.trim();
+  if (!label) return null;
+  const children = (item.children ?? []).filter((c) => c.label?.trim() && c.url?.trim());
+  if (children.length === 0) {
+    // 无子项:沿用原扁平链接行为(url 为空则不渲染)。
+    const url = item.url?.trim();
+    if (!url) return null;
+    return (
+      <SmartLink
+        url={url}
+        className="rounded-lg px-3 py-1.5 text-text-soft transition-colors hover:bg-surface-2 hover:text-text"
+      >
+        {label}
+      </SmartLink>
+    );
+  }
+  return <HeaderDropdown label={label} url={item.url?.trim()} items={children} />;
+}
+
+// 头部下拉:hover 或键盘 focus / 点击展开。父项有 url 仍可点击跳转,▾ 触发区单独展开。
+// 桌面 hover 用 group-hover;键盘用受控 open(button + Escape/Blur 关闭)。
+function HeaderDropdown({
+  label,
+  url,
+  items,
+}: {
+  label: string;
+  url?: string;
+  items: NavItem[];
+}) {
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  // 点击外部 / Escape 关闭。
+  useEffect(() => {
+    if (!open) return;
+    function onDocClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const triggerCls =
+    "inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-text-soft transition-colors hover:bg-surface-2 hover:text-text";
+
+  return (
+    <div
+      ref={ref}
+      className="group relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      {url ? (
+        // 父项可跳转:label 是链接,▾ 是独立展开按钮(键盘可达)。
+        <span className="flex items-center">
+          <SmartLink url={url} className={triggerCls.replace("gap-1 ", "")}>
+            {label}
+          </SmartLink>
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls={menuId}
+            aria-label={`${label} 子菜单`}
+            onClick={() => setOpen((v) => !v)}
+            className="-ml-1 rounded-lg px-1.5 py-1.5 text-text-soft transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            <span aria-hidden className="text-[0.7em]">
+              ▾
+            </span>
+          </button>
+        </span>
+      ) : (
+        // 父项无 url:整块是展开按钮。
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={() => setOpen((v) => !v)}
+          className={triggerCls}
+        >
+          {label}
+          <span aria-hidden className="text-[0.7em]">
+            ▾
+          </span>
+        </button>
+      )}
+
+      {/* 下拉面板:hover 时(group-hover)或受控 open 时显示。 */}
+      <div
+        id={menuId}
+        role="menu"
+        aria-label={label}
+        className={`absolute left-0 top-full z-50 mt-1 min-w-[11rem] rounded-xl border border-[var(--site-ring)] bg-canvas p-1 shadow-[var(--site-shadow)] transition-opacity duration-150 [transition-timing-function:var(--site-ease)] ${
+          open ? "opacity-100" : "pointer-events-none opacity-0"
+        } group-hover:pointer-events-auto group-hover:opacity-100`}
+      >
+        {items.map((c, i) => (
+          <SmartLink
+            key={i}
+            url={c.url}
+            className="block rounded-lg px-3 py-1.5 text-sm text-text-soft transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            {c.label.trim()}
+          </SmartLink>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// 底部导航:有 children 的项渲染为分组列(父项小标题 + 子链接);无 children 平铺为单链接。
+function FooterNav({ items }: { items: NavItem[] }) {
+  const groups = items.filter((n) => (n.children ?? []).some((c) => c.label?.trim() && c.url?.trim()));
+  const flat = items.filter((n) => !groups.includes(n));
+
+  return (
+    <div className="space-y-4">
+      {groups.length > 0 && (
+        <div className="flex flex-wrap gap-x-10 gap-y-5">
+          {groups.map((n, i) => {
+            const children = (n.children ?? []).filter((c) => c.label?.trim() && c.url?.trim());
+            const label = n.label?.trim();
+            const parentHref = n.url?.trim();
+            return (
+              <div key={i} className="min-w-[8rem] space-y-1.5">
+                {label &&
+                  (parentHref ? (
+                    <SmartLink
+                      url={parentHref}
+                      className="text-xs font-semibold uppercase tracking-wide text-text transition-colors hover:text-brand"
+                    >
+                      {label}
+                    </SmartLink>
+                  ) : (
+                    <p className="text-xs font-semibold uppercase tracking-wide text-text">{label}</p>
+                  ))}
+                <ul className="space-y-1">
+                  {children.map((c, ci) => (
+                    <li key={ci}>
+                      <SmartLink
+                        url={c.url}
+                        className="text-sm text-text-soft transition-colors hover:text-text"
+                      >
+                        {c.label.trim()}
+                      </SmartLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {flat.length > 0 && (
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          {flat.map((n, i) => {
+            const label = n.label?.trim();
+            const url = n.url?.trim();
+            if (!label || !url) return null;
+            return (
+              <SmartLink
+                key={i}
+                url={url}
+                className="rounded-lg px-3 py-1.5 text-text-soft transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                {label}
+              </SmartLink>
+            );
+          })}
+        </nav>
+      )}
+    </div>
+  );
+}

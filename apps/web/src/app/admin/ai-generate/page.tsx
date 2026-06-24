@@ -1,0 +1,546 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Card, Button, Field, Input, Textarea, Select } from "@site-builder/ui";
+import { api } from "@/lib/api";
+import type {
+  AiSiteBriefDto,
+  AiSiteProposal,
+  AiGenerateSiteResult,
+} from "@/lib/api";
+import { InsufficientCreditsError } from "@/lib/api";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { RoleGate } from "@/components/admin/RoleGate";
+import { Toast } from "@/components/admin/Toast";
+import { useToast } from "@/components/admin/useToast";
+import { AiRateHint } from "@/components/admin/AiRateHint";
+import { AI_INSUFFICIENT_MSG, aiErrorMessage, notifyAiCreditsChanged } from "@/lib/ai-credits";
+
+// 向导式整站生成 (ADMIN+): 三步
+//   Step1 理解需求  -> siteBrief    (业务描述 -> 可编辑摘要 + 澄清问题)
+//   Step2 选风格方案 -> siteProposals (2-3 套方案卡片, 单选)
+//   Step3 设数量生成 -> siteApply    (产品/文章数 -> 落地建主题/草稿)
+// 每步消耗 site_gen 额度; 402 -> 引导去 /admin/ai-credits。
+const PRODUCT_MAX = 8;
+const POST_MAX = 5;
+
+export default function AiGeneratePage() {
+  return (
+    <RoleGate minRoles={["OWNER", "ADMIN"]}>
+      <AiGenerateWizard />
+    </RoleGate>
+  );
+}
+
+type Step = 1 | 2 | 3;
+
+function AiGenerateWizard() {
+  const router = useRouter();
+  const { toast, flash } = useToast();
+
+  const [step, setStep] = useState<Step>(1);
+  const [insufficient, setInsufficient] = useState(false);
+
+  // Step1
+  const [businessDesc, setBusinessDesc] = useState("");
+  const [lang, setLang] = useState("en"); // 新内容默认英文(AI 生成语言)
+  const [briefBusy, setBriefBusy] = useState(false);
+  const [brief, setBrief] = useState<AiSiteBriefDto | null>(null);
+  const [briefText, setBriefText] = useState(""); // 可编辑摘要
+  const [answers, setAnswers] = useState("");
+
+  // Step2
+  const [propBusy, setPropBusy] = useState(false);
+  const [proposals, setProposals] = useState<AiSiteProposal[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Step3
+  const [productCount, setProductCount] = useState(3);
+  const [postCount, setPostCount] = useState(2);
+  const [applyBusy, setApplyBusy] = useState(false);
+  const [result, setResult] = useState<AiGenerateSiteResult | null>(null);
+
+  const selected = proposals.find((p) => p.id === selectedId) ?? null;
+
+  function handleAiError(e: unknown) {
+    if (e instanceof InsufficientCreditsError) {
+      setInsufficient(true);
+    } else {
+      flash(aiErrorMessage(e), "err");
+    }
+  }
+
+  // ---- Step1: 理解需求 ----
+  async function runBrief() {
+    const desc = businessDesc.trim();
+    if (!desc) {
+      flash("请先填写业务描述", "err");
+      return;
+    }
+    setBriefBusy(true);
+    setInsufficient(false);
+    try {
+      const b = await api.siteBrief({ businessDesc: desc, lang });
+      setBrief(b);
+      setBriefText(b.brief);
+      notifyAiCreditsChanged();
+    } catch (e) {
+      handleAiError(e);
+    } finally {
+      setBriefBusy(false);
+    }
+  }
+
+  // ---- Step2: 生成方案 ----
+  async function runProposals() {
+    setPropBusy(true);
+    setInsufficient(false);
+    try {
+      const { proposals: list } = await api.siteProposals({
+        businessDesc: businessDesc.trim(),
+        brief: briefText.trim() || undefined,
+        answers: answers.trim() || undefined,
+        lang,
+        count: 3,
+      });
+      setProposals(list);
+      setSelectedId(list[0]?.id ?? null);
+      notifyAiCreditsChanged();
+      setStep(2);
+    } catch (e) {
+      handleAiError(e);
+    } finally {
+      setPropBusy(false);
+    }
+  }
+
+  // ---- Step3: 落地生成 ----
+  async function runApply() {
+    if (!selected) {
+      flash("请先选择一套方案", "err");
+      return;
+    }
+    setApplyBusy(true);
+    setInsufficient(false);
+    try {
+      const res = await api.siteApply({
+        proposal: selected,
+        businessDesc: businessDesc.trim(),
+        brief: briefText.trim() || undefined,
+        productCount,
+        postCount,
+        lang,
+      });
+      setResult(res);
+      notifyAiCreditsChanged();
+      // 落地改了 server-rendered 的产品/文章/主题 -> 刷新其它页缓存。
+      router.refresh();
+    } catch (e) {
+      handleAiError(e);
+    } finally {
+      setApplyBusy(false);
+    }
+  }
+
+  function restart() {
+    setStep(1);
+    setBrief(null);
+    setBriefText("");
+    setAnswers("");
+    setProposals([]);
+    setSelectedId(null);
+    setProductCount(3);
+    setPostCount(2);
+    setResult(null);
+    setInsufficient(false);
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title="AI 整站生成向导"
+        subtitle="三步走：理解需求 → 选风格方案 → 设定数量并生成内容草稿（不会自动发布）。"
+        actions={<AiRateHint feature="site_gen" />}
+      />
+
+      <StepIndicator step={step} />
+
+      {insufficient && (
+        <Card inset className="space-y-3 border-red-500/40">
+          <p className="text-sm font-medium text-red-500 dark:text-red-400">⚠ {AI_INSUFFICIENT_MSG}</p>
+          <div>
+            <Link href="/admin/ai-credits">
+              <Button size="sm" variant="secondary">
+                去 AI 额度页充值
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      )}
+
+      {/* ===== Step 1: 理解需求 ===== */}
+      {step === 1 && (
+        <Card inset className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-text">第 1 步 · 理解需求</h3>
+            <span className="inline-flex items-center gap-1 text-[11px] text-text-soft">
+              本步消耗 <AiRateHint feature="site_gen" />
+            </span>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+            <Field label="业务描述" hint="如：主营外贸 OEM 纯棉卫衣与帆布包，支持小批量定制">
+              <Textarea
+                rows={4}
+                value={businessDesc}
+                disabled={briefBusy}
+                onChange={(e) => setBusinessDesc(e.target.value)}
+                placeholder="描述你的业务、主营产品、目标客户…"
+              />
+            </Field>
+            <Field label="语言">
+              <Select value={lang} disabled={briefBusy} onChange={(e) => setLang(e.target.value)}>
+                <option value="en">English</option>
+                <option value="zh">中文</option>
+              </Select>
+            </Field>
+          </div>
+
+          <div className="flex justify-end">
+            <Button loading={briefBusy} onClick={runBrief} disabled={!businessDesc.trim()}>
+              {brief ? "重新理解" : "理解需求"}
+            </Button>
+          </div>
+
+          {brief && (
+            <div className="space-y-4 border-t border-border pt-4">
+              <Field label="AI 对业务的理解（可编辑后带入下一步）">
+                <Textarea
+                  rows={4}
+                  value={briefText}
+                  onChange={(e) => setBriefText(e.target.value)}
+                />
+              </Field>
+
+              {brief.suggestedName && (
+                <p className="text-xs text-text-soft">
+                  建议站点/品牌名：
+                  <span className="font-medium text-text">{brief.suggestedName}</span>
+                </p>
+              )}
+
+              {brief.questions.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-text">澄清问题（可选回答，帮助生成更贴合的方案）</p>
+                  <ul className="space-y-1.5">
+                    {brief.questions.map((q, i) => (
+                      <li
+                        key={i}
+                        className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm text-text-soft"
+                      >
+                        {q}
+                      </li>
+                    ))}
+                  </ul>
+                  <Field label="你的回答（可选，自由填写）">
+                    <Textarea
+                      rows={3}
+                      value={answers}
+                      onChange={(e) => setAnswers(e.target.value)}
+                      placeholder="可逐条回答上面的问题，或补充任何想强调的信息…"
+                    />
+                  </Field>
+                </div>
+              )}
+
+              <div className="flex justify-end border-t border-border pt-3">
+                <Button loading={propBusy} onClick={runProposals}>
+                  下一步：生成方案
+                </Button>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* ===== Step 2: 选风格方案 ===== */}
+      {step === 2 && (
+        <Card inset className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-text">第 2 步 · 选风格方案</h3>
+            <span className="text-[11px] text-text-soft">单选一套，下一步用于落地生成</span>
+          </div>
+
+          {proposals.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border py-8 text-center text-xs text-text-soft">
+              暂无方案。
+            </p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {proposals.map((p) => (
+                <ProposalCard
+                  key={p.id}
+                  proposal={p}
+                  selected={p.id === selectedId}
+                  onSelect={() => setSelectedId(p.id)}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+            <Button variant="ghost" onClick={() => setStep(1)} disabled={applyBusy}>
+              上一步
+            </Button>
+            <Button onClick={() => setStep(3)} disabled={!selected}>
+              下一步：设定数量
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* ===== Step 3: 设数量并生成 ===== */}
+      {step === 3 && (
+        <Card inset className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-text">第 3 步 · 设定数量并生成</h3>
+            <span className="inline-flex items-center gap-1 text-[11px] text-text-soft">
+              本步消耗 <AiRateHint feature="site_gen" />
+            </span>
+          </div>
+
+          {selected && (
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2.5">
+              <ColorSwatch primary={selected.theme.primary} bg={selected.theme.bg} />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-text">已选方案：{selected.name}</p>
+                <p className="truncate text-xs text-text-soft">{selected.style}</p>
+              </div>
+            </div>
+          )}
+
+          {result ? (
+            <ResultPanel result={result} onRestart={restart} router={router} />
+          ) : (
+            <>
+              {applyBusy && (
+                <div className="rounded-xl border border-border bg-surface-2 p-4 text-sm text-text-soft">
+                  <span className="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-border border-t-brand align-middle" />
+                  正在生成网站内容，约 10-20 秒（正在调用 AI 模型）…
+                </div>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="生成产品数" hint={`默认 3，最多 ${PRODUCT_MAX}`}>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={PRODUCT_MAX}
+                    value={productCount}
+                    disabled={applyBusy}
+                    onChange={(e) =>
+                      setProductCount(Math.min(PRODUCT_MAX, Math.max(0, Number(e.target.value) || 0)))
+                    }
+                  />
+                </Field>
+                <Field label="生成文章数" hint={`默认 2，最多 ${POST_MAX}`}>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={POST_MAX}
+                    value={postCount}
+                    disabled={applyBusy}
+                    onChange={(e) =>
+                      setPostCount(Math.min(POST_MAX, Math.max(0, Number(e.target.value) || 0)))
+                    }
+                  />
+                </Field>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                <Button variant="ghost" onClick={() => setStep(2)} disabled={applyBusy}>
+                  上一步
+                </Button>
+                <Button loading={applyBusy} onClick={runApply} disabled={!selected}>
+                  生成网站
+                </Button>
+              </div>
+            </>
+          )}
+        </Card>
+      )}
+
+      <Toast toast={toast} />
+    </div>
+  );
+}
+
+// 步骤进度指示 1-2-3。
+function StepIndicator({ step }: { step: Step }) {
+  const steps: { n: Step; label: string }[] = [
+    { n: 1, label: "理解需求" },
+    { n: 2, label: "选风格方案" },
+    { n: 3, label: "设定数量生成" },
+  ];
+  return (
+    <div className="flex items-center gap-2">
+      {steps.map((s, i) => {
+        const active = s.n === step;
+        const done = s.n < step;
+        return (
+          <div key={s.n} className="flex flex-1 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                className={
+                  "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold " +
+                  (active
+                    ? "bg-brand text-white"
+                    : done
+                      ? "bg-brand/15 text-brand"
+                      : "bg-surface-2 text-text-soft")
+                }
+              >
+                {done ? "✓" : s.n}
+              </span>
+              <span
+                className={
+                  "truncate text-xs " + (active ? "font-medium text-text" : "text-text-soft")
+                }
+              >
+                {s.label}
+              </span>
+            </div>
+            {i < steps.length - 1 && (
+              <span className="h-px flex-1 bg-border" aria-hidden />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// 主色/背景色块。
+function ColorSwatch({ primary, bg }: { primary: string; bg: string }) {
+  return (
+    <div className="flex shrink-0 overflow-hidden rounded-lg border border-border">
+      <span className="h-9 w-6" style={{ backgroundColor: primary }} title={`主色 ${primary}`} />
+      <span className="h-9 w-6" style={{ backgroundColor: bg }} title={`背景 ${bg}`} />
+    </div>
+  );
+}
+
+function ProposalCard({
+  proposal,
+  selected,
+  onSelect,
+}: {
+  proposal: AiSiteProposal;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={
+        "flex flex-col gap-3 rounded-xl border p-4 text-left transition-colors " +
+        (selected ? "border-brand bg-brand/8" : "border-border bg-surface-2 hover:border-brand/50")
+      }
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-text">{proposal.name}</p>
+          <p className="truncate text-[11px] text-text-soft">{proposal.style}</p>
+        </div>
+        <span
+          className={
+            "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[11px] " +
+            (selected ? "border-brand bg-brand text-white" : "border-border text-transparent")
+          }
+        >
+          ✓
+        </span>
+      </div>
+
+      <ColorSwatch primary={proposal.theme.primary} bg={proposal.theme.bg} />
+
+      <p className="text-xs text-text-soft">{proposal.description}</p>
+
+      <div className="rounded-lg border border-border bg-canvas px-2.5 py-2">
+        <p className="text-[10px] uppercase tracking-wide text-text-soft">首页主标题</p>
+        <p className="mt-0.5 text-sm font-medium text-text">{proposal.sampleHeadline}</p>
+      </div>
+
+      <div>
+        <p className="mb-1 text-[10px] uppercase tracking-wide text-text-soft">栏目大纲</p>
+        <ul className="space-y-0.5">
+          {proposal.structure.map((s, i) => (
+            <li key={i} className="flex items-center gap-1.5 text-xs text-text-soft">
+              <span className="h-1 w-1 shrink-0 rounded-full bg-brand/60" />
+              {s}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </button>
+  );
+}
+
+function ResultPanel({
+  result,
+  onRestart,
+  router,
+}: {
+  result: AiGenerateSiteResult;
+  onRestart: () => void;
+  router: ReturnType<typeof useRouter>;
+}) {
+  return (
+    <div className="space-y-4 border-t border-border pt-4">
+      <div className="rounded-xl border border-brand/30 bg-brand/10 p-4 text-sm text-text">
+        <p className="font-medium">生成完成</p>
+        <p className="mt-1 text-text-soft">{result.summary}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-border bg-surface-2 p-4 text-center">
+          <p className="text-2xl font-semibold text-text">{result.productsCreated}</p>
+          <p className="text-xs text-text-soft">产品草稿</p>
+        </div>
+        <div className="rounded-xl border border-border bg-surface-2 p-4 text-center">
+          <p className="text-2xl font-semibold text-text">{result.postsCreated}</p>
+          <p className="text-xs text-text-soft">文章草稿</p>
+        </div>
+        <div className="rounded-xl border border-border bg-surface-2 p-4 text-center">
+          <p className="text-2xl font-semibold text-text">{result.pagesCreated}</p>
+          <p className="text-xs text-text-soft">页面草稿</p>
+        </div>
+        <div className="rounded-xl border border-border bg-surface-2 p-4 text-center">
+          <p className="text-2xl font-semibold text-text">{result.themeId ? "1" : "—"}</p>
+          <p className="text-xs text-text-soft">主题</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" size="sm" onClick={() => router.push("/admin/products")}>
+          去产品页查看
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => router.push("/admin/posts")}>
+          去文章页查看
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => router.push("/admin/pages")}>
+          去页面查看
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => router.push("/admin/site")}>
+          去站点 & 主题
+        </Button>
+      </div>
+      <div className="flex justify-end border-t border-border pt-3">
+        <Button size="sm" variant="ghost" onClick={onRestart}>
+          再生成一个
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,53 @@
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './auth/auth.module';
+import { TenantModule } from './tenant/tenant.module';
+import { ThemeModule } from './theme/theme.module';
+import { MediaModule } from './media/media.module';
+import { ShopModule } from './shop/shop.module';
+import { B2bModule } from './b2b/b2b.module';
+import { BlogModule } from './blog/blog.module';
+import { DomainModule } from './domain/domain.module';
+import { AiModule } from './ai/ai.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { PageModule } from './page/page.module';
+import { FormModule } from './form/form.module';
+import { TenantResolveMiddleware } from './tenant/tenant-resolve.middleware';
+import { PayloadGuardMiddleware } from './common/payload-guard.middleware';
+
+@Module({
+  imports: [
+    // 全局限流(P0-2):默认每 IP 60s 内 120 次;登录类接口在控制器上收紧。
+    // 测试可设 THROTTLE_DISABLED=1 跳过(e2e 突发请求不被误伤)。
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 120 }],
+      skipIf: () => process.env.THROTTLE_DISABLED === '1',
+    }),
+    ScheduleModule.forRoot(),
+    NotificationsModule,
+    PrismaModule,
+    AuthModule,
+    TenantModule,
+    ThemeModule,
+    MediaModule,
+    ShopModule,
+    B2bModule,
+    BlogModule,
+    DomainModule,
+    AiModule,
+    PageModule,
+    FormModule,
+  ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    // 全局:先做负载防护(拒原型污染键),再解析租户(子域名 / X-Tenant-Slug)
+    consumer
+      .apply(PayloadGuardMiddleware, TenantResolveMiddleware)
+      .forRoutes('*');
+  }
+}

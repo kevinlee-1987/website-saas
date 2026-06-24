@@ -1,0 +1,15 @@
+node_modules/
+
+# env files — ignore everything except the example
+.env*
+!.env.example
+
+# build output
+dist/
+.next/
+.next-*/
+
+# runtime data
+apps/api/uploads/
+
+*.log

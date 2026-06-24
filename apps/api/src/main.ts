@@ -1,0 +1,62 @@
+import 'reflect-metadata';
+import './common/env.bootstrap';
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import helmet from 'helmet';
+import * as fs from 'fs';
+import { AppModule } from './app.module';
+import { UPLOADS_ROOT, UPLOADS_ROUTE } from './media/uploads.config';
+
+async function bootstrap() {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // P0-2:helmet 安全响应头。crossOriginResourcePolicy 放宽到 cross-origin,
+  // 否则 web(:3000)跨源加载 /uploads 图片会被默认 same-origin 策略挡掉。
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+
+  // 注意:契约路由是裸路径(/auth/login、/admin/...、/platform/...、/site/...)
+  // 不加 /api 全局前缀,否则前端对不上。
+
+  // P1-5:CORS 收窄为白名单(逗号分隔的 CORS_ORIGINS,默认本地 web)。
+  // 不再反射任意 Origin;无 Origin 头的同源/服务端请求(如 e2e)照常放行。
+  const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3000')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  app.enableCors({
+    origin: corsOrigins,
+    credentials: true,
+  });
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: false,
+      transform: true,
+      transformOptions: { enableImplicitConversion: false },
+    }),
+  );
+
+  // 静态暴露上传目录:/uploads/{tenantId}/{file}
+  // P1-2 纵深防御:即便某天有可执行类型混入,也禁止其作为同源文档执行脚本。
+  //   - CSP default-src 'none' + sandbox:文档上下文下无脚本/外链能力
+  //   - Content-Disposition: attachment:直链导航触发下载而非内联渲染(<img> 嵌入不受影响,仍正常显示)
+  //   - nosniff:禁止 MIME 嗅探重解释
+  fs.mkdirSync(UPLOADS_ROOT, { recursive: true });
+  app.useStaticAssets(UPLOADS_ROOT, {
+    prefix: UPLOADS_ROUTE,
+    setHeaders: (res) => {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', 'attachment');
+    },
+  });
+
+  const port = Number(process.env.PORT ?? 3001);
+  await app.listen(port);
+  // eslint-disable-next-line no-console
+  console.log(`API listening on http://localhost:${port}`);
+}
+
+bootstrap();

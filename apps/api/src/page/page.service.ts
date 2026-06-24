@@ -1,0 +1,236 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import type { TenantContext } from '../common/contract.types';
+import type { ResolvedTenant } from '../common/request.types';
+import { assertPublishTransition } from '../common/publish-state';
+import { SetPageStatusDto, SetTranslationsDto, UpsertPageDto } from './dto';
+import { sanitizeBlocks } from './blocks.sanitizer';
+
+// Prisma 唯一约束冲突码
+const P2002 = 'P2002';
+
+// 页面可译字段白名单 + 各字段限长(覆盖式合并前强制收口)
+const TRANSLATABLE_FIELDS = {
+  title: 300,
+  content: 100000,
+} as const;
+type TranslatableField = keyof typeof TRANSLATABLE_FIELDS;
+
+@Injectable()
+export class PageService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // ---------- CRUD(强制 tenantId 隔离) ----------
+  async listPages(ctx: TenantContext) {
+    const pages = await this.prisma.page.findMany({
+      where: { tenantId: ctx.tenantId },
+      orderBy: { createdAt: 'desc' },
+    });
+    return pages.map((p) => this.toPageDto(p));
+  }
+
+  async getPage(ctx: TenantContext, id: string) {
+    const page = await this.prisma.page.findFirst({
+      where: { id, tenantId: ctx.tenantId },
+    });
+    if (!page) throw new NotFoundException('页面不存在');
+    return this.toPageDto(page);
+  }
+
+  async createPage(ctx: TenantContext, dto: UpsertPageDto) {
+    try {
+      // 用户可控 JSON,经 registry 驱动的白名单清洗后才入库;未传则不写 blocks。
+      const blocks = sanitizeBlocks(dto.blocks);
+      const page = await this.prisma.page.create({
+        data: {
+          tenantId: ctx.tenantId,
+          title: dto.title,
+          slug: dto.slug,
+          content: dto.content,
+          ...(blocks !== undefined
+            ? { blocks: blocks as unknown as Prisma.InputJsonValue }
+            : {}),
+          // 新建即 DRAFT,发布走 status 接口
+        },
+      });
+      return this.toPageDto(page);
+    } catch (e) {
+      this.handleUnique(e, 'slug 已存在(租户内唯一)');
+    }
+  }
+
+  async updatePage(ctx: TenantContext, id: string, dto: UpsertPageDto) {
+    // 越权防护:页面必须属于当前租户
+    const existing = await this.prisma.page.findFirst({
+      where: { id, tenantId: ctx.tenantId },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundException('页面不存在');
+
+    try {
+      // blocks 传则覆盖(清洗后),不传则保持原值不动。
+      const blocks = sanitizeBlocks(dto.blocks);
+      const page = await this.prisma.page.update({
+        where: { id },
+        data: {
+          title: dto.title,
+          slug: dto.slug,
+          content: dto.content,
+          ...(blocks !== undefined
+            ? { blocks: blocks as unknown as Prisma.InputJsonValue }
+            : {}),
+        },
+      });
+      return this.toPageDto(page);
+    } catch (e) {
+      this.handleUnique(e, 'slug 已存在(租户内唯一)');
+    }
+  }
+
+  // ---------- 状态机:DRAFT → SCHEDULED → PUBLISHED → ARCHIVED ----------
+  async setPageStatus(ctx: TenantContext, id: string, dto: SetPageStatusDto) {
+    const page = await this.prisma.page.findFirst({
+      where: { id, tenantId: ctx.tenantId },
+    });
+    if (!page) throw new NotFoundException('页面不存在');
+
+    // 状态机:校验合法跃迁(ARCHIVED 不可直跳 PUBLISHED/SCHEDULED),与产品统一
+    assertPublishTransition(page.status, dto.status);
+
+    const data: Prisma.PageUpdateInput = { status: dto.status };
+
+    if (dto.status === 'SCHEDULED') {
+      if (!dto.publishAt) {
+        throw new BadRequestException('SCHEDULED 必须提供 publishAt');
+      }
+      const when = new Date(dto.publishAt);
+      if (Number.isNaN(when.getTime())) {
+        throw new BadRequestException('publishAt 不是合法时间');
+      }
+      // 定时发布时间落到 publishedAt(到点执行的后台任务 MVP 不做,字段结构落地)
+      data.publishedAt = when;
+    } else if (dto.status === 'PUBLISHED') {
+      // 立即发布:publishedAt 取当前时间
+      data.publishedAt = new Date();
+    } else if (dto.status === 'DRAFT' || dto.status === 'ARCHIVED') {
+      // 回到草稿 / 归档:清空发布时间
+      data.publishedAt = null;
+    }
+
+    const updated = await this.prisma.page.update({ where: { id }, data });
+    return this.toPageDto(updated);
+  }
+
+  // ---------- 多语言译文(EDITOR+;覆盖式合并某语言的可译字段) ----------
+  async setTranslations(ctx: TenantContext, id: string, dto: SetTranslationsDto) {
+    const page = await this.prisma.page.findFirst({
+      where: { id, tenantId: ctx.tenantId },
+    });
+    if (!page) throw new NotFoundException('页面不存在');
+
+    // 白名单 + 限长:只接受 title/content,值须为字符串且不超长
+    const incoming: Record<string, string> = {};
+    for (const [key, value] of Object.entries(dto.fields ?? {})) {
+      if (!(key in TRANSLATABLE_FIELDS)) {
+        throw new BadRequestException(`不支持的可译字段: ${key}`);
+      }
+      if (typeof value !== 'string') {
+        throw new BadRequestException(`字段 ${key} 的译文必须是字符串`);
+      }
+      const max = TRANSLATABLE_FIELDS[key as TranslatableField];
+      if (value.length > max) {
+        throw new BadRequestException(`字段 ${key} 译文超长(<=${max})`);
+      }
+      incoming[key] = value;
+    }
+
+    // 合并:translations[locale] = { ...现有, ...新fields }(覆盖式,逐字段覆盖)
+    const current = this.normalizeTranslations(page.translations);
+    const merged: Record<string, Record<string, string>> = { ...current };
+    merged[dto.locale] = { ...(current[dto.locale] ?? {}), ...incoming };
+
+    const updated = await this.prisma.page.update({
+      where: { id },
+      data: { translations: merged as Prisma.InputJsonValue },
+    });
+    return this.toPageDto(updated);
+  }
+
+  // ---------- 公开读(无需登录,仅暴露当前 resolvedTenant 的 PUBLISHED 页面) ----------
+  // 多租户隔离铁律:tenantId 一律取 resolved.tenantId,绝不信任 query/param。
+  async getPublicPageBySlug(resolved: ResolvedTenant, slug: string, lang?: string) {
+    const page = await this.prisma.page.findFirst({
+      where: {
+        tenantId: resolved.tenantId,
+        slug,
+        status: 'PUBLISHED',
+      },
+    });
+    if (!page) throw new NotFoundException('页面不存在');
+
+    // 详情按 lang 叠加 title/content(无 translations[lang] 则返回基础)
+    return this.applyLang(this.toPageDto(page), page.translations, lang);
+  }
+
+  private handleUnique(e: unknown, msg: string): never {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === P2002) {
+      throw new ConflictException(msg);
+    }
+    throw e;
+  }
+
+  private toPageDto(p: any) {
+    // 读出再过一遍 sanitize:防 DB 脏数据(历史写入/直改库)外泄到公开站点。
+    // 非数组 → undefined。
+    const blocks = sanitizeBlocks(p.blocks);
+    return {
+      id: p.id,
+      title: p.title,
+      slug: p.slug,
+      content: p.content,
+      ...(blocks !== undefined ? { blocks } : {}),
+      status: p.status,
+      translations: this.normalizeTranslations(p.translations),
+      publishedAt: p.publishedAt ? p.publishedAt.toISOString() : undefined,
+    };
+  }
+
+  // 把 DB 里的 translations Json 归一化为 { locale: { field: string } }(防御非法形态)
+  private normalizeTranslations(
+    raw: unknown,
+  ): Record<string, Record<string, string>> {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out: Record<string, Record<string, string>> = {};
+    for (const [locale, fields] of Object.entries(raw as Record<string, unknown>)) {
+      if (!fields || typeof fields !== 'object' || Array.isArray(fields)) continue;
+      const norm: Record<string, string> = {};
+      for (const [k, v] of Object.entries(fields as Record<string, unknown>)) {
+        if (k in TRANSLATABLE_FIELDS && typeof v === 'string') norm[k] = v;
+      }
+      out[locale] = norm;
+    }
+    return out;
+  }
+
+  // 公开读叠加:lang 命中 translations[lang] 时,用译文覆盖 title/content。
+  // lang 不传 / 无该语言译文 → 原样返回基础。
+  private applyLang<T extends { title: string; content: string }>(
+    base: T,
+    rawTranslations: unknown,
+    lang: string | undefined,
+  ): T {
+    if (!lang) return base;
+    const t = this.normalizeTranslations(rawTranslations)[lang];
+    if (!t) return base;
+    const out: any = { ...base };
+    if (typeof t.title === 'string') out.title = t.title;
+    if (typeof t.content === 'string') out.content = t.content;
+    return out;
+  }
+}

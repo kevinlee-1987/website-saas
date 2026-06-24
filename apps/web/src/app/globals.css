@@ -1,0 +1,250 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  Two independent axes:
+  1. light/dark mode  -> controls the surface ramp (canvas/surface/border/text).
+     Driven by `.dark` class on <html> (Tailwind darkMode: "class").
+  2. tenant theme tokens -> --brand / --brand-fg / tenant bg, injected at runtime
+     from /site/runtime-config theme.tokens. These override the defaults below.
+
+  All values are space-separated RGB channels so Tailwind `rgb(var(--x) / <alpha>)`
+  works. Transitions on color make theme swaps fade instead of flash -> no white blink.
+*/
+
+:root {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* default tenant theme tokens (Indigo brand). Overridden by runtime-config. */
+  --brand: 79 70 229;        /* #4F46E5 indigo-600 */
+  --brand-fg: 255 255 255;
+}
+
+/* ---------- LIGHT MODE surface ramp ---------- */
+:root,
+:root.light {
+  --canvas: 248 250 252;     /* slate-50 */
+  --surface: 255 255 255;
+  --surface-2: 241 245 249;  /* slate-100 */
+  --border: 226 232 240;     /* slate-200 */
+  --text: 15 23 42;          /* slate-900 */
+  --text-soft: 100 116 139;  /* slate-500 */
+}
+
+/* ---------- DARK MODE surface ramp (default: Dark Slate) ---------- */
+:root.dark {
+  --canvas: 15 23 42;        /* #0F172A slate-900 */
+  --surface: 30 41 59;       /* slate-800 */
+  --surface-2: 51 65 85;     /* slate-700 */
+  --border: 51 65 85;        /* slate-700 */
+  --text: 241 245 249;       /* slate-100 */
+  --text-soft: 148 163 184;  /* slate-400 */
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+}
+
+body {
+  background-color: rgb(var(--canvas));
+  color: rgb(var(--text));
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Smooth re-skin: color/background transitions avoid the white-flash. */
+body,
+[data-skin-root] {
+  transition: background-color 240ms ease, color 240ms ease, border-color 240ms ease;
+}
+
+/* ================================================================
+   SOFT STRUCTURALISM — /site visual layer.
+   Everything derives from the existing --brand + surface ramp, so any
+   tenant brand color (any hue) stays coherent in light AND dark mode.
+   Tenants still only ever override --brand; these are computed, not exposed.
+   Scoped to [data-skin-root] so admin/platform chrome is untouched.
+   ================================================================ */
+[data-skin-root] {
+  /* squircle radius ladder — overridable by theme-console `radius` token. */
+  --site-r-sm: 14px;
+  --site-r-md: 20px;
+  --site-r-lg: 28px;
+
+  /* theme-console design tokens — defaults keep the current /site look 1:1.
+     tokensToCssVars overrides these with FIXED, validated values only. */
+  --site-font-head: var(--font-display, var(--font-jakarta), var(--font-sans));
+  --site-font-body: var(--font-sans);
+  --site-type-scale: 1;   /* compact .92 / normal 1 / relaxed 1.12 */
+  --site-space: 1;        /* tight .85 / cozy 1 / roomy 1.2 */
+
+  /* premium easing — never linear / ease-in-out */
+  --site-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* hairline rings (replace flat 1px gray borders) */
+  --site-ring: rgb(var(--text) / 0.06);
+  --site-ring-brand: rgb(var(--brand) / 0.12);
+
+  /* brand-tinted layered soft shadow (light) */
+  --site-shadow:
+    0 1px 2px rgb(var(--brand) / 0.05),
+    0 10px 30px -12px rgb(var(--brand) / 0.18),
+    0 4px 12px -6px rgb(15 23 42 / 0.06);
+  --site-shadow-lg:
+    0 2px 4px rgb(var(--brand) / 0.06),
+    0 24px 60px -20px rgb(var(--brand) / 0.26),
+    0 8px 24px -10px rgb(15 23 42 / 0.08);
+}
+
+/* dark mode: dial back brightness, widen the diffusion */
+:root.dark [data-skin-root],
+[data-skin-root].dark {
+  --site-ring: rgb(var(--text) / 0.08);
+  --site-ring-brand: rgb(var(--brand) / 0.22);
+  --site-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 14px 40px -14px rgb(var(--brand) / 0.32),
+    0 6px 18px -8px rgb(0 0 0 / 0.5);
+  --site-shadow-lg:
+    0 2px 6px rgb(0 0 0 / 0.5),
+    0 30px 80px -22px rgb(var(--brand) / 0.42),
+    0 12px 32px -12px rgb(0 0 0 / 0.6);
+}
+
+/* Body font + type scale: theme-console fontBody / typeScale drive these.
+   Defaults (--site-font-body=system sans, --site-type-scale=1) preserve the
+   current /site look exactly. The skin root's own font-size is scaled; the
+   text-* utilities below are re-expressed in `em` so they cascade from this
+   scaled root — Tailwind's rem-based utilities would otherwise ignore it. */
+[data-skin-root] {
+  font-family: var(--site-font-body, var(--font-sans));
+  font-size: calc(1rem * var(--site-type-scale, 1));
+}
+
+/* Re-base Tailwind text-size utilities to em INSIDE the skin root only.
+   At scale 1 these equal the original rem values (no regression); when the
+   tenant picks compact/relaxed, every sized text tracks the scale. Higher
+   specificity ([data-skin-root] .text-x) beats the bare utility. */
+[data-skin-root] .text-xs   { font-size: 0.75em;  line-height: 1.333em; }
+[data-skin-root] .text-sm   { font-size: 0.875em; line-height: 1.429em; }
+[data-skin-root] .text-base { font-size: 1em;     line-height: 1.5em; }
+[data-skin-root] .text-lg   { font-size: 1.125em; line-height: 1.556em; }
+[data-skin-root] .text-xl   { font-size: 1.25em;  line-height: 1.4em; }
+[data-skin-root] .text-2xl  { font-size: 1.5em;   line-height: 1.333em; }
+[data-skin-root] .text-3xl  { font-size: 1.875em; line-height: 1.2em; }
+[data-skin-root] .text-4xl  { font-size: 2.25em;  line-height: 1.111em; }
+[data-skin-root] .text-5xl  { font-size: 3em;     line-height: 1; }
+[data-skin-root] .text-6xl  { font-size: 3.75em;  line-height: 1; }
+
+/* Responsive variants actually used on /site — must come AFTER the base block
+   and inside the matching breakpoint so they win and still track the scale. */
+@media (min-width: 640px) {
+  [data-skin-root] .sm\:text-3xl { font-size: 1.875em; line-height: 1.2em; }
+  [data-skin-root] .sm\:text-4xl { font-size: 2.25em;  line-height: 1.111em; }
+  [data-skin-root] .sm\:text-6xl { font-size: 3.75em;  line-height: 1; }
+}
+
+/* Spacing density: only the LARGE structural rhythms scale with --site-space
+   (hero block padding + top-level section vertical gaps). Small paddings (nav,
+   chips, buttons) stay fixed on purpose. At --site-space:1 these equal the
+   original rem values — no regression. Higher specificity beats the utility. */
+[data-skin-root] .py-20 { padding-top: calc(5rem * var(--site-space)); padding-bottom: calc(5rem * var(--site-space)); }
+[data-skin-root] .space-y-20 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(5rem * var(--site-space)); }
+@media (min-width: 640px) {
+  [data-skin-root] .sm\:py-28 { padding-top: calc(7rem * var(--site-space)); padding-bottom: calc(7rem * var(--site-space)); }
+  [data-skin-root] .sm\:space-y-28 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(7rem * var(--site-space)); }
+}
+
+/* Headings: theme-console fontHead drives the family; falls back to the legacy
+   display font then jakarta then system sans when no token is set. */
+[data-skin-root] h1,
+[data-skin-root] h2,
+[data-skin-root] h3 {
+  font-family: var(--site-font-head, var(--font-display, var(--font-jakarta, var(--font-sans))));
+  letter-spacing: -0.018em;
+}
+
+/* Brand mesh background — radial brand blooms, low opacity, light+dark safe. */
+.site-mesh {
+  position: relative;
+  isolation: isolate;
+}
+.site-mesh::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 80% at 12% 0%, rgb(var(--brand) / 0.16), transparent 60%),
+    radial-gradient(50% 70% at 92% 8%, rgb(var(--brand) / 0.1), transparent 55%),
+    radial-gradient(70% 90% at 50% 110%, rgb(var(--brand) / 0.08), transparent 60%);
+  pointer-events: none;
+}
+:root.dark .site-mesh::before {
+  background:
+    radial-gradient(60% 80% at 12% 0%, rgb(var(--brand) / 0.24), transparent 62%),
+    radial-gradient(50% 70% at 92% 8%, rgb(var(--brand) / 0.16), transparent 58%),
+    radial-gradient(70% 90% at 50% 110%, rgb(var(--brand) / 0.12), transparent 62%);
+}
+
+/* Soft-structuralism card primitive: double-bezel-lite. */
+.site-card {
+  border-radius: var(--site-r-md);
+  background-color: rgb(var(--surface));
+  box-shadow: var(--site-shadow);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  outline: 1px solid var(--site-ring);
+  outline-offset: -1px;
+  transition: transform 320ms var(--site-ease), box-shadow 320ms var(--site-ease);
+  will-change: transform;
+}
+.site-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--site-shadow-lg);
+}
+
+/* One-shot scroll-in reveal (IntersectionObserver toggles data-revealed). */
+.site-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 700ms var(--site-ease), transform 700ms var(--site-ease);
+}
+.site-reveal[data-revealed="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Sticky-header scroll shadow (toggled by data-scrolled). */
+[data-site-header][data-scrolled="true"] {
+  box-shadow: var(--site-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-reveal,
+  .site-card,
+  .site-lift:hover {
+    transition: none !important;
+    transform: none !important;
+  }
+  .site-reveal {
+    opacity: 1 !important;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: rgb(var(--brand) / 0.28);
+}
+
+/* Thin, themed scrollbars for the admin chrome. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--border)) transparent;
+}

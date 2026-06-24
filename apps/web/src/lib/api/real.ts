@@ -1,0 +1,790 @@
+import { API_BASE } from "./config";
+import { getToken, getTenantSlug, getCustomerToken, clearSession } from "./session";
+import { getPublicTenantSlug } from "./public-tenant";
+import type { ApiClient, PublicListQuery } from "./client.types";
+import type {
+  AuthResult,
+  LoginDto,
+  SiteDto,
+  UpdateSiteDto,
+  ModuleId,
+  SkinId,
+  BlockNode,
+  ThemeConfigDto,
+  UpsertThemeConfigDto,
+  TemplateDto,
+  SiteRuntimeConfig,
+  CreateTenantDto,
+  UpdateTenantDto,
+  TenantListItem,
+  TenantDetailDto,
+  TenantStatus,
+  PlatformAdminDto,
+  CreatePlatformAdminDto,
+  MemberDto,
+  InviteMemberDto,
+  UpdateMemberRoleDto,
+  ResetMemberPasswordDto,
+  ChangePasswordDto,
+  ResetTenantOwnerPasswordDto,
+  ResetPlatformAdminPasswordDto,
+  DomainDto,
+  CreateDomainDto,
+  ProductDto,
+  UpsertProductDto,
+  SetProductStatusDto,
+  ProductListQuery,
+  PostListQuery,
+  BrandDto,
+  UpsertBrandDto,
+  CategoryDto,
+  UpsertCategoryDto,
+  QuoteDto,
+  CreateQuoteDto,
+  QuotePricingDto,
+  OrderDto,
+  OrderStatus,
+  PostDto,
+  UpsertPostDto,
+  SetPostStatusDto,
+  PostCategoryDto,
+  TagDto,
+  AttachSeoDto,
+  SeoMetaDto,
+  MediaAssetDto,
+  CreateMediaDto,
+  SetTranslationsDto,
+  PageDto,
+  UpsertPageDto,
+  SetPageStatusDto,
+  FormDto,
+  UpsertFormDto,
+  SubmitFormDto,
+  FormSubmissionDto,
+  PublicList,
+  PublicProductDetail,
+  PublicPostListItem,
+  PublicPostDetail,
+  AiGenerateContentDto,
+  AiGenerateResult,
+  AiSeoMetaDto,
+  AiSeoMetaResult,
+  AiTopicDto,
+  AiTopicResult,
+  AiProductOptimizeDto,
+  AiProductOptimizeResult,
+  AiTranslateDto,
+  AiTranslateResult,
+  AiGenerateSiteDto,
+  AiGenerateSiteResult,
+  AiSiteBriefRequestDto,
+  AiSiteBriefDto,
+  AiSiteProposalsRequestDto,
+  AiSiteProposalsDto,
+  AiSiteApplyRequestDto,
+  AiImageDto,
+  AiImageResult,
+  AiRestyleBlocksDto,
+  AiRestyleResult,
+  AiComposeFieldDto,
+  AiComposeFieldResult,
+  AiChatDto,
+  AiChatResult,
+  AiBalanceDto,
+  AiUsageDto,
+  AiUsageSummaryDto,
+  PlatformAiReportDto,
+  AppConfigDto,
+  UpdateAppConfigDto,
+  TestProviderDto,
+  TestProviderResult,
+  AiPricingDto,
+  CreateTopupRequestDto,
+  TopupRequestDto,
+  TopupStatus,
+  ReviewTopupDto,
+  AgentToolDef,
+  AgentPlanRequestDto,
+  AgentPlanDto,
+  AgentExecuteRequestDto,
+  AgentExecuteResultDto,
+  CustomerGroupDto,
+  UpsertCustomerGroupDto,
+  CustomerDto,
+  CreateCustomerDto,
+  UpdateCustomerDto,
+  VariantPriceTiersDto,
+  SetVariantPriceTiersDto,
+  EffectivePriceDto,
+  CustomerLoginDto,
+  CustomerSessionDto,
+  PortalProductPriceDto,
+  PortalQuoteDto,
+  CreatePortalQuoteDto,
+} from "./types";
+
+// Thrown on HTTP 404 so detail pages can map it to Next's notFound().
+export class NotFoundError extends Error {
+  constructor(message = "未找到") {
+    super(message);
+    this.name = "NotFoundError";
+  }
+}
+
+// Thrown on HTTP 402 (AI 额度不足). The UI catches this to show a friendly
+// "请联系平台充值" prompt instead of the raw backend message.
+export class InsufficientCreditsError extends Error {
+  constructor(message = "AI 额度不足") {
+    super(message);
+    this.name = "InsufficientCreditsError";
+  }
+}
+
+// Thrown on HTTP 401. For authed tenant/platform calls we also clear the stale
+// session and bounce to /login (see handleAuthExpiry) — so an expired token or a
+// post-reseed JWT mismatch no longer leaves the user stuck on a wall of errors.
+export class UnauthorizedError extends Error {
+  constructor(message = "登录已过期，请重新登录") {
+    super(message);
+    this.name = "UnauthorizedError";
+  }
+}
+
+// Global 401 handler for AUTHENTICATED tenant/platform requests: clear the dead
+// session and redirect to /login (preserving the current path as ?next). Guarded
+// so it only runs in the browser, never on /login itself, and never twice.
+let redirectingToLogin = false;
+function handleAuthExpiry(): void {
+  if (typeof window === "undefined") return;
+  if (redirectingToLogin) return;
+  if (window.location.pathname.startsWith("/login")) return;
+  redirectingToLogin = true;
+  clearSession();
+  const next = encodeURIComponent(window.location.pathname + window.location.search);
+  window.location.replace(`/login?next=${next}`);
+}
+
+// Only treat a 401 as "session expired" when we actually sent a token (auth call
+// with a stored token). A 401 on login itself (bad credentials, no token) is a
+// normal error and must NOT trigger a redirect.
+function maybeExpireSession(status: number, auth: boolean): void {
+  if (status === 401 && auth && getToken()) handleAuthExpiry();
+}
+
+// Real backend client. Auth = Bearer JWT; multi-tenant scope = X-Tenant-Slug
+// (local has no subdomains). Matches the frozen contract routes verbatim.
+
+// `platform` routes use the Bearer platform token but MUST NOT send a tenant
+// scope — the platform guard only accepts type==='platform' tokens and ignores
+// X-Tenant-Slug. For everything else we attach the active tenant slug.
+function authHeaders(
+  auth: boolean,
+  tenantSlug?: string,
+  platform = false,
+): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (auth) {
+    const token = getToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+  }
+  if (!platform) {
+    const slug = tenantSlug ?? getTenantSlug();
+    if (slug) headers["X-Tenant-Slug"] = slug;
+  }
+  return headers;
+}
+
+async function unwrap<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    let message = `请求失败 (${res.status})`;
+    try {
+      const data = await res.json();
+      message = data?.message ?? data?.error ?? message;
+    } catch {
+      /* keep default */
+    }
+    if (res.status === 404) throw new NotFoundError(message);
+    if (res.status === 402) throw new InsufficientCreditsError(message);
+    if (res.status === 401) throw new UnauthorizedError(message);
+    throw new Error(message);
+  }
+  return (await res.json()) as T;
+}
+
+// Public storefront GET: NO Authorization header (anonymous visitor), but DOES
+// send X-Tenant-Slug so the backend can scope to the right tenant. Resolves the
+// slug from the caller (host/subdomain) or the local default. Works server-side.
+async function publicGet<T>(path: string, tenantSlug?: string): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "GET",
+    headers: { "X-Tenant-Slug": tenantSlug ?? getPublicTenantSlug() },
+    cache: "no-store",
+  });
+  return unwrap<T>(res);
+}
+
+function listQuery(q: PublicListQuery & { category?: string } = {}): string {
+  const sp = new URLSearchParams();
+  if (q.page) sp.set("page", String(q.page));
+  if (q.pageSize) sp.set("pageSize", String(q.pageSize));
+  if (q.category) sp.set("category", q.category);
+  if (q.lang) sp.set("lang", q.lang); // 多语言:命中译文则后端覆盖字段
+  const s = sp.toString();
+  return s ? `?${s}` : "";
+}
+
+// 详情读的 ?lang= 拼接(列表用 listQuery)。默认语言/空时不带,后端回退基础字段。
+function langQuery(lang?: string): string {
+  return lang ? `?lang=${encodeURIComponent(lang)}` : "";
+}
+
+// 后台列表查询串(产品/文章):跳过 undefined/空;布尔/数字转字符串。
+function toQuery(obj: Record<string, unknown>): string {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null || v === "") continue;
+    sp.set(k, String(v));
+  }
+  const s = sp.toString();
+  return s ? `?${s}` : "";
+}
+
+async function request<T>(
+  path: string,
+  opts: {
+    method?: string;
+    body?: unknown;
+    tenantSlug?: string;
+    auth?: boolean;
+    platform?: boolean;
+  } = {},
+): Promise<T> {
+  const { method = "GET", body, auth = true, platform = false } = opts;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...authHeaders(auth, opts.tenantSlug, platform),
+  };
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+  maybeExpireSession(res.status, auth);
+  return unwrap<T>(res);
+}
+
+// Same as request() but tolerates an empty/204 response body (DELETE, password
+// resets). Still surfaces backend error messages (400/401/404/409) via unwrap.
+async function requestVoid(
+  path: string,
+  opts: {
+    method?: string;
+    body?: unknown;
+    tenantSlug?: string;
+    auth?: boolean;
+    platform?: boolean;
+  } = {},
+): Promise<void> {
+  const { method = "GET", body, auth = true, platform = false } = opts;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...authHeaders(auth, opts.tenantSlug, platform),
+  };
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    maybeExpireSession(res.status, auth);
+    let message = `请求失败 (${res.status})`;
+    try {
+      const data = await res.json();
+      message = data?.message ?? data?.error ?? message;
+    } catch {
+      /* keep default */
+    }
+    if (res.status === 404) throw new NotFoundError(message);
+    if (res.status === 401) throw new UnauthorizedError(message);
+    throw new Error(message);
+  }
+}
+
+// 买家门户请求: 第三身份。Authorization 用 customer token (sb.customer.token),
+// 不是租户 token;X-Tenant-Slug 由 host/subdomain 解析 (getPublicTenantSlug)。
+// login 不带 auth (customerToken=false)。401 -> 调用方清 token 回登录页。
+async function customerRequest<T>(
+  path: string,
+  opts: { method?: string; body?: unknown; auth?: boolean; tenantSlug?: string } = {},
+): Promise<T> {
+  const { method = "GET", body, auth = true, tenantSlug } = opts;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-Tenant-Slug": tenantSlug ?? getPublicTenantSlug(),
+  };
+  if (auth) {
+    const token = getCustomerToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+  }
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+  return unwrap<T>(res);
+}
+
+// Multipart upload: DO NOT set Content-Type — let the browser add the boundary.
+async function upload<T>(path: string, form: FormData): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: authHeaders(true),
+    body: form,
+    cache: "no-store",
+  });
+  return unwrap<T>(res);
+}
+
+export const realClient: ApiClient = {
+  login: (dto: LoginDto) =>
+    request<AuthResult>("/auth/login", { method: "POST", body: dto, auth: false }),
+
+  // ---- platform super-admin (platform token, no X-Tenant-Slug) ----
+  listTenants: () =>
+    request<TenantListItem[]>("/platform/tenants", { platform: true }),
+  getTenantDetail: (id: string) =>
+    request<TenantDetailDto>(`/platform/tenants/${id}`, { platform: true }),
+  createTenant: (dto: CreateTenantDto) =>
+    request<TenantListItem>("/platform/tenants", {
+      method: "POST",
+      body: dto,
+      platform: true,
+    }),
+  updateTenantStatus: (id: string, status: TenantStatus) =>
+    request<TenantListItem>(`/platform/tenants/${id}/status`, {
+      method: "PATCH",
+      body: { status },
+      platform: true,
+    }),
+  // 编辑租户 (SUPER_ADMIN/SALES): 改 name/plan/contact, slug 不可改; 返回更新后的详情。
+  updateTenant: (id: string, dto: UpdateTenantDto) =>
+    request<TenantDetailDto>(`/platform/tenants/${id}`, {
+      method: "PATCH",
+      body: dto,
+      platform: true,
+    }),
+  listPlatformTemplates: () =>
+    request<TemplateDto[]>("/platform/templates", { platform: true }),
+  setTemplatePublish: (id: string, isPublished: boolean) =>
+    request<TemplateDto>(`/platform/templates/${id}/publish`, {
+      method: "PATCH",
+      body: { isPublished },
+      platform: true,
+    }),
+
+  // ---- platform staff accounts (SUPER_ADMIN only; SALES token -> 403) ----
+  listPlatformAdmins: () =>
+    request<PlatformAdminDto[]>("/platform/admins", { platform: true }),
+  createPlatformAdmin: (dto: CreatePlatformAdminDto) =>
+    request<PlatformAdminDto>("/platform/admins", {
+      method: "POST",
+      body: dto,
+      platform: true,
+    }),
+
+  // ---- account lifecycle: platform (SUPER_ADMIN, platform token, no slug) ----
+  resetTenantOwnerPassword: (id: string, dto: ResetTenantOwnerPasswordDto) =>
+    requestVoid(`/platform/tenants/${id}/owner-password`, {
+      method: "PATCH",
+      body: dto,
+      platform: true,
+    }),
+  deleteTenant: (id: string) =>
+    requestVoid(`/platform/tenants/${id}`, { method: "DELETE", platform: true }),
+  resetPlatformAdminPassword: (id: string, dto: ResetPlatformAdminPasswordDto) =>
+    requestVoid(`/platform/admins/${id}/password`, {
+      method: "PATCH",
+      body: dto,
+      platform: true,
+    }),
+  deletePlatformAdmin: (id: string) =>
+    requestVoid(`/platform/admins/${id}`, { method: "DELETE", platform: true }),
+
+  // ---- tenant member management (OWNER, Bearer + X-Tenant-Slug) ----
+  listMembers: () => request<MemberDto[]>("/admin/members"),
+  inviteMember: (dto: InviteMemberDto) =>
+    request<MemberDto>("/admin/members/invite", { method: "POST", body: dto }),
+  updateMemberRole: (dto: UpdateMemberRoleDto) =>
+    request<MemberDto>("/admin/members/role", { method: "PATCH", body: dto }),
+  resetMemberPassword: (dto: ResetMemberPasswordDto) =>
+    requestVoid("/admin/members/password", { method: "PATCH", body: dto }),
+  removeMember: (membershipId: string) =>
+    requestVoid(`/admin/members/${membershipId}`, { method: "DELETE" }),
+
+  // ---- self-service: change own password (current Bearer; tenant or platform) ----
+  changePassword: (dto: ChangePasswordDto) =>
+    requestVoid("/auth/change-password", { method: "POST", body: dto }),
+
+  // ---- custom domains (ADMIN+, Bearer + X-Tenant-Slug) ----
+  listDomains: () => request<DomainDto[]>("/admin/domains"),
+  addDomain: (dto: CreateDomainDto) =>
+    request<DomainDto>("/admin/domains", { method: "POST", body: dto }),
+  refreshDomain: (id: string) =>
+    request<DomainDto>(`/admin/domains/${id}/refresh`, { method: "POST" }),
+  deleteDomain: (id: string) =>
+    requestVoid(`/admin/domains/${id}`, { method: "DELETE" }),
+
+  getSite: () => request<SiteDto>("/admin/site"),
+  updateSite: (dto: UpdateSiteDto) =>
+    request<SiteDto>("/admin/site", { method: "PATCH", body: dto }),
+  listBlueprints: () =>
+    request<{ key: string; label: string; modules: ModuleId[]; defaultSkin: SkinId; preview: BlockNode[] }[]>(
+      "/admin/site/blueprints",
+    ),
+  listSkins: () =>
+    request<
+      {
+        id: SkinId;
+        label: string;
+        tokens: { primary: string; bg: string };
+        layout: { navLayout: string; heroLayout: string; cardLayout: string };
+        variantFamily: Record<string, string>;
+      }[]
+    >("/admin/site/skins"),
+  applyBlueprint: (key: string) =>
+    request<{ applied: string; skin: string; pagesCreated: number; modules: ModuleId[] }>(
+      `/admin/site/apply-blueprint/${encodeURIComponent(key)}`,
+      { method: "POST" },
+    ),
+  applySkin: (skinId: string) =>
+    request<{ skin: string; themeId: string }>(
+      `/admin/site/apply-skin/${encodeURIComponent(skinId)}`,
+      { method: "POST" },
+    ),
+
+  getThemes: () => request<ThemeConfigDto[]>("/admin/themes"),
+  createTheme: (dto: UpsertThemeConfigDto) =>
+    request<ThemeConfigDto>("/admin/themes", { method: "POST", body: dto }),
+  updateTheme: (id: string, dto: Partial<UpsertThemeConfigDto>) =>
+    request<ThemeConfigDto>(`/admin/themes/${id}`, { method: "PATCH", body: dto }),
+
+  // 租户「选模板」入口: 租户层只读列表(Bearer JWT + X-Tenant-Slug, VIEWER+),
+  // 只返回 isPublished=true 的 TemplateDto[]。平台守卫 /platform/templates 租户 token 会 403。
+  getTemplates: () => request<TemplateDto[]>("/admin/templates"),
+
+  getRuntimeConfig: (tenantSlug?: string) =>
+    request<SiteRuntimeConfig>("/site/runtime-config", { auth: false, tenantSlug }),
+
+  // ---- products ----
+  // 便捷:取数组(取首页 100 条,供仪表盘/选择器等;列表 UI 用 listProducts 带筛选分页)。
+  getProducts: () =>
+    request<PublicList<ProductDto>>("/admin/products?pageSize=100").then((r) => r.items),
+  listProducts: (query: ProductListQuery = {}) =>
+    request<PublicList<ProductDto>>(`/admin/products${toQuery(query as Record<string, unknown>)}`),
+  createProduct: (dto: UpsertProductDto) =>
+    request<ProductDto>("/admin/products", { method: "POST", body: dto }),
+  updateProduct: (id: string, dto: UpsertProductDto) =>
+    request<ProductDto>(`/admin/products/${id}`, { method: "PATCH", body: dto }),
+  setProductStatus: (id: string, dto: SetProductStatusDto) =>
+    request<ProductDto>(`/admin/products/${id}/status`, { method: "PATCH", body: dto }),
+  setProductTranslations: (id: string, dto: SetTranslationsDto) =>
+    request<ProductDto>(`/admin/products/${id}/translations`, { method: "PATCH", body: dto }),
+  deleteProduct: (id: string) =>
+    request<{ id: string }>(`/admin/products/${id}`, { method: "DELETE" }),
+  restoreProduct: (id: string) =>
+    request<ProductDto>(`/admin/products/${id}/restore`, { method: "POST" }),
+  purgeProduct: (id: string) =>
+    request<{ id: string }>(`/admin/products/${id}/purge`, { method: "DELETE" }),
+
+  // ---- categories ----
+  getCategories: () => request<CategoryDto[]>("/admin/categories"),
+  createCategory: (dto: UpsertCategoryDto) =>
+    request<CategoryDto>("/admin/categories", { method: "POST", body: dto }),
+  updateCategory: (id: string, dto: UpsertCategoryDto) =>
+    request<CategoryDto>(`/admin/categories/${id}`, { method: "PATCH", body: dto }),
+  deleteCategory: (id: string) =>
+    request<{ id: string }>(`/admin/categories/${id}`, { method: "DELETE" }),
+
+  // ---- brands ----
+  getBrands: () => request<BrandDto[]>("/admin/brands"),
+  createBrand: (dto: UpsertBrandDto) =>
+    request<BrandDto>("/admin/brands", { method: "POST", body: dto }),
+  updateBrand: (id: string, dto: UpsertBrandDto) =>
+    request<BrandDto>(`/admin/brands/${id}`, { method: "PATCH", body: dto }),
+  deleteBrand: (id: string) =>
+    request<{ id: string }>(`/admin/brands/${id}`, { method: "DELETE" }),
+
+  // ---- quotes / orders ----
+  getQuotes: () => request<QuoteDto[]>("/admin/quotes"),
+  priceQuote: (id: string, dto: QuotePricingDto) =>
+    request<QuoteDto>(`/admin/quotes/${id}/price`, { method: "POST", body: dto }),
+  quoteToOrder: (id: string) =>
+    request<OrderDto>(`/admin/quotes/${id}/to-order`, { method: "POST" }),
+  getOrders: () => request<OrderDto[]>("/admin/orders"),
+  updateOrderStatus: (id: string, status: OrderStatus) =>
+    request<OrderDto>(`/admin/orders/${id}`, { method: "PATCH", body: { status } }),
+
+  // ---- posts ----
+  getPosts: () =>
+    request<PublicList<PostDto>>("/admin/posts?pageSize=100").then((r) => r.items),
+  listPosts: (query: PostListQuery = {}) =>
+    request<PublicList<PostDto>>(`/admin/posts${toQuery(query as Record<string, unknown>)}`),
+  createPost: (dto: UpsertPostDto) =>
+    request<PostDto>("/admin/posts", { method: "POST", body: dto }),
+  updatePost: (id: string, dto: UpsertPostDto) =>
+    request<PostDto>(`/admin/posts/${id}`, { method: "PATCH", body: dto }),
+  setPostStatus: (id: string, dto: SetPostStatusDto) =>
+    request<PostDto>(`/admin/posts/${id}/status`, { method: "PATCH", body: dto }),
+  setPostTranslations: (id: string, dto: SetTranslationsDto) =>
+    request<PostDto>(`/admin/posts/${id}/translations`, { method: "PATCH", body: dto }),
+  deletePost: (id: string) =>
+    request<{ id: string }>(`/admin/posts/${id}`, { method: "DELETE" }),
+  restorePost: (id: string) =>
+    request<PostDto>(`/admin/posts/${id}/restore`, { method: "POST" }),
+  purgePost: (id: string) =>
+    request<{ id: string }>(`/admin/posts/${id}/purge`, { method: "DELETE" }),
+
+  // ---- post taxonomy ----
+  getPostCategories: () => request<PostCategoryDto[]>("/admin/post-categories"),
+  createPostCategory: (dto: { name: string; slug: string }) =>
+    request<PostCategoryDto>("/admin/post-categories", { method: "POST", body: dto }),
+  updatePostCategory: (id: string, dto: { name: string; slug: string }) =>
+    request<PostCategoryDto>(`/admin/post-categories/${id}`, { method: "PATCH", body: dto }),
+  deletePostCategory: (id: string) =>
+    request<{ id: string }>(`/admin/post-categories/${id}`, { method: "DELETE" }),
+  getTags: () => request<TagDto[]>("/admin/tags"),
+  createTag: (dto: { name: string; slug: string }) =>
+    request<TagDto>("/admin/tags", { method: "POST", body: dto }),
+
+  // ---- pages (content.contract) ----
+  getPages: () => request<PageDto[]>("/admin/pages"),
+  getPage: (id: string) => request<PageDto>(`/admin/pages/${id}`),
+  createPage: (dto: UpsertPageDto) =>
+    request<PageDto>("/admin/pages", { method: "POST", body: dto }),
+  updatePage: (id: string, dto: UpsertPageDto) =>
+    request<PageDto>(`/admin/pages/${id}`, { method: "PATCH", body: dto }),
+  setPageStatus: (id: string, dto: SetPageStatusDto) =>
+    request<PageDto>(`/admin/pages/${id}/status`, { method: "PATCH", body: dto }),
+  setPageTranslations: (id: string, dto: SetTranslationsDto) =>
+    request<PageDto>(`/admin/pages/${id}/translations`, { method: "PATCH", body: dto }),
+
+  // ---- forms (content.contract) ----
+  getForms: () => request<FormDto[]>("/admin/forms"),
+  getForm: (id: string) => request<FormDto>(`/admin/forms/${id}`),
+  createForm: (dto: UpsertFormDto) =>
+    request<FormDto>("/admin/forms", { method: "POST", body: dto }),
+  updateForm: (id: string, dto: UpsertFormDto) =>
+    request<FormDto>(`/admin/forms/${id}`, { method: "PATCH", body: dto }),
+  getFormSubmissions: (id: string) =>
+    request<FormSubmissionDto[]>(`/admin/forms/${id}/submissions`),
+
+  // ---- unified SEO ----
+  attachSeo: (dto: AttachSeoDto) =>
+    request<SeoMetaDto>("/admin/seo/attach", { method: "POST", body: dto }),
+
+  // ---- media ----
+  getMedia: () => request<MediaAssetDto[]>("/admin/media"),
+  uploadMedia: (file: File, alt?: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (alt) form.append("alt", alt);
+    return upload<MediaAssetDto>("/admin/media", form);
+  },
+  updateMedia: (id: string, dto: Partial<CreateMediaDto>) =>
+    request<MediaAssetDto>(`/admin/media/${id}`, { method: "PATCH", body: dto }),
+
+  // ---- public storefront READ (no Authorization; X-Tenant-Slug only) ----
+  getPublicProducts: (q = {}) =>
+    publicGet<PublicList<ProductDto>>(`/site/products${listQuery(q)}`, q.tenantSlug),
+  getPublicProduct: (slug: string, tenantSlug?: string, lang?: string) =>
+    publicGet<PublicProductDetail>(
+      `/site/products/${encodeURIComponent(slug)}${langQuery(lang)}`,
+      tenantSlug,
+    ),
+  getPublicCategories: (tenantSlug?: string) =>
+    publicGet<CategoryDto[]>("/site/categories", tenantSlug),
+  getPublicPosts: (q = {}) =>
+    publicGet<PublicList<PublicPostListItem>>(`/site/posts${listQuery(q)}`, q.tenantSlug),
+  getPublicPost: (slug: string, tenantSlug?: string, lang?: string) =>
+    publicGet<PublicPostDetail>(
+      `/site/posts/${encodeURIComponent(slug)}${langQuery(lang)}`,
+      tenantSlug,
+    ),
+
+  // 公开页面读 (仅 PUBLISHED; 404 -> NotFoundError)
+  getPublicPage: (slug: string, tenantSlug?: string, lang?: string) =>
+    publicGet<PageDto>(
+      `/site/pages/${encodeURIComponent(slug)}${langQuery(lang)}`,
+      tenantSlug,
+    ),
+  // 公开表单定义读
+  getPublicForm: (slug: string, tenantSlug?: string) =>
+    publicGet<FormDto>(`/site/forms/${encodeURIComponent(slug)}`, tenantSlug),
+  // 公开表单提交 (匿名 + X-Tenant-Slug; mirror createQuote)
+  submitForm: (slug: string, dto: SubmitFormDto, tenantSlug?: string) =>
+    request<FormSubmissionDto>(`/site/forms/${encodeURIComponent(slug)}/submit`, {
+      method: "POST",
+      body: dto,
+      auth: false,
+      tenantSlug: tenantSlug ?? getPublicTenantSlug(),
+    }),
+
+  createQuote: (dto: CreateQuoteDto, tenantSlug?: string) =>
+    request<QuoteDto>("/site/quotes", {
+      method: "POST",
+      body: dto,
+      auth: false,
+      tenantSlug: tenantSlug ?? getPublicTenantSlug(),
+    }),
+
+  // ---- AI (EDITOR+, Bearer + X-Tenant-Slug; 402 -> InsufficientCreditsError) ----
+  aiContent: (dto: AiGenerateContentDto) =>
+    request<AiGenerateResult>("/admin/ai/content", { method: "POST", body: dto }),
+  aiSeo: (dto: AiSeoMetaDto) =>
+    request<AiSeoMetaResult>("/admin/ai/seo", { method: "POST", body: dto }),
+  aiTopics: (dto: AiTopicDto) =>
+    request<AiTopicResult>("/admin/ai/topics", { method: "POST", body: dto }),
+  aiProductOptimize: (dto: AiProductOptimizeDto) =>
+    request<AiProductOptimizeResult>("/admin/ai/product-optimize", { method: "POST", body: dto }),
+  aiTranslate: (dto: AiTranslateDto) =>
+    request<AiTranslateResult>("/admin/ai/translate", { method: "POST", body: dto }),
+  aiGenerateSite: (dto: AiGenerateSiteDto) =>
+    request<AiGenerateSiteResult>("/admin/ai/generate-site", { method: "POST", body: dto }),
+  // 向导式整站生成 (ADMIN+, Bearer + X-Tenant-Slug; 402 -> InsufficientCreditsError)。
+  siteBrief: (dto: AiSiteBriefRequestDto) =>
+    request<AiSiteBriefDto>("/admin/ai/generate-site/brief", { method: "POST", body: dto }),
+  siteProposals: (dto: AiSiteProposalsRequestDto) =>
+    request<AiSiteProposalsDto>("/admin/ai/generate-site/proposals", { method: "POST", body: dto }),
+  siteApply: (dto: AiSiteApplyRequestDto) =>
+    request<AiGenerateSiteResult>("/admin/ai/generate-site/apply", { method: "POST", body: dto }),
+  aiImage: (dto: AiImageDto) =>
+    request<AiImageResult>("/admin/ai/image", { method: "POST", body: dto }),
+  aiRestyle: (dto: AiRestyleBlocksDto) =>
+    request<AiRestyleResult>("/admin/ai/design/restyle", { method: "POST", body: dto }),
+  aiComposeField: (dto: AiComposeFieldDto) =>
+    request<AiComposeFieldResult>("/admin/ai/design/field", { method: "POST", body: dto }),
+  // 公开访客聊天: 无 Authorization, 仅 X-Tenant-Slug (mirror createQuote/publicGet)。
+  aiChat: (dto: AiChatDto, tenantSlug?: string) =>
+    request<AiChatResult>("/site/ai-chat", {
+      method: "POST",
+      body: dto,
+      auth: false,
+      tenantSlug: tenantSlug ?? getPublicTenantSlug(),
+    }),
+  aiBalance: () => request<AiBalanceDto>("/admin/ai/balance"),
+  aiUsage: () => request<AiUsageDto[]>("/admin/ai/usage"),
+  // 租户自助用量看板 (EDITOR+, Bearer + X-Tenant-Slug)
+  getAiUsageSummary: () => request<AiUsageSummaryDto>("/admin/ai/usage-summary"),
+
+  // ---- AI Agent 执行层 (ADMIN+, Bearer + X-Tenant-Slug) ----
+  // tools: 可用工具目录; plan: 自然语言 -> 结构化计划 (消耗 agent 额度, 402 -> 友好提示);
+  // execute: 用户确认后的动作集, 服务端二次校验后逐条执行 (不另扣额度)。
+  agentTools: () => request<AgentToolDef[]>("/admin/ai/agent/tools"),
+  agentPlan: (dto: AgentPlanRequestDto) =>
+    request<AgentPlanDto>("/admin/ai/agent/plan", { method: "POST", body: dto }),
+  agentExecute: (dto: AgentExecuteRequestDto) =>
+    request<AgentExecuteResultDto>("/admin/ai/agent/execute", { method: "POST", body: dto }),
+
+  // ---- 计量产品化 (EDITOR+/ADMIN+, Bearer + X-Tenant-Slug) ----
+  getAiPricing: () => request<AiPricingDto>("/admin/ai/pricing"),
+  createTopupRequest: (dto: CreateTopupRequestDto) =>
+    request<TopupRequestDto>("/admin/ai/topup-requests", { method: "POST", body: dto }),
+  listTopupRequests: () =>
+    request<TopupRequestDto[]>("/admin/ai/topup-requests"),
+
+  // ---- 平台充值申请审批 (SUPER_ADMIN/SALES/BILLING; platform token, no slug) ----
+  platformListTopupRequests: (status?: TopupStatus) =>
+    request<TopupRequestDto[]>(
+      `/platform/topup-requests${status ? `?status=${status}` : ""}`,
+      { platform: true },
+    ),
+  reviewTopupRequest: (id: string, dto: ReviewTopupDto) =>
+    request<TopupRequestDto>(`/platform/topup-requests/${id}/review`, {
+      method: "POST",
+      body: dto,
+      platform: true,
+    }),
+
+  // ---- AI 充值 (platform token, no tenant scope) ----
+  grantAiCredits: (tenantId: string, amount: number) =>
+    request<AiBalanceDto>(`/platform/tenants/${tenantId}/ai-credits`, {
+      method: "POST",
+      body: { amount },
+      platform: true,
+    }),
+
+  // ---- 平台用量/收入报表 (SUPER_ADMIN / BILLING; platform token, no slug) ----
+  getPlatformAiReport: () =>
+    request<PlatformAiReportDto>("/platform/ai-report", { platform: true }),
+
+  // ---- 平台 API 配置 (SUPER_ADMIN; platform token, no slug) ----
+  getAiConfig: () =>
+    request<AppConfigDto>("/platform/ai-config", { platform: true }),
+  updateAiConfig: (dto: UpdateAppConfigDto) =>
+    request<AppConfigDto>("/platform/ai-config", {
+      method: "POST",
+      body: dto,
+      platform: true,
+    }),
+  testAiProvider: (dto: TestProviderDto) =>
+    request<TestProviderResult>("/platform/ai-config/test", {
+      method: "POST",
+      body: dto,
+      platform: true,
+    }),
+
+  // ---- B2B 后台: 客户分组 (ADMIN+, Bearer 租户 token + X-Tenant-Slug) ----
+  listCustomerGroups: () =>
+    request<CustomerGroupDto[]>("/admin/customer-groups"),
+  createCustomerGroup: (dto: UpsertCustomerGroupDto) =>
+    request<CustomerGroupDto>("/admin/customer-groups", { method: "POST", body: dto }),
+  updateCustomerGroup: (id: string, dto: UpsertCustomerGroupDto) =>
+    request<CustomerGroupDto>(`/admin/customer-groups/${id}`, { method: "PATCH", body: dto }),
+  deleteCustomerGroup: (id: string) =>
+    requestVoid(`/admin/customer-groups/${id}`, { method: "DELETE" }),
+
+  // ---- B2B 后台: 买家账号 (ADMIN+; 后台创建) ----
+  listCustomers: () => request<CustomerDto[]>("/admin/customers"),
+  createCustomer: (dto: CreateCustomerDto) =>
+    request<CustomerDto>("/admin/customers", { method: "POST", body: dto }),
+  updateCustomer: (id: string, dto: UpdateCustomerDto) =>
+    request<CustomerDto>(`/admin/customers/${id}`, { method: "PATCH", body: dto }),
+
+  // ---- B2B 后台: 分组×变体 阶梯价 (ADMIN+) ----
+  getVariantPriceTiers: (groupId: string, variantId: string) =>
+    request<VariantPriceTiersDto>(
+      `/admin/price-tiers?groupId=${encodeURIComponent(groupId)}&variantId=${encodeURIComponent(variantId)}`,
+    ),
+  setVariantPriceTiers: (dto: SetVariantPriceTiersDto) =>
+    request<VariantPriceTiersDto>("/admin/price-tiers", { method: "PUT", body: dto }),
+  getEffectivePrice: (variantId: string, qty: number, groupId: string) =>
+    request<EffectivePriceDto>(
+      `/admin/price-tiers/effective?variantId=${encodeURIComponent(variantId)}&qty=${qty}&groupId=${encodeURIComponent(groupId)}`,
+    ),
+
+  // ---- B2B 买家门户 (storefront; customer token + X-Tenant-Slug) ----
+  customerLogin: (dto: CustomerLoginDto) =>
+    customerRequest<CustomerSessionDto>("/site/customer/login", {
+      method: "POST",
+      body: dto,
+      auth: false,
+    }),
+  customerMe: () =>
+    customerRequest<CustomerSessionDto["customer"]>("/site/customer/me"),
+  portalProducts: () =>
+    customerRequest<PortalProductPriceDto[]>("/site/customer/products"),
+  portalQuotes: () => customerRequest<PortalQuoteDto[]>("/site/customer/quotes"),
+  portalQuote: (id: string) =>
+    customerRequest<PortalQuoteDto>(`/site/customer/quotes/${encodeURIComponent(id)}`),
+  createPortalQuote: (dto: CreatePortalQuoteDto) =>
+    customerRequest<PortalQuoteDto>("/site/customer/quotes", { method: "POST", body: dto }),
+  reorderPortalQuote: (id: string) =>
+    customerRequest<PortalQuoteDto>(
+      `/site/customer/quotes/${encodeURIComponent(id)}/reorder`,
+      { method: "POST" },
+    ),
+};

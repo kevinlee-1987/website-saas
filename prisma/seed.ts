@@ -1,0 +1,662 @@
+// prisma/seed.ts
+// T0.3 种子数据。运行: npx prisma db seed
+// 需在 package.json 配: "prisma": { "seed": "tsx prisma/seed.ts" }
+// 依赖: npm i -D tsx ；npm i bcryptjs @prisma/client
+
+import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  const hash = (p: string) => bcrypt.hashSync(p, 10);
+
+  // 1) 平台超管
+  // 安全:最高权限账号口令不允许静默弱默认。生产 seed 必须显式提供 PLATFORM_ADMIN_PASSWORD
+  //（与 JWT_SECRET 的 fail-fast 标准一致);仅本地非生产允许回退到固定开发口令以便联调。
+  const adminPassword = process.env.PLATFORM_ADMIN_PASSWORD;
+  if (!adminPassword && process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'PLATFORM_ADMIN_PASSWORD 未设置:生产环境 seed 拒绝使用弱默认口令创建超管账号',
+    );
+  }
+  await prisma.platformAdmin.upsert({
+    where: { email: process.env.PLATFORM_ADMIN_EMAIL ?? 'admin@yourdomain.com' },
+    update: {},
+    create: {
+      email: process.env.PLATFORM_ADMIN_EMAIL ?? 'admin@yourdomain.com',
+      password: hash(adminPassword ?? 'dev-only-change-me'),
+      name: 'Platform Admin',
+      role: 'SUPER_ADMIN',
+    },
+  });
+
+  // 2) 两个平台级模板蓝本
+  // 6 套各有代表配色的平台模板(画廊预览取 schemaJson.colors 的 primary/bg 默认值)。
+  // 注意:b2b-classic 必须保持在数组首位 —— 下方 demo 站点 templateId 关联 createdTemplates[0]。
+  const templates = [
+    {
+      key: 'b2b-classic',
+      name: 'B2B 专业蓝',
+      category: 'b2b',
+      schemaJson: {
+        colors: [
+          { key: 'primary', label: '主色', default: '#2563EB' },   // 专业 B2B 蓝
+          { key: 'bg', label: '背景', default: '#F8FAFC' },          // 浅底
+        ],
+        fonts: [{ key: 'body', label: '正文字体', options: ['Plus Jakarta Sans', 'Inter'] }],
+        radius: [{ key: 'card', label: '卡片圆角', default: 12 }],
+        assets: [{ key: 'logo', label: 'Logo', type: 'image' }],
+        layout: { nav: 'split', hero: 'centered', card: 'soft' },
+      },
+      isPublished: true,
+    },
+    {
+      key: 'shop-modern',
+      name: 'Shop 现代电商',
+      category: 'dtc',
+      schemaJson: {
+        colors: [
+          { key: 'primary', label: '主色', default: '#4F46E5' },   // Indigo
+          { key: 'bg', label: '背景', default: '#FFFFFF' },
+          { key: 'accent', label: '强调色', default: '#22D3EE' },
+        ],
+        fonts: [{ key: 'body', label: '正文字体', options: ['Poppins', 'Inter'] }],
+        radius: [{ key: 'card', label: '卡片圆角', default: 16 }],
+        assets: [{ key: 'banner', label: '首页 Banner', type: 'image' }],
+        layout: { nav: 'center', hero: 'split', card: 'soft' },
+      },
+      isPublished: true,
+    },
+    {
+      key: 'mono-editorial',
+      name: '极简黑白',
+      category: 'corporate',
+      schemaJson: {
+        colors: [
+          { key: 'primary', label: '主色', default: '#111111' },
+          { key: 'bg', label: '背景', default: '#FAFAFA' },
+        ],
+        fonts: [{ key: 'body', label: '正文字体', options: ['Playfair Display', 'Inter'] }],
+        radius: [{ key: 'card', label: '卡片圆角', default: 4 }],
+        assets: [{ key: 'logo', label: 'Logo', type: 'image' }],
+        layout: { nav: 'left', hero: 'minimal', card: 'sharp' },
+      },
+      isPublished: true,
+    },
+    {
+      key: 'warm-trust',
+      name: '暖色信任',
+      category: 'b2b',
+      schemaJson: {
+        colors: [
+          { key: 'primary', label: '主色', default: '#C2613F' },   // 陶土橙
+          { key: 'bg', label: '背景', default: '#F5EFE6' },          // sand
+        ],
+        fonts: [{ key: 'body', label: '正文字体', options: ['Poppins', 'Lora'] }],
+        radius: [{ key: 'card', label: '卡片圆角', default: 20 }],
+        assets: [{ key: 'logo', label: 'Logo', type: 'image' }],
+        layout: { nav: 'center', hero: 'centered', card: 'soft' },
+      },
+      isPublished: true,
+    },
+    {
+      key: 'tech-dark',
+      name: '科技深色',
+      category: 'landing',
+      schemaJson: {
+        colors: [
+          { key: 'primary', label: '主色', default: '#38BDF8' },   // 电光蓝
+          { key: 'bg', label: '背景', default: '#0B0F19' },          // 深底
+        ],
+        fonts: [{ key: 'body', label: '正文字体', options: ['Sora', 'Inter'] }],
+        radius: [{ key: 'card', label: '卡片圆角', default: 14 }],
+        assets: [{ key: 'logo', label: 'Logo', type: 'image' }],
+        layout: { nav: 'split', hero: 'fullbleed', card: 'bordered' },
+      },
+      isPublished: true,
+    },
+    {
+      key: 'bold-studio',
+      name: '大胆个性',
+      category: 'dtc',
+      schemaJson: {
+        colors: [
+          { key: 'primary', label: '主色', default: '#FACC15' },   // 明黄
+          { key: 'bg', label: '背景', default: '#FFFFFF' },
+        ],
+        fonts: [{ key: 'body', label: '正文字体', options: ['Archivo', 'Inter'] }],
+        radius: [{ key: 'card', label: '卡片圆角', default: 2 }],
+        assets: [{ key: 'logo', label: 'Logo', type: 'image' }],
+        layout: { nav: 'left', hero: 'split', card: 'sharp' },
+      },
+      isPublished: true,
+    },
+    {
+      key: 'blog-editorial',
+      name: '博客编辑风',
+      category: 'blog',
+      schemaJson: {
+        colors: [
+          { key: 'primary', label: '主色', default: '#0EA5E9' },   // 天蓝
+          { key: 'bg', label: '背景', default: '#FFFFFF' },
+        ],
+        fonts: [{ key: 'body', label: '正文字体', options: ['Lora', 'Inter'] }],
+        radius: [{ key: 'card', label: '卡片圆角', default: 10 }],
+        assets: [{ key: 'logo', label: 'Logo', type: 'image' }],
+        layout: { nav: 'center', hero: 'minimal', card: 'bordered' },
+      },
+      isPublished: true,
+    },
+    {
+      key: 'corp-clean',
+      name: '官网沉稳',
+      category: 'corporate',
+      schemaJson: {
+        colors: [
+          { key: 'primary', label: '主色', default: '#1E3A5F' },   // 深蓝灰
+          { key: 'bg', label: '背景', default: '#F7F9FC' },
+        ],
+        fonts: [{ key: 'body', label: '正文字体', options: ['Plus Jakarta Sans', 'Inter'] }],
+        radius: [{ key: 'card', label: '卡片圆角', default: 8 }],
+        assets: [{ key: 'logo', label: 'Logo', type: 'image' }],
+        layout: { nav: 'split', hero: 'centered', card: 'bordered' },
+      },
+      isPublished: true,
+    },
+  ];
+
+  const createdTemplates = [];
+  for (const t of templates) {
+    const tpl = await prisma.template.upsert({
+      where: { key: t.key },
+      update: {},
+      create: t as any,
+    });
+    createdTemplates.push(tpl);
+  }
+
+  // 3) 示例租户 + OWNER 用户 + 默认站点 + 默认主题
+  const owner = await prisma.user.upsert({
+    where: { email: 'owner@demo.com' },
+    update: {},
+    create: { email: 'owner@demo.com', password: hash('demo1234'), name: 'Demo Owner' },
+  });
+
+  const tenant = await prisma.tenant.upsert({
+    where: { slug: 'demo' },
+    update: {},
+    create: {
+      slug: 'demo',
+      name: 'Demo Company',
+      status: 'ACTIVE',
+      plan: 'pro',
+      aiCredits: 2000, // 预充 AI 额度,开箱即可试用 AI 功能
+      memberships: { create: { userId: owner.id, role: 'OWNER' } },
+    },
+  });
+
+  const theme = await prisma.themeConfig.create({
+    data: {
+      tenantId: tenant.id,
+      name: 'Default Theme',
+      templateKey: 'b2b-classic',
+      tokens: { primary: '#4F46E5', bg: '#0F172A' },
+      version: 1,
+      isDefault: true,
+    },
+  });
+
+  await prisma.site.create({
+    data: {
+      tenantId: tenant.id,
+      name: 'Demo Site',
+      templateId: createdTemplates[0].id,
+      activeThemeId: theme.id,
+      // demo 示范站显式锁定英文,作为全英文 B2B 外贸展示站,不受默认语言变化的影响。
+      defaultLocale: 'en',
+      locales: ['en'],
+      // 导航范本:头部 5 项 / 底部 5 项(含隐私政策),作为标准示范站的信息架构。
+      headerNav: [
+        { label: 'Home', url: '/site' },
+        { label: 'About Us', url: '/site/pages/about' },
+        { label: 'Products', url: '/site/products' },
+        { label: 'Blog', url: '/site/blog' },
+        { label: 'Contact', url: '/site/pages/contact' },
+      ],
+      footerNav: [
+        { label: 'About Us', url: '/site/pages/about' },
+        { label: 'Products', url: '/site/products' },
+        { label: 'Blog', url: '/site/blog' },
+        { label: 'Contact', url: '/site/pages/contact' },
+        { label: 'Privacy Policy', url: '/site/pages/privacy' },
+      ],
+    },
+  });
+
+  // 4.0) 联系表单(供 contact 页的 contactForm 区块引用)
+  await prisma.form.create({
+    data: {
+      tenantId: tenant.id,
+      name: 'Contact Us',
+      slug: 'contact',
+      fields: [
+        { key: 'name', label: 'Name', type: 'text', required: true },
+        { key: 'email', label: 'Email', type: 'email', required: true },
+        { key: 'company', label: 'Company', type: 'text', required: false },
+        { key: 'message', label: 'Message', type: 'textarea', required: false },
+      ],
+    },
+  });
+
+  // 4.1) 示范站标准页面(关于 / 联系 / 隐私),均已发布并带区块。
+  // 图片统一用 Lorem Picsum 免版权直链(seed 命名,稳定不变)。
+  await prisma.page.create({
+    data: {
+      tenantId: tenant.id,
+      title: 'About Us',
+      slug: 'about',
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+      content: 'We are a factory-direct supplier specializing in cross-border B2B manufacturing and export.',
+      blocks: [
+        {
+          id: 'about-hero',
+          type: 'hero',
+          props: {
+            heading: 'Fifteen Years of China Manufacturing Global Buyers Trust',
+            subheading: 'From sampling to bulk production, we serve global brands and buyers with consistent quality, transparent pricing, and on-time delivery.',
+            ctaLabel: 'Get a Quote',
+            ctaUrl: '/site/pages/contact',
+            bgImage: 'https://picsum.photos/seed/sb-about-hero/1600/700',
+          },
+        },
+        {
+          id: 'about-intro',
+          type: 'imageText',
+          props: {
+            image: 'https://picsum.photos/seed/sb-about-factory/800/600',
+            heading: 'A Factory Built on Quality',
+            body: 'Founded in 2009, we operate our own production base of over 12,000 square meters, with complete cutting, sewing, printing/embroidery, and quality-control lines. We have long provided OEM/ODM services to customers across Europe, North America, Japan, Korea, and Southeast Asia, with steady year-over-year growth in export volume.\n\nWe believe lasting business is built on dependable delivery—every shipment is inspected and released to the customer\'s standards, and every conversation is backed by data and samples.',
+            imageSide: 'right',
+          },
+        },
+        {
+          id: 'about-features',
+          type: 'features',
+          props: {
+            heading: 'Why Choose Us',
+            items: [
+              { title: 'Global Delivery', desc: 'Well-versed in FOB/CIF/DDP and other Incoterms, with long-term forwarder partnerships for one-stop sea, air, and express shipping.' },
+              { title: 'Quality Assurance', desc: 'Three-stage inspection covering incoming materials, in-line checks, and full pre-shipment inspection, with support for third-party audits and BSCI/Sedex compliance.' },
+              { title: 'Low-MOQ Customization', desc: 'Low minimum order quantities with custom LOGO embroidery, screen printing, heat-transfer labels, and more, so you can test the market fast.' },
+              { title: 'Fast Sampling', desc: 'A dedicated sampling team delivers samples in 3-7 working days; once approved, bulk production starts right away to shorten your time to market.' },
+            ],
+          },
+        },
+        {
+          id: 'about-gallery',
+          type: 'gallery',
+          props: {
+            images: [
+              { url: 'https://picsum.photos/seed/sb-about-g1/600/600' },
+              { url: 'https://picsum.photos/seed/sb-about-g2/600/600' },
+              { url: 'https://picsum.photos/seed/sb-about-g3/600/600' },
+              { url: 'https://picsum.photos/seed/sb-about-g4/600/600' },
+            ],
+          },
+        },
+        {
+          id: 'about-team',
+          type: 'team',
+          props: {
+            heading: 'Meet the Team',
+            members: [
+              { name: 'Emma Zhang', role: 'Sales Director', avatar: 'https://picsum.photos/seed/sb-about-team-1/400/400', bio: '10+ years in foreign-trade apparel.' },
+              { name: 'David Wu', role: 'Production Manager', avatar: 'https://picsum.photos/seed/sb-about-team-2/400/400', bio: 'Runs cut-make-trim and QC.' },
+              { name: 'Lily Chen', role: 'Merchandiser', avatar: 'https://picsum.photos/seed/sb-about-team-3/400/400', bio: 'Your day-to-day contact.' },
+              { name: 'Tom Han', role: 'QC Lead', avatar: 'https://picsum.photos/seed/sb-about-team-4/400/400', bio: 'Three-stage inspection.' },
+            ],
+          },
+        },
+        {
+          id: 'about-testimonials',
+          type: 'testimonials',
+          props: {
+            heading: 'What Our Clients Say',
+            items: [
+              { quote: 'Stable quality and transparent communication. Every shipment passed our inspection.', author: 'Sarah Lin', role: 'Sourcing Manager, EU Retailer', avatar: 'https://picsum.photos/seed/sb-about-rev-1/200/200' },
+              { quote: 'Fast sampling and smooth scale-up to bulk. A reliable long-term partner.', author: 'Marco Rossi', role: 'Founder, DTC Apparel Brand', avatar: 'https://picsum.photos/seed/sb-about-rev-2/200/200' },
+              { quote: 'Honest pricing and dependable lead times. Highly recommended.', author: 'James Carter', role: 'Procurement Lead, Wholesale', avatar: 'https://picsum.photos/seed/sb-about-rev-3/200/200' },
+            ],
+          },
+        },
+        {
+          id: 'about-logos',
+          type: 'logoWall',
+          props: {
+            heading: 'Brands We Have Worked With',
+            logos: [
+              { image: 'https://picsum.photos/seed/sb-about-logo-1/240/100', name: 'Acme' },
+              { image: 'https://picsum.photos/seed/sb-about-logo-2/240/100', name: 'Globex' },
+              { image: 'https://picsum.photos/seed/sb-about-logo-3/240/100', name: 'Umbrella' },
+              { image: 'https://picsum.photos/seed/sb-about-logo-4/240/100', name: 'Initech' },
+              { image: 'https://picsum.photos/seed/sb-about-logo-5/240/100', name: 'Soylent' },
+            ],
+          },
+        },
+        {
+          id: 'about-cta',
+          type: 'cta',
+          props: {
+            heading: 'Let Us Build Your Next Product',
+            body: 'Share your design or samples and we will get back to you with a quote within one business day.',
+            buttonLabel: 'Get a Quote',
+            buttonUrl: '/site/pages/contact',
+          },
+        },
+      ],
+    },
+  });
+
+  await prisma.page.create({
+    data: {
+      tenantId: tenant.id,
+      title: 'Contact Us',
+      slug: 'contact',
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+      content: 'Get in touch anytime—we reply to every inquiry within one business day.',
+      blocks: [
+        {
+          id: 'contact-hero',
+          type: 'hero',
+          props: {
+            heading: 'Contact Us',
+            subheading: 'Whether it is a quote, a sample request, or a factory visit, our export team is here to help.',
+            ctaLabel: 'Learn More',
+            ctaUrl: '/site/products',
+            bgImage: 'https://picsum.photos/seed/sb-contact-hero/1600/700',
+          },
+        },
+        {
+          id: 'contact-info',
+          type: 'richText',
+          props: {
+            markdown:
+              '## Get in Touch\n\n- **Address**: 8/F, Tower A, Wanbo Center, Nancun Town, Panyu District, Guangzhou, Guangdong, China\n- **Phone**: +86 20 1234 5678\n- **Email**: sales@demo-company.com\n- **Business Hours**: Monday to Saturday, 09:00 - 18:00 (GMT+8)\n\n> Overseas buyers are welcome to email us their inquiry directly, or fill out the form below and we will assign a dedicated sales representative to follow up.',
+          },
+        },
+        {
+          id: 'contact-form',
+          type: 'contactForm',
+          props: {
+            heading: 'Send an Inquiry',
+            formSlug: 'contact',
+          },
+        },
+        {
+          id: 'contact-faq',
+          type: 'faq',
+          props: {
+            heading: 'Before You Reach Out',
+            items: [
+              { q: 'What information should I include in my inquiry?', a: 'Product type, target quantity, any reference images or tech packs, and your preferred Incoterm. The more detail, the faster we can quote.' },
+              { q: 'How soon will I get a reply?', a: 'We reply to every inquiry within one business day (GMT+8).' },
+              { q: 'Do you support factory visits?', a: 'Yes. Overseas buyers are welcome to schedule an on-site visit or a video walkthrough of our production lines.' },
+            ],
+          },
+        },
+      ],
+    },
+  });
+
+  await prisma.page.create({
+    data: {
+      tenantId: tenant.id,
+      title: 'Privacy Policy',
+      slug: 'privacy',
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+      content: 'This Privacy Policy explains how we collect, use, and protect your personal information.',
+      blocks: [
+        {
+          id: 'privacy-body',
+          type: 'richText',
+          props: {
+            markdown:
+              '# Privacy Policy\n\nLast updated: January 1, 2025\n\nWe value and respect your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal information when you visit this website or communicate with us about business.\n\n## 1. Information We Collect\n\nWhen you submit an inquiry form, subscribe to updates, or exchange emails with us, we may collect your name, company name, email address, phone number, and the content of your message. We may also use cookies to collect anonymous visit statistics in order to improve your browsing experience.\n\n## 2. How We Use Information\n\nWe use your information only to respond to your inquiries and quote requests, provide pre-sales and after-sales support, send product updates you have actively subscribed to, and fulfill obligations required by applicable laws and regulations. We never sell your personal information to any third party.\n\n## 3. How We Protect Information\n\nWe take reasonable technical and organizational measures to protect your personal information against unauthorized access, disclosure, or alteration. Only authorized staff may access your information, and only when it is necessary to provide you with our services.\n\n## 4. Your Rights\n\nYou have the right to request access to, correction of, or deletion of the personal information we hold about you at any time. To exercise these rights, please contact us through the methods listed on our "Contact Us" page.\n\n## 5. Updates to This Policy\n\nWe may update this Privacy Policy from time to time. Any material changes will be posted on this page, so please check back periodically to stay informed of the latest version.',
+          },
+        },
+      ],
+    },
+  });
+
+  // 4.2) 首页(slug='home'):用可视化区块搭的范例首页,展示全部新模块。
+  // /site 路由检测到已发布的 'home' 页即用 BlockRenderer 渲染其区块(否则回退自动首页)。
+  await prisma.page.create({
+    data: {
+      tenantId: tenant.id,
+      title: 'Home',
+      slug: 'home',
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+      content: '',
+      blocks: [
+        {
+          id: 'home-hero',
+          type: 'hero',
+          props: {
+            heading: 'Your trusted manufacturing partner in China',
+            subheading:
+              'Factory-direct OEM/ODM production with stable quality, transparent pricing, and on-time global delivery for brands and wholesale buyers.',
+            ctaLabel: 'Get a quote',
+            ctaUrl: '/site/pages/contact',
+            bgImage: 'https://picsum.photos/seed/home-hero/1600/800',
+          },
+        },
+        {
+          id: 'home-logos',
+          type: 'logoWall',
+          props: {
+            heading: 'Trusted by buyers worldwide',
+            logos: [
+              { image: 'https://picsum.photos/seed/logo-1/240/100', name: 'Acme' },
+              { image: 'https://picsum.photos/seed/logo-2/240/100', name: 'Globex' },
+              { image: 'https://picsum.photos/seed/logo-3/240/100', name: 'Umbrella' },
+              { image: 'https://picsum.photos/seed/logo-4/240/100', name: 'Initech' },
+              { image: 'https://picsum.photos/seed/logo-5/240/100', name: 'Soylent' },
+            ],
+          },
+        },
+        {
+          id: 'home-carousel',
+          type: 'carousel',
+          props: {
+            slides: [
+              {
+                image: 'https://picsum.photos/seed/home-slide-1/1600/700',
+                caption: '12,000 m² in-house production base',
+                ctaLabel: 'Browse products',
+                ctaUrl: '/site/products',
+              },
+              {
+                image: 'https://picsum.photos/seed/home-slide-2/1600/700',
+                caption: 'Full cut-make-trim, printing and QC lines',
+              },
+              {
+                image: 'https://picsum.photos/seed/home-slide-3/1600/700',
+                caption: 'Low-MOQ custom orders with fast sampling',
+              },
+            ],
+          },
+        },
+        {
+          id: 'home-features',
+          type: 'features',
+          props: {
+            heading: 'Why work with us',
+            items: [
+              { title: 'Global delivery', desc: 'Familiar with FOB/CIF/DDP terms; sea, air and express arranged end to end with trusted forwarders.' },
+              { title: 'Quality assurance', desc: 'Incoming material, in-line and final inspection; supports third-party audits and BSCI/Sedex.' },
+              { title: 'Low-MOQ customization', desc: 'Low minimums with embroidery, screen printing and woven labels to help you test the market fast.' },
+              { title: 'Fast sampling', desc: 'A dedicated sampling team delivers in 3-7 working days, shortening your launch cycle.' },
+            ],
+          },
+        },
+        { id: 'home-products', type: 'productGrid', props: { heading: 'Featured products', limit: 4 } },
+        {
+          id: 'home-testimonials',
+          type: 'testimonials',
+          props: {
+            heading: 'What our clients say',
+            items: [
+              { quote: 'Stable quality and transparent communication. Every shipment passed our inspection.', author: 'Sarah Lin', role: 'Sourcing Manager, EU Retailer', avatar: 'https://picsum.photos/seed/avatar-1/200/200' },
+              { quote: 'They turned our samples around in days and scaled to bulk without a hitch.', author: 'Marco Rossi', role: 'Founder, DTC Apparel Brand', avatar: 'https://picsum.photos/seed/avatar-2/200/200' },
+              { quote: 'Reliable lead times and honest pricing. A partner we keep coming back to.', author: 'James Carter', role: 'Procurement Lead, Wholesale', avatar: 'https://picsum.photos/seed/avatar-3/200/200' },
+            ],
+          },
+        },
+        {
+          id: 'home-pricing',
+          type: 'pricing',
+          props: {
+            heading: 'Service tiers',
+            plans: [
+              { name: 'Sampling', price: 'From $30', period: '/sample', features: 'Custom sample in 3-7 days\nMaterial and color matching\nTech-pack review', ctaLabel: 'Request sample', ctaUrl: '/site/pages/contact', highlighted: 'no' },
+              { name: 'Standard', price: 'MOQ 100', period: '/style', features: 'Low-MOQ production\nIn-line and final QC\nFOB/CIF/DDP shipping', ctaLabel: 'Get a quote', ctaUrl: '/site/pages/contact', highlighted: 'yes' },
+              { name: 'Enterprise', price: 'Custom', period: '', features: 'Dedicated account manager\nThird-party audit support\nPriority production capacity', ctaLabel: 'Talk to sales', ctaUrl: '/site/pages/contact', highlighted: 'no' },
+            ],
+          },
+        },
+        {
+          id: 'home-faq',
+          type: 'faq',
+          props: {
+            heading: 'Frequently asked questions',
+            items: [
+              { q: 'What is the minimum order quantity (MOQ)?', a: 'Most styles start at 100 units. Sampling is available before bulk production.' },
+              { q: 'How long does sampling take?', a: 'Custom samples are typically ready in 3-7 working days after the tech pack is confirmed.' },
+              { q: 'Which shipping terms do you support?', a: 'We work with FOB, CIF and DDP, and arrange sea, air and express through trusted forwarders.' },
+              { q: 'Can you support custom branding?', a: 'Yes. Embroidery, screen printing, woven labels and custom packaging are all available.' },
+            ],
+          },
+        },
+        {
+          id: 'home-team',
+          type: 'team',
+          props: {
+            heading: 'Meet the team',
+            members: [
+              { name: 'Emma Zhang', role: 'Sales Director', avatar: 'https://picsum.photos/seed/team-1/400/400', bio: '10+ years in foreign-trade apparel.' },
+              { name: 'David Wu', role: 'Production Manager', avatar: 'https://picsum.photos/seed/team-2/400/400', bio: 'Runs cut-make-trim and QC.' },
+              { name: 'Lily Chen', role: 'Merchandiser', avatar: 'https://picsum.photos/seed/team-3/400/400', bio: 'Your day-to-day contact.' },
+              { name: 'Tom Han', role: 'QC Lead', avatar: 'https://picsum.photos/seed/team-4/400/400', bio: 'Three-stage inspection.' },
+            ],
+          },
+        },
+        { id: 'home-blog', type: 'blogList', props: { heading: 'From our blog', limit: 3 } },
+        {
+          id: 'home-cta',
+          type: 'cta',
+          props: {
+            heading: 'Ready to start your next order?',
+            body: 'Tell us about your product and target quantity. We will reply with a formal quote within one business day.',
+            buttonLabel: 'Get a quote',
+            buttonUrl: '/site/pages/contact',
+          },
+        },
+      ],
+    },
+  });
+
+  // 4) 样例已发布内容(让公开前台 /site 开箱即有可浏览的产品与文章)
+  const apparel = await prisma.category.create({
+    data: { tenantId: tenant.id, name: 'Apparel', slug: 'apparel' },
+  });
+  const accessory = await prisma.category.create({
+    data: { tenantId: tenant.id, name: 'Accessories', slug: 'accessory' },
+  });
+
+  await prisma.product.create({
+    data: {
+      tenantId: tenant.id,
+      categoryId: apparel.id,
+      title: 'Heavyweight Cotton Pullover Hoodie',
+      slug: 'heavyweight-hoodie',
+      description: '380gsm heavyweight cotton with custom LOGO embroidery available, ideal for branded teamwear and cross-border wholesale.',
+      status: 'PUBLISHED',
+      moq: 100,
+      leadTime: '25-30 days',
+      images: [
+        'https://picsum.photos/seed/hoodie-1/800/800',
+        'https://picsum.photos/seed/hoodie-2/800/800',
+      ],
+      publishedAt: new Date(),
+      variants: {
+        create: [
+          {
+            sku: 'HD-BLK-M',
+            attrs: { Color: 'Black', Size: 'M' },
+            basePrice: '12.50',
+            image: 'https://picsum.photos/seed/hoodie-blk/800/800',
+          },
+          {
+            sku: 'HD-NVY-L',
+            attrs: { Color: 'Navy', Size: 'L' },
+            basePrice: '12.80',
+            image: 'https://picsum.photos/seed/hoodie-nvy/800/800',
+          },
+        ],
+      },
+    },
+  });
+
+  await prisma.product.create({
+    data: {
+      tenantId: tenant.id,
+      categoryId: accessory.id,
+      title: '12oz Heavy Canvas Tote Bag',
+      slug: 'canvas-tote-bag',
+      description: '12oz heavy canvas with custom screen printing—eco-friendly, durable, and available in small batches.',
+      status: 'PUBLISHED',
+      moq: 200,
+      leadTime: '15-20 days',
+      images: [
+        'https://picsum.photos/seed/tote-1/800/800',
+        'https://picsum.photos/seed/tote-2/800/800',
+      ],
+      publishedAt: new Date(),
+      variants: {
+        create: [{ sku: 'TT-NAT', attrs: { Color: 'Natural' }, basePrice: '3.20' }],
+      },
+    },
+  });
+
+  const guide = await prisma.postCategory.create({
+    data: { tenantId: tenant.id, name: 'Sourcing Guides', slug: 'guides' },
+  });
+
+  await prisma.post.create({
+    data: {
+      tenantId: tenant.id,
+      title: 'How to Place a Low-MOQ OEM Order with a Chinese Factory',
+      slug: 'low-moq-oem-china',
+      excerpt: 'From sampling to bulk production—a practical checklist for overseas buyers.',
+      content:
+        '# How to Place a Low-MOQ OEM Order with a Chinese Factory\n\nFor many overseas buyers, the biggest worries about placing a first order with a Chinese factory are "the minimum order quantity is too high" and "miscommunication." In reality, as long as you pick the right factory and get the process right, a low-MOQ OEM order can run smoothly. The checklist below is a useful reference for first-time brand owners and cross-border sellers.\n\n## Step 1: Define Specifications and Materials\n\nBefore you send an inquiry, write out your product specs clearly: material composition, fabric weight, dimensions, colors, processes (embroidery / screen printing / heat-transfer labels), and packaging requirements. The more specific your specs, the more accurate the factory\'s quote and the less rework later. If you do not yet have complete specs, provide a reference sample or images so the factory can make a sample based on them.\n\n## Step 2: Request and Approve a Sample\n\nAlways approve a sample before bulk production. A proper sample helps you catch color deviations, fit issues, and workmanship defects early. We recommend asking the factory for a Pre-production Sample; once both parties sign off and seal it, the bulk order is accepted against that standard.\n\n## Step 3: Confirm Incoterms and Lead Time\n\nClearly agreeing on the trade terms (FOB / CIF / DDP) directly determines who is responsible for freight, insurance, and customs clearance. At the same time, write the sampling lead time, bulk production time, and shipping date into the PI to avoid delays and disputes caused by verbal promises.\n\n## Step 4: Start with a Small Trial Order, Then Scale Up\n\nFor a first cooperation, we recommend starting with a small trial order—use one or two styles to verify the factory\'s quality consistency, on-time delivery, and communication responsiveness. Once the trial goes well, scale up gradually; this controls risk and builds the trust you need to negotiate better pricing later.\n\n> Tip: Verify quality with a sample first, then move to bulk production once confirmed—this is the single most effective way to reduce cross-border sourcing risk.',
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+      categories: { connect: { id: guide.id } },
+    },
+  });
+
+  console.log(
+    '✅ Seed done: 1 platform admin, 8 templates, 1 tenant (demo, owner@demo.com/demo1234), ' +
+      '2 categories + 2 published products + 1 published post + 3 pages + 1 form',
+  );
+}
+
+main()
+  .catch((e) => { console.error(e); process.exit(1); })
+  .finally(() => prisma.$disconnect());

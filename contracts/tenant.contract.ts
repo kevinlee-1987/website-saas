@@ -1,0 +1,183 @@
+// contracts/tenant.contract.ts
+// 归属实现: Sub-agent A | 消费方: 全部
+// Phase 0 冻结。改动须回报 Commander。
+
+// ---------- 枚举 (与 prisma 对齐) ----------
+export type TenantRole = 'OWNER' | 'ADMIN' | 'EDITOR' | 'VIEWER';
+export type TenantStatus = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
+export type PlatformRole = 'SUPER_ADMIN' | 'BILLING' | 'SUPPORT' | 'SALES';
+
+// ---------- 租户上下文 (中间件注入,所有受保护请求都带) ----------
+export interface TenantContext {
+  tenantId: string;
+  slug: string;
+  userId: string;
+  role: TenantRole;
+}
+
+// ---------- 平台层:租户管理 (PlatformAdmin 调用) ----------
+// 套餐枚举(线下销售开通,套餐决定档位/权益;值可后续扩展)
+export const TENANT_PLANS = ['free', 'pro', 'enterprise'] as const;
+export type TenantPlan = (typeof TENANT_PLANS)[number];
+
+export interface CreateTenantDto {
+  slug: string;          // 子域名,唯一,小写字母数字连字符
+  name: string;
+  ownerEmail: string;    // 自动建 OWNER membership
+  ownerPassword: string;
+  plan?: string;         // 默认 free
+  contactName?: string;  // 联系人(销售/客服记录)
+  contactPhone?: string; // 手机号
+  contactEmail?: string; // 联系邮箱(可与 OWNER 邮箱不同)
+}
+
+export interface UpdateTenantStatusDto {
+  status: TenantStatus;  // 封禁=SUSPENDED
+}
+
+// 编辑租户(平台 SUPER_ADMIN / SALES):改套餐与联系资料(slug 不可改)
+export interface UpdateTenantDto {
+  name?: string;
+  plan?: string;
+  contactName?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+}
+
+export interface TenantListItem {
+  id: string;
+  slug: string;
+  name: string;
+  status: TenantStatus;
+  plan: string;
+  createdAt: string;
+  memberCount: number;
+  siteCount: number;
+}
+
+// 租户账户明细(平台详情视图):基本资料 + 联系方式 + OWNER 账号 + AI 余额
+export interface TenantOwnerInfo {
+  email: string;
+  name?: string;
+  role: string;          // TenantRole
+}
+export interface TenantDetailDto {
+  id: string;
+  slug: string;
+  name: string;
+  status: TenantStatus;
+  plan: string;
+  createdAt: string;
+  contactName?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  aiCredits: number;     // 当前 AI 额度余额
+  memberCount: number;
+  siteCount: number;
+  owners: TenantOwnerInfo[];  // OWNER/ADMIN 成员账号(邮箱/姓名/角色)
+}
+
+// ---------- 平台层:员工账号管理 (SUPER_ADMIN 调用) ----------
+export interface PlatformAdminDto {
+  id: string;
+  email: string;
+  name?: string;
+  role: PlatformRole;
+  createdAt: string;
+}
+export interface CreatePlatformAdminDto {
+  email: string;
+  password: string;       // >=10
+  name?: string;
+  role: PlatformRole;     // 通常建 SALES
+}
+
+// ---------- 租户层:成员管理 (OWNER 调用) ----------
+export interface InviteMemberDto {
+  email: string;
+  role: TenantRole;          // 不可设 OWNER 之外的方式提权,后端校验
+  initialPassword?: string;  // 新用户必填(>=10);堵"邀请后登录不了"。已存在用户忽略此字段
+}
+
+export interface UpdateMemberRoleDto {
+  membershipId: string;
+  role: TenantRole;
+}
+
+export interface MemberDto {
+  membershipId: string;
+  userId: string;
+  email: string;
+  name?: string;
+  role: TenantRole;
+}
+
+export interface ResetMemberPasswordDto {
+  membershipId: string;
+  newPassword: string;       // >=10;OWNER 代成员重置
+}
+
+// ---------- 账号生命周期 ----------
+// 自助改密(平台管理员 / 租户用户通用,登录态,校验旧密码)
+export interface ChangePasswordDto {
+  oldPassword: string;
+  newPassword: string;       // >=10
+}
+// 平台超管重置某租户 OWNER 密码(交接/找回)
+export interface ResetTenantOwnerPasswordDto {
+  ownerEmail: string;        // 必须是该租户的 OWNER
+  newPassword: string;       // >=10
+}
+// 平台超管重置员工密码
+export interface ResetPlatformAdminPasswordDto {
+  newPassword: string;       // >=10
+}
+
+// ---------- 自定义域名 (Cloudflare for SaaS) ----------
+export type DomainStatus = 'PENDING' | 'ACTIVE' | 'ERROR';
+export interface DomainDto {
+  id: string;
+  hostname: string;
+  status: DomainStatus;
+  cnameTarget?: string;   // 客户需把该域名 CNAME 指向此目标(我们的 CF fallback origin)
+  sslStatus?: string;     // CF 返回的证书状态(展示用,如 pending_validation/active)
+  createdAt: string;
+}
+export interface CreateDomainDto {
+  hostname: string;       // FQDN,如 www.acme.com
+}
+
+// ---------- 认证 ----------
+export interface LoginDto { email: string; password: string; }
+export interface AuthResult {
+  token: string;
+  user: { id: string; email: string; name?: string };
+  memberships: { tenantId: string; slug: string; role: TenantRole }[];
+  platformRole?: PlatformRole; // 平台管理员登录时带;租户用户为 undefined
+}
+
+// ---------- 路由约定 ----------
+// 平台层 (PlatformRole 守卫):
+//   POST   /platform/tenants                (SUPER_ADMIN, SALES)
+//   GET    /platform/tenants                (SUPER_ADMIN, BILLING, SUPPORT, SALES)
+//   PATCH  /platform/tenants/:id/status     (SUPER_ADMIN, SALES)
+//   POST   /platform/admins                 (SUPER_ADMIN 建平台员工)
+//   GET    /platform/admins                 (SUPER_ADMIN 列平台员工)
+// 租户层 (TenantRole 守卫,子域名解析 tenant):
+//   GET    /admin/members                 (OWNER 列成员 -> MemberDto[])
+//   POST   /admin/members/invite          (OWNER;新用户带 initialPassword)
+//   PATCH  /admin/members/role            (OWNER)
+//   PATCH  /admin/members/password        (OWNER 重置成员密码, ResetMemberPasswordDto)
+//   DELETE /admin/members/:membershipId   (OWNER 移除成员;不可移除最后一个 OWNER)
+//   GET    /admin/domains                 (ADMIN+ 列自定义域名 -> DomainDto[])
+//   POST   /admin/domains                 (ADMIN+ 添加域名,建 CF custom hostname, CreateDomainDto)
+//   POST   /admin/domains/:id/refresh     (ADMIN+ 重查 CF 状态)
+//   DELETE /admin/domains/:id             (ADMIN+ 删除域名 + CF custom hostname)
+// 认证 / 账号:
+//   POST   /auth/login
+//   POST   /auth/change-password          (登录态,平台/租户通用, ChangePasswordDto)
+// 平台层 (PlatformRole 守卫):
+//   PATCH  /platform/tenants/:id/owner-password  (SUPER_ADMIN, ResetTenantOwnerPasswordDto)
+//   DELETE /platform/tenants/:id                 (SUPER_ADMIN 硬删租户,级联;SALES 只能改状态软删)
+//   PATCH  /platform/admins/:id/password         (SUPER_ADMIN 重置员工密码, ResetPlatformAdminPasswordDto)
+//   DELETE /platform/admins/:id                  (SUPER_ADMIN 删员工;不可删自己/最后一个超管)

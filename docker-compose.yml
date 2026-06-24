@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sitebuilder_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sitebuilder
+      POSTGRES_PASSWORD: sitebuilder_dev
+      POSTGRES_DB: sitebuilder
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sitebuilder -d sitebuilder"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # 预留:商店异步队列 / 主题构建任务 (Phase 2+ 用,MVP 可不启)
+  redis:
+    image: redis:7-alpine
+    container_name: sitebuilder_redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:

@@ -3,6 +3,17 @@
 B2B 建站 SAAS:多模板/主题系统 + B2B 商店(询价/报价/订单)+ 博客/SEO,
 两层后台(平台总控 + 租户子后台)。技术栈:NestJS 后端 + 独立 Next.js 前端 + Prisma + PostgreSQL。
 
+**仓库(私有):** https://github.com/kevinlee-1987/website-saas
+
+## 一键启动 (Windows)
+
+根目录已备好两个脚本,无需手敲命令、不弹前台窗口:
+
+- **`start.bat`** — 双击启动:起 PostgreSQL + Redis(docker),后台静默拉起后端(:3001)与前端(:3000),日志写入 `_api.log` / `_web.log`。
+- **`stop.bat`** — 双击停止:按端口结束前后端进程,并 `docker compose stop` 容器(数据保留)。
+
+启动后访问 http://localhost:3000 。首次运行需先完成下方「启动 (Phase 0 → T0.3)」里的 `.env`、`npm i`、数据库迁移与种子。
+
 ## 目录结构
 
 ```

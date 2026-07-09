@@ -21,6 +21,7 @@ import { SeoPanel } from "@/components/admin/SeoPanel";
 import { TranslateControl } from "@/components/admin/TranslateControl";
 import { TranslationEditor } from "@/components/admin/TranslationEditor";
 import { AiRateHint } from "@/components/admin/AiRateHint";
+import { AiInlineButton } from "@/components/admin/ai/AiInlineButton";
 import { aiErrorMessage, notifyAiCreditsChanged } from "@/lib/ai-credits";
 import { streamContentInto } from "@/lib/ai-stream-content";
 import { isMultiLocale } from "@/lib/site/locales";
@@ -571,23 +572,13 @@ export default function PostsPage() {
               {/* AI 工具组(按创作流程):① 生成正文 → ② 翻译。SEO 在列表「SEO」入口、选题在顶部。 */}
               <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-surface-2/50 px-3 py-2">
                 <span className="text-xs font-medium text-text-soft">AI</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    loading={aiContentBusy}
-                    onClick={aiGenerateContent}
-                  >
-                    生成正文
-                  </Button>
-                  {aiContentBusy && (
-                    <Button type="button" variant="ghost" size="sm" onClick={stopAiContent}>
-                      停止
-                    </Button>
-                  )}
-                  <AiRateHint feature="content" />
-                </span>
+                <AiInlineButton
+                  label="生成正文"
+                  feature="content"
+                  busy={aiContentBusy}
+                  onTrigger={aiGenerateContent}
+                  onStop={stopAiContent}
+                />
                 <TranslateControl
                   value={draft.content ?? ""}
                   onTranslated={(text) => setDraft((d) => ({ ...d, content: text }))}

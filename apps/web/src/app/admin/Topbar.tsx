@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { ModeToggle } from "@/components/ModeToggle";
 import { Button } from "@site-builder/ui";
 import { ChangePasswordButton } from "@/components/account/ChangePasswordButton";
-import { AiCreditsBadge } from "@/components/admin/AiCreditsBadge";
+import { CreditsPill } from "@/components/admin/CreditsPill";
+import { AiAssistantLauncher } from "@/components/admin/ai/AiAssistantDrawer";
 
 // 租户角色 → 中文显示标签。
 const ROLE_LABEL: Record<string, string> = {
@@ -32,7 +33,8 @@ export function Topbar({ title }: { title: string }) {
       </div>
 
       <div className="flex items-center gap-3">
-        {tenantSlug && <AiCreditsBadge />}
+        {tenantSlug && (role === "OWNER" || role === "ADMIN") && <AiAssistantLauncher />}
+        {tenantSlug && <CreditsPill />}
         <ModeToggle />
         <div className="hidden text-right sm:block">
           <p className="text-sm text-text">{user?.name ?? user?.email}</p>

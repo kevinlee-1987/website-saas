@@ -6,6 +6,7 @@ import type { BlockDef, BlockFieldDef, BlockNode } from "@/lib/api";
 import { api } from "@/lib/api";
 import { MediaPickerInput } from "./MediaPickerInput";
 import { RichTextArea } from "@/components/admin/RichTextArea";
+import { AiInlineButton, AiDraftCard } from "@/components/admin/ai/AiInlineButton";
 
 // 选中块的属性表单:完全按该 type 的 BlockDef.fields 自动生成。
 // 字段值写回 block.props[key]。list 字段值是对象数组(每项 {子字段key: value})。
@@ -168,36 +169,24 @@ function AiTextAssist({
   return (
     <div className="mt-1">
       {draft === null ? (
-        <button
-          type="button"
-          onClick={gen}
-          disabled={loading}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-text-soft transition-colors hover:text-brand disabled:opacity-50"
-        >
-          ✦ {loading ? "AI 生成中…" : current.trim() ? "AI 润色" : "AI 写一段"}
-        </button>
+        <AiInlineButton
+          appearance="link"
+          label={current.trim() ? "AI 润色" : "AI 写一段"}
+          busy={loading}
+          onTrigger={gen}
+        />
       ) : (
-        <div className="rounded-lg border border-brand/30 bg-brand/5 p-2">
+        <AiDraftCard
+          busy={loading}
+          onAdopt={() => {
+            onApply(draft);
+            setDraft(null);
+          }}
+          onRetry={gen}
+          onDiscard={() => setDraft(null)}
+        >
           <p className="whitespace-pre-wrap text-xs text-text">{draft || "(空)"}</p>
-          <div className="mt-2 flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                onApply(draft);
-                setDraft(null);
-              }}
-            >
-              采用
-            </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={gen}>
-              {loading ? "…" : "重试"}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)}>
-              丢弃
-            </Button>
-          </div>
-        </div>
+        </AiDraftCard>
       )}
       {err && <p className="mt-1 text-[11px] text-red-500">{err}</p>}
     </div>

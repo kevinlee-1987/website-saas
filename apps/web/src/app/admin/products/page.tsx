@@ -22,7 +22,7 @@ import { PageHeader, Spinner, EmptyState } from "@/components/admin/PageHeader";
 import { SeoPanel } from "@/components/admin/SeoPanel";
 import { TranslateControl } from "@/components/admin/TranslateControl";
 import { TranslationEditor } from "@/components/admin/TranslationEditor";
-import { AiRateHint } from "@/components/admin/AiRateHint";
+import { AiInlineButton } from "@/components/admin/ai/AiInlineButton";
 import { aiErrorMessage, notifyAiCreditsChanged } from "@/lib/ai-credits";
 import { streamContentInto } from "@/lib/ai-stream-content";
 import { isMultiLocale } from "@/lib/site/locales";
@@ -693,36 +693,20 @@ export default function ProductsPage() {
             {/* AI 工具组(按创作流程):① 生成描述 → ② 优化 → ③ 翻译。SEO 在列表「SEO」入口。 */}
             <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-surface-2/50 px-3 py-2">
               <span className="text-xs font-medium text-text-soft">AI</span>
-              <span className="inline-flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  loading={aiGenBusy}
-                  disabled={aiOptBusy}
-                  onClick={aiGenerateDescription}
-                >
-                  生成描述
-                </Button>
-                {aiGenBusy && (
-                  <Button type="button" variant="ghost" size="sm" onClick={stopAiGenerate}>
-                    停止
-                  </Button>
-                )}
-                <AiRateHint feature="content" />
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  loading={aiOptBusy}
-                  onClick={aiOptimize}
-                >
-                  优化
-                </Button>
-                <AiRateHint feature="product_opt" />
-              </span>
+              <AiInlineButton
+                label="生成描述"
+                feature="content"
+                busy={aiGenBusy}
+                disabled={aiOptBusy}
+                onTrigger={aiGenerateDescription}
+                onStop={stopAiGenerate}
+              />
+              <AiInlineButton
+                label="优化"
+                feature="product_opt"
+                busy={aiOptBusy}
+                onTrigger={aiOptimize}
+              />
               <TranslateControl
                 value={draft.description ?? ""}
                 onTranslated={(text) => setDraft((d) => ({ ...d, description: text }))}

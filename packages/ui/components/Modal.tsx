@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cn } from "../lib/cn";
 
 export interface ModalProps {
@@ -39,12 +40,14 @@ export function Modal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  // portal 到 body:挂载点若在 backdrop-filter/transform 祖先里(如毛玻璃 Topbar),
+  // fixed 会被其劫持为包含块,全屏遮罩只剩祖先那么大 —— 从容器层面根治。
+  if (!open || typeof document === "undefined") return null;
 
   // full:贴住左侧菜单栏(w-60=15rem),填满右侧区域,近全屏大编辑区(头/尾固定、正文滚动)。
   const isFull = size === "full";
 
-  return (
+  return createPortal(
     <div className={cn("fixed inset-0 z-50", isFull ? "" : "grid place-items-center p-4")}>
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -84,6 +87,7 @@ export function Modal({
           <div className="flex shrink-0 justify-end gap-3 border-t border-border px-6 py-4">{footer}</div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

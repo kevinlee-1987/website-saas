@@ -384,11 +384,11 @@ Badge 颜色应使用语义 token，而不是在各页面散落 `emerald-500`、
 
 ### Phase 3：AI 体验
 
-- [ ] CreditsPill 和 UsageMeter。
-- [ ] AiInlineButton 状态机。
-- [ ] AI 右侧抽屉。
-- [ ] 整站生成向导。
-- [ ] 友好 402 和额度告警。
+- [x] CreditsPill 和 UsageMeter（额度为绝对余额、无配额分母,85%/95% 改为两档绝对阈值:偏低<100 黄 / 告急≤20 红）。
+- [x] AiInlineButton 状态机（idle/生成中/停止 + AiDraftCard 草稿虚线框 采用/重试/丢弃;已收编 BlockPropsForm、posts、products 三处）。
+- [x] AI 右侧抽屉（Topbar ✦助手 唤起,复用 agent 计划→勾选确认→执行;Drawer/Modal 已 portal 化修复毛玻璃祖先劫持 fixed 的问题）。
+- [ ] 整站生成向导（已有 3 步向导;spec 的"流式生成区块逐块确认"需 API 配合,留待后续）。
+- [x] 友好 402 和额度告警（InsufficientCreditsError 全链路已通,抽屉/内联/看板统一文案 + 去充值深链）。
 
 ### Phase 4：验收和视觉 QA
 

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cn } from "../lib/cn";
 
 // 右侧抽屉:编辑面板、详情侧栏、AI 助手(Phase 3)等的标准容器。
@@ -42,9 +43,11 @@ export function Drawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  // portal 到 body:挂载点若在 backdrop-filter/transform 祖先里(如毛玻璃 Topbar),
+  // fixed 会被其劫持为包含块,全屏遮罩只剩祖先那么大 —— 从容器层面根治。
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50">
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -82,6 +85,7 @@ export function Drawer({
           <div className="flex shrink-0 justify-end gap-3 border-t border-border px-6 py-4">{footer}</div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

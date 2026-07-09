@@ -6,7 +6,7 @@ import type { AiPricingDto, AiFeature, AiFeatureRate } from "@/lib/api";
 
 // 进程内单例缓存 + in-flight 去重: 多个费率提示同时挂载只打一次 GET /admin/ai/pricing。
 // 充值审批后余额会变, 但费率(estCreditsPerCall)基本不变, 所以这里只缓存费率表;
-// 余额另由 AiCreditsBadge / ai-credits 事件总线负责刷新。
+// 余额另由 CreditsPill / ai-credits 事件总线负责刷新。
 let cache: AiPricingDto | null = null;
 let inflight: Promise<AiPricingDto> | null = null;
 

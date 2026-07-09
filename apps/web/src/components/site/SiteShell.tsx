@@ -110,8 +110,8 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
 //  - split:  logo 左,主导航 + 操作靠右(原样式)。
 //  - left:   logo 左,主导航紧挨 logo 靠左;操作靠右。
 //  - center: logo 左,主导航在桌面端绝对居中;操作靠右。
-// 窄屏(< md):三种变体统一收成 logo 左 + 操作右的单行(主导航此处简化省略,
-//   与原行为一致——原本窄屏也是全部挤在一行,不引入回归)。
+// 窄屏(< md):三种变体统一收成 logo 左 + 汉堡按钮右;主导航折叠进下拉面板(避免
+//   多导航项撑破浮动 pill 头部)。
 function HeaderBar({
   navLayout,
   siteName,
@@ -132,6 +132,18 @@ function HeaderBar({
   setLang: (lang: string) => void;
 }) {
   const t = useT();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Esc 关闭移动菜单。
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   const logo = (
     <Link href="/site" className="group flex shrink-0 items-center gap-2.5">
       <span
@@ -148,8 +160,9 @@ function HeaderBar({
     </Link>
   );
 
+  // 桌面主导航(窄屏隐藏,改走汉堡面板)。
   const primaryNav = (
-    <nav className="flex items-center gap-1 text-sm">
+    <nav className="hidden items-center gap-1 text-sm md:flex">
       {headerNav.length > 0 ? (
         headerNav.map((n, i) => <HeaderNavEntry key={i} item={n} />)
       ) : (
@@ -161,68 +174,160 @@ function HeaderBar({
     </nav>
   );
 
+  const langSelect = locales.length > 1 && (
+    <label className="ml-1 flex items-center">
+      <span className="sr-only">{t("lang.label")}</span>
+      <select
+        value={lang}
+        onChange={(e) => setLang(e.target.value)}
+        className="h-8 rounded-full border border-border bg-surface px-2 text-xs text-text outline-none transition-colors hover:border-brand/50 focus:border-brand"
+        aria-label={t("lang.select")}
+      >
+        {locales.map((code) => (
+          <option key={code} value={code}>
+            {localeLabel(code)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  // 汉堡按钮:仅窄屏显示,切换下拉面板。
+  const menuButton = (
+    <button
+      type="button"
+      onClick={() => setMenuOpen((o) => !o)}
+      aria-expanded={menuOpen}
+      aria-label={t("nav.menu")}
+      className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-text-soft transition-colors hover:border-brand hover:text-text md:hidden"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        {menuOpen ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M3 6h18M3 12h18M3 18h18" />}
+      </svg>
+    </button>
+  );
+
   const actions = (
     <div className="flex items-center gap-1 text-sm">
-      {/* 语言切换器:仅启用 >1 种语言时显示 */}
-      {locales.length > 1 && (
-        <label className="ml-1 flex items-center">
-          <span className="sr-only">{t("lang.label")}</span>
-          <select
-            value={lang}
-            onChange={(e) => setLang(e.target.value)}
-            className="h-8 rounded-full border border-border bg-surface px-2 text-xs text-text outline-none transition-colors hover:border-brand/50 focus:border-brand"
-            aria-label={t("lang.select")}
-          >
-            {locales.map((code) => (
-              <option key={code} value={code}>
-                {localeLabel(code)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      {langSelect}
       <ModeToggle className="ml-2" />
+      {menuButton}
     </div>
   );
 
-  // center: 桌面端用三段网格,中间列绝对居中主导航;窄屏退化为 split 单行。
+  // 窄屏下拉面板:主导航纵向列出;点击任一项/遮罩即关闭。
+  const mobilePanel = menuOpen && (
+    <div
+      className="absolute inset-x-0 top-full mt-2 rounded-2xl border border-[var(--site-ring)] bg-surface p-2 shadow-[var(--site-shadow)] md:hidden"
+      onClick={() => setMenuOpen(false)}
+    >
+      <MobileNav
+        headerNav={headerNav}
+        showProducts={showProducts}
+        showBlog={showBlog}
+        productsLabel={t("nav.products")}
+        blogLabel={t("nav.blog")}
+      />
+    </div>
+  );
+
+  // center: 桌面端用三段网格,中间列绝对居中主导航;窄屏 logo 左 + actions 右。
+  let bar: React.ReactNode;
   if (navLayout === "center") {
-    return (
+    bar = (
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5 md:grid md:grid-cols-[1fr_auto_1fr]">
         {logo}
         <div className="hidden justify-center md:flex">{primaryNav}</div>
-        {/* 窄屏:主导航跟随 actions 之前;桌面端隐藏(已在中列渲染) */}
-        <div className="ml-auto flex items-center gap-1 md:ml-0 md:justify-end">
-          <div className="md:hidden">{primaryNav}</div>
-          {actions}
-        </div>
+        <div className="ml-auto flex items-center gap-1 md:ml-0 md:justify-end">{actions}</div>
       </div>
     );
-  }
-
-  // left: logo + 主导航都靠左(导航紧挨 logo);操作靠右。
-  if (navLayout === "left") {
-    return (
+  } else if (navLayout === "left") {
+    // left: logo + 主导航都靠左(导航紧挨 logo);操作靠右。
+    bar = (
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5">
         {logo}
-        <div className="hidden md:block">{primaryNav}</div>
-        <div className="ml-auto flex items-center gap-1">
-          <div className="md:hidden">{primaryNav}</div>
+        {primaryNav}
+        <div className="ml-auto flex items-center gap-1">{actions}</div>
+      </div>
+    );
+  } else {
+    // split(默认):logo 左,主导航 + 操作靠右。
+    bar = (
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5">
+        {logo}
+        <div className="flex items-center gap-1">
+          {primaryNav}
           {actions}
         </div>
       </div>
     );
   }
 
-  // split(默认):logo 左,主导航 + 操作靠右。
   return (
-    <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5">
-      {logo}
-      <div className="flex items-center gap-1">
-        {primaryNav}
-        {actions}
-      </div>
+    <div className="relative">
+      {bar}
+      {mobilePanel}
     </div>
+  );
+}
+
+// 窄屏纵向导航列表:配置项优先(含二级子项缩进),否则回退默认产品/博客入口。
+function MobileNav({
+  headerNav,
+  showProducts,
+  showBlog,
+  productsLabel,
+  blogLabel,
+}: {
+  headerNav: NavItem[];
+  showProducts: boolean;
+  showBlog: boolean;
+  productsLabel: string;
+  blogLabel: string;
+}) {
+  const rowCls =
+    "block rounded-lg px-3 py-2 text-sm text-text-soft transition-colors hover:bg-surface-2 hover:text-text";
+  if (headerNav.length === 0) {
+    return (
+      <>
+        {showProducts && (
+          <Link href="/site/products" className={rowCls}>
+            {productsLabel}
+          </Link>
+        )}
+        {showBlog && (
+          <Link href="/site/blog" className={rowCls}>
+            {blogLabel}
+          </Link>
+        )}
+      </>
+    );
+  }
+  return (
+    <>
+      {headerNav.map((item, i) => {
+        const label = item.label?.trim();
+        if (!label) return null;
+        const children = (item.children ?? []).filter((c) => c.label?.trim() && c.url?.trim());
+        const url = item.url?.trim();
+        return (
+          <div key={i}>
+            {url ? (
+              <SmartLink url={url} className={rowCls}>
+                {label}
+              </SmartLink>
+            ) : (
+              <p className="px-3 py-2 text-xs font-medium uppercase tracking-wide text-text-soft">{label}</p>
+            )}
+            {children.map((c, j) => (
+              <SmartLink key={j} url={c.url!} className={`${rowCls} pl-6`}>
+                {c.label}
+              </SmartLink>
+            ))}
+          </div>
+        );
+      })}
+    </>
   );
 }
 

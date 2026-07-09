@@ -38,11 +38,9 @@ export default async function SiteHomePage({
   if (blocks.length > 0) {
     const cfg = await api.getRuntimeConfig(tenantSlug).catch(() => null);
     const layout = resolveLayout(cfg?.theme.tokens);
-    return (
-      <div className="-mx-4">
-        <BlockRenderer blocks={blocks} tenantSlug={tenantSlug} lang={lang} layout={layout} />
-      </div>
-    );
+    // 不再包一层 -mx-4:各区块自身按需 bleed(hero/carousel),与 blog/pages 详情页一致;
+    // 双重 -mx-4 会在移动端左右各多冒 16px 造成横向溢出。
+    return <BlockRenderer blocks={blocks} tenantSlug={tenantSlug} lang={lang} layout={layout} />;
   }
 
   return <HomeClient />;

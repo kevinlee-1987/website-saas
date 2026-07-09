@@ -76,15 +76,21 @@ export function BlockCarousel({ slides }: CarouselProps) {
             >
               ›
             </button>
-            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+            <div className="absolute bottom-1 left-1/2 flex -translate-x-1/2">
               {slides.map((_, i) => (
                 <button
                   key={i}
                   type="button"
                   aria-label={`第 ${i + 1} 张`}
+                  aria-current={i === idx}
                   onClick={() => go(i)}
-                  className={`h-2 w-2 rounded-full transition ${i === idx ? "bg-white" : "bg-white/40"}`}
-                />
+                  className="grid h-6 w-6 place-items-center"
+                >
+                  {/* 视觉圆点 8px,但按钮命中区 24px 满足触控目标可访问性 */}
+                  <span
+                    className={`h-2 w-2 rounded-full transition ${i === idx ? "bg-white" : "bg-white/40"}`}
+                  />
+                </button>
               ))}
             </div>
           </>

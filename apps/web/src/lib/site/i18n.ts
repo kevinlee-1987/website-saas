@@ -8,6 +8,7 @@ type Dict = Record<string, string>;
 const ZH: Dict = {
   "nav.products": "产品",
   "nav.blog": "博客",
+  "nav.menu": "菜单",
   "lang.label": "语言",
   "lang.select": "选择语言",
   "footer.poweredBy": "由 Site Builder 提供支持",
@@ -99,6 +100,7 @@ const ZH: Dict = {
 const EN: Dict = {
   "nav.products": "Products",
   "nav.blog": "Blog",
+  "nav.menu": "Menu",
   "lang.label": "Language",
   "lang.select": "Select language",
   "footer.poweredBy": "Powered by Site Builder",

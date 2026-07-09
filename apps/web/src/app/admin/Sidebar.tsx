@@ -33,9 +33,9 @@ export function Sidebar() {
   const moduleOn = (m?: ModuleId) => !m || modules === null || modules.includes(m);
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface">
-      <div className="flex h-16 items-center gap-3 px-5">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-brand-fg text-sm font-bold">
+    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface/95 shadow-[1px_0_0_rgb(255_255_255/0.35)_inset] backdrop-blur">
+      <div className="flex h-16 items-center gap-3 border-b border-border/70 px-5">
+        <div className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-sm font-bold text-brand-fg shadow-[0_10px_24px_-16px_rgb(var(--brand)/0.85)]">
           S
         </div>
         <div className="leading-tight">
@@ -159,7 +159,7 @@ export function Sidebar() {
         <Link
           href="/site"
           target="_blank"
-          className="flex items-center justify-between rounded-xl border border-border px-3 py-2 text-xs text-text-soft transition-colors hover:text-text"
+          className="flex items-center justify-between rounded-xl border border-border bg-surface-2/60 px-3 py-2 text-xs text-text-soft transition-colors hover:border-brand/40 hover:text-text"
         >
           查看站点
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

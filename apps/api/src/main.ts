@@ -15,6 +15,15 @@ async function bootstrap() {
   // 否则 web(:3200)跨源加载 /uploads 图片会被默认 same-origin 策略挡掉。
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
+  // 限流(ThrottlerGuard)按 req.ip 计桶:部署在反代(nginx/CDN)之后必须设 TRUST_PROXY,
+  // 否则所有访客共享反代 IP 的同一个桶(公开询价 10/min 会被合法流量瞬间打满)。
+  // 取值同 Express 'trust proxy':数字=信任的反代跳数(常用 1),或 'loopback' 等关键字。
+  // 直连部署(本地开发)不设,避免客户端伪造 X-Forwarded-For 绕过限流。
+  const trustProxy = process.env.TRUST_PROXY;
+  if (trustProxy) {
+    app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
+  }
+
   // 注意:契约路由是裸路径(/auth/login、/admin/...、/platform/...、/site/...)
   // 不加 /api 全局前缀,否则前端对不上。
 

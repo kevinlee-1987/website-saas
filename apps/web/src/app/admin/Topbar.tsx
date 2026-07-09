@@ -20,13 +20,13 @@ export function Topbar({ title }: { title: string }) {
   const router = useRouter();
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-border bg-surface/80 px-6 backdrop-blur">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface/90 px-6 shadow-[0_1px_0_rgb(255_255_255/0.45)_inset] backdrop-blur-xl">
       <div>
         <h1 className="text-base font-semibold tracking-tight text-text">{title}</h1>
         {tenantSlug && (
           <p className="text-xs text-text-soft">
             用户 <span className="font-mono text-text">{tenantSlug}</span>
-            {role && <span className="ml-2 rounded-md bg-brand/12 px-1.5 py-0.5 text-[10px] font-medium text-brand">{ROLE_LABEL[role] ?? role}</span>}
+            {role && <span className="ml-2 rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-medium text-brand">{ROLE_LABEL[role] ?? role}</span>}
           </p>
         )}
       </div>

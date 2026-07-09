@@ -389,6 +389,24 @@ export function SitePreview({
           );
         }
 
+        // card:品牌 mesh 背景上叠一张居中卡片(与前台 sections.tsx 的 card 变体对应)。
+        if (hl === "card") {
+          return (
+            <div className={`site-mesh relative ${pad}`} style={heroPadY}>
+              <div
+                className={`mx-auto text-center ${compact ? "max-w-[16rem] p-4" : "max-w-md p-6"}`}
+                style={{ ...cardStyle(), background: "rgb(var(--tenant-bg) / 0.72)" }}
+              >
+                {eyebrow}
+                {heading}
+                {subtitle}
+                <div className="flex justify-center">{buttons}</div>
+              </div>
+              {tiles}
+            </div>
+          );
+        }
+
         // centered(默认):brand mesh bloom 居中堆叠(原样)。
         return (
           <div className={`site-mesh relative ${pad} ${stacked ? "text-center" : ""}`} style={heroPadY}>

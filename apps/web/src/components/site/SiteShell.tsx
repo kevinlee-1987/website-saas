@@ -76,7 +76,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       <header
         data-site-header
         data-scrolled={scrolled ? "true" : "false"}
-        className="sticky top-0 z-40 border-b border-[var(--site-ring)] bg-canvas/70 backdrop-blur-xl transition-shadow duration-300 [transition-timing-function:var(--site-ease)]"
+        className="sticky top-3 z-40 mx-3 rounded-full border border-[var(--site-ring)] bg-surface/90 shadow-[var(--site-shadow)] backdrop-blur-xl transition-shadow duration-300 [transition-timing-function:var(--site-ease)] lg:mx-auto lg:max-w-6xl"
       >
         <HeaderBar
           navLayout={navLayout}
@@ -90,7 +90,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         />
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pb-8 pt-4">{children}</main>
 
       <footer className="border-t border-border">
         <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
@@ -135,7 +135,7 @@ function HeaderBar({
   const logo = (
     <Link href="/site" className="group flex shrink-0 items-center gap-2.5">
       <span
-        className="grid h-8 w-8 place-items-center rounded-[10px] text-sm font-bold shadow-[var(--site-shadow)] transition-transform duration-300 [transition-timing-function:var(--site-ease)] group-hover:scale-105"
+        className="grid h-9 w-9 place-items-center rounded-full text-sm font-bold shadow-[var(--site-shadow)] transition-transform duration-300 [transition-timing-function:var(--site-ease)] group-hover:scale-105"
         style={{
           backgroundImage:
             "linear-gradient(135deg, rgb(var(--brand)), rgb(var(--brand) / 0.7))",
@@ -144,7 +144,7 @@ function HeaderBar({
       >
         {siteName.slice(0, 1).toUpperCase()}
       </span>
-      <span className="text-sm font-semibold tracking-tight">{siteName}</span>
+      <span className="text-sm font-semibold tracking-tight text-text">{siteName}</span>
     </Link>
   );
 
@@ -170,7 +170,7 @@ function HeaderBar({
           <select
             value={lang}
             onChange={(e) => setLang(e.target.value)}
-            className="h-8 rounded-lg border border-border bg-surface px-2 text-xs text-text outline-none transition-colors hover:border-brand/50 focus:border-brand"
+            className="h-8 rounded-full border border-border bg-surface px-2 text-xs text-text outline-none transition-colors hover:border-brand/50 focus:border-brand"
             aria-label={t("lang.select")}
           >
             {locales.map((code) => (
@@ -188,7 +188,7 @@ function HeaderBar({
   // center: 桌面端用三段网格,中间列绝对居中主导航;窄屏退化为 split 单行。
   if (navLayout === "center") {
     return (
-      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:grid md:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5 md:grid md:grid-cols-[1fr_auto_1fr]">
         {logo}
         <div className="hidden justify-center md:flex">{primaryNav}</div>
         {/* 窄屏:主导航跟随 actions 之前;桌面端隐藏(已在中列渲染) */}
@@ -203,7 +203,7 @@ function HeaderBar({
   // left: logo + 主导航都靠左(导航紧挨 logo);操作靠右。
   if (navLayout === "left") {
     return (
-      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5">
         {logo}
         <div className="hidden md:block">{primaryNav}</div>
         <div className="ml-auto flex items-center gap-1">
@@ -216,7 +216,7 @@ function HeaderBar({
 
   // split(默认):logo 左,主导航 + 操作靠右。
   return (
-    <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+    <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5">
       {logo}
       <div className="flex items-center gap-1">
         {primaryNav}
@@ -230,7 +230,7 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <Link
       href={href}
-      className="rounded-lg px-3 py-1.5 text-text-soft transition-colors hover:bg-surface-2 hover:text-text"
+      className="rounded-full px-3 py-1.5 text-text-soft transition-colors hover:bg-surface-2 hover:text-text"
     >
       {children}
     </Link>

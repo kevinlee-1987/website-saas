@@ -86,7 +86,7 @@ export default function SiteThemePage() {
   // Preview re-skins from the locally-selected active theme, no refetch needed.
   // 主题控制台的未保存改动(previewOverride)优先,实现"不保存即可预览"。
   const previewTokens =
-    previewOverride ?? activeTheme?.tokens ?? { primary: "#4F46E5", bg: "#0F172A" };
+    previewOverride ?? activeTheme?.tokens ?? { primary: "#2A4FDD", bg: "#0F172A" };
 
   if (loading) {
     return (
@@ -165,7 +165,7 @@ export default function SiteThemePage() {
             <div className="space-y-2">
               {themes.map((t) => {
                 const active = t.id === site?.activeThemeId;
-                const primary = String(t.tokens.primary ?? "#4F46E5");
+                const primary = String(t.tokens.primary ?? "#2A4FDD");
                 const bg = String(t.tokens.bg ?? "#0F172A");
                 return (
                   <div

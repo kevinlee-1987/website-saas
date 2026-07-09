@@ -59,7 +59,7 @@ export interface ConsoleTokens {
 
 // 从一个主题的 raw tokens 读出控制台用的归一化值(带默认 + 校验)。
 function fromTheme(tokens: Record<string, string | number>): ConsoleTokens {
-  const primary = typeof tokens.primary === "string" && HEX.test(tokens.primary) ? tokens.primary : "#4F46E5";
+  const primary = typeof tokens.primary === "string" && HEX.test(tokens.primary) ? tokens.primary : "#2A4FDD";
   const bg = typeof tokens.bg === "string" && HEX.test(tokens.bg) ? tokens.bg : "#0F172A";
   const fontHead = isFontId(tokens.fontHead) ? tokens.fontHead : "jakarta";
   const fontBody = isFontId(tokens.fontBody) ? tokens.fontBody : "inter";
@@ -140,7 +140,7 @@ export function ThemeConsoleCard({
       return;
     }
     if (!hexValid) {
-      onError("配色需为合法 16 进制色值（如 #4F46E5）");
+      onError("配色需为合法 16 进制色值（如 #2A4FDD）");
       return;
     }
     setSaving(true);
@@ -333,7 +333,7 @@ function ColorRow({
         disabled={disabled}
         spellCheck={false}
         onChange={(e) => onChange(e.target.value.trim())}
-        placeholder="#4F46E5"
+        placeholder="#2A4FDD"
         className="font-mono"
       />
     </div>

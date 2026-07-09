@@ -24,7 +24,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Sidebar />
           <div className="flex min-w-0 flex-1 flex-col">
             <Topbar title={titleFor(pathname)} />
-            <main className="flex-1 overflow-y-auto p-6">{children}</main>
+            <main className="flex-1 overflow-y-auto bg-[radial-gradient(circle_at_top_right,rgb(var(--brand)/0.06),transparent_34%),rgb(var(--canvas))] p-6">
+              {children}
+            </main>
           </div>
         </div>
       </OnboardingGate>

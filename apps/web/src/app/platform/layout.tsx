@@ -19,11 +19,13 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
   const pathname = usePathname();
   return (
     <PlatformGuard>
-      <div className="flex min-h-screen bg-canvas">
+      <div className="flex min-h-screen bg-[#0b1220]">
         <PlatformSidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <PlatformTopbar title={titleFor(pathname)} />
-          <main className="flex-1 overflow-y-auto p-6">{children}</main>
+          <main className="flex-1 overflow-y-auto bg-[radial-gradient(circle_at_top_right,rgb(56_189_248/0.12),transparent_32%),rgb(var(--canvas))] p-6">
+            {children}
+          </main>
         </div>
       </div>
     </PlatformGuard>

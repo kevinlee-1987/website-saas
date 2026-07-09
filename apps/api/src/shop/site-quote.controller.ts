@@ -6,6 +6,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { QuoteService } from './quote.service';
 import { CreateQuoteDto } from './dto';
 import { ModuleGuard } from '../common/module-access.guard';
@@ -22,6 +23,7 @@ export class SiteQuoteController {
   constructor(private readonly shop: QuoteService) {}
 
   @Post('quotes')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   createQuote(@Req() req: AppRequest, @Body() dto: CreateQuoteDto) {
     const resolved = req.resolvedTenant;
     if (!resolved) {

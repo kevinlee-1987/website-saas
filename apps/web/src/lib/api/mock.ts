@@ -160,7 +160,7 @@ const templates: TemplateDto[] = [
     previewUrl: undefined,
     schemaJson: {
       colors: [
-        { key: "primary", label: "Primary", default: "#4F46E5" },
+        { key: "primary", label: "Primary", default: "#2A4FDD" },
         { key: "bg", label: "Background", default: "#0F172A" },
       ],
       fonts: [{ key: "sans", label: "Body font", options: ["Inter", "Geist", "System"] }],
@@ -176,7 +176,7 @@ const templates: TemplateDto[] = [
     previewUrl: undefined,
     schemaJson: {
       colors: [
-        { key: "primary", label: "Primary", default: "#4F46E5" },
+        { key: "primary", label: "Primary", default: "#2A4FDD" },
         { key: "bg", label: "Background", default: "#0F172A" },
       ],
       fonts: [{ key: "sans", label: "Body font", options: ["Inter", "Geist", "System"] }],
@@ -187,10 +187,10 @@ const templates: TemplateDto[] = [
 
 const SEED_THEMES: ThemeConfigDto[] = [
   {
-    id: "theme_indigo_slate",
-    name: "Indigo on Dark Slate",
+    id: "theme_cobalt_slate",
+    name: "Cobalt on Dark Slate",
     templateKey: "b2b-classic",
-    tokens: { primary: "#4F46E5", bg: "#0F172A" },
+    tokens: { primary: "#2A4FDD", bg: "#0F172A" },
     version: 1,
     isDefault: true,
   },
@@ -217,7 +217,7 @@ const SEED_SITE: SiteDto = {
   name: "Demo Co.",
   primaryDomain: undefined,
   templateId: "tpl_b2b_classic",
-  activeThemeId: "theme_indigo_slate",
+  activeThemeId: "theme_cobalt_slate",
   defaultLocale: "zh",
   locales: ["zh"],
 };
@@ -257,7 +257,7 @@ function templateKeyOf(templateId: string): { key: string; category: TemplateDto
 
 function activeTokens(): Record<string, string | number> {
   const theme = themes.find((t) => t.id === site.activeThemeId) ?? themes.find((t) => t.isDefault);
-  return theme?.tokens ?? { primary: "#4F46E5", bg: "#0F172A" };
+  return theme?.tokens ?? { primary: "#2A4FDD", bg: "#0F172A" };
 }
 
 // ---------------------------------------------------------------------------
@@ -424,7 +424,7 @@ function seedBiz(): BizState {
     media: [
       {
         id: "media_logo",
-        url: "https://placehold.co/600x400/0F172A/4F46E5?text=Sample",
+        url: "https://placehold.co/600x400/0F172A/2A4FDD?text=Sample",
         mimeType: "image/png",
         width: 600,
         height: 400,
@@ -2409,7 +2409,7 @@ export const mockClient: ApiClient = {
     // placeholder while still echoing the real filename/size/mime.
     const created: MediaAssetDto = {
       id: rid("media"),
-      url: `https://placehold.co/600x400/0F172A/4F46E5?text=${encodeURIComponent(file.name.slice(0, 16))}`,
+      url: `https://placehold.co/600x400/0F172A/2A4FDD?text=${encodeURIComponent(file.name.slice(0, 16))}`,
       mimeType: file.type || "application/octet-stream",
       alt: alt || file.name,
       size: file.size,
@@ -2696,7 +2696,7 @@ export const mockClient: ApiClient = {
         name: "现代极简",
         style: "minimal / 留白 / 无衬线",
         description: "大量留白与克制的色彩，突出产品本身，适合追求质感与专业感的品牌。",
-        theme: { primary: "#4F46E5", bg: "#0F172A" },
+        theme: { primary: "#2A4FDD", bg: "#0F172A" },
         sampleHeadline: `${short}，把简单做到极致`,
         structure: ["首页 Hero", "核心产品", "为什么选我们", "客户案例", "询价表单", "页脚"],
       },
@@ -2789,7 +2789,7 @@ export const mockClient: ApiClient = {
     aiCharge("image");
     const created: MediaAssetDto = {
       id: rid("media"),
-      url: `https://placehold.co/600x600/4F46E5/FFFFFF?text=${encodeURIComponent(
+      url: `https://placehold.co/600x600/2A4FDD/FFFFFF?text=${encodeURIComponent(
         dto.prompt.slice(0, 16) || "AI",
       )}`,
       mimeType: "image/png",

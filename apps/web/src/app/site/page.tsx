@@ -11,7 +11,7 @@ import { HomeClient } from "./HomeClient";
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams?: { lang?: string | string[] };
+  searchParams?: Promise<{ lang?: string | string[] }>;
 }): Promise<Metadata> {
   const { lang, name } = await siteMetaContext(searchParams);
   return { title: name, description: st(lang, "home.heroSubtitle") };
@@ -22,10 +22,10 @@ export async function generateMetadata({
 export default async function SiteHomePage({
   searchParams,
 }: {
-  searchParams?: { lang?: string | string[] };
+  searchParams?: Promise<{ lang?: string | string[] }>;
 }) {
-  const tenantSlug = resolvePublicTenantSlug(headers().get("host"));
-  const lang = langParam(searchParams);
+  const tenantSlug = resolvePublicTenantSlug((await headers()).get("host"));
+  const lang = langParam(await searchParams);
 
   let homePage = null;
   try {

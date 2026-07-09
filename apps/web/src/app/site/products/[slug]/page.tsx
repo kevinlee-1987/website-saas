@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
@@ -12,6 +13,7 @@ import { BlockRenderer } from "@/components/site/blocks/BlockRenderer";
 import { ProductGallery } from "@/components/site/ProductGallery";
 import { resolveLayout } from "@/lib/theme/layout";
 import { st } from "@/lib/site/i18n";
+import { langParam, type LangSearchParams } from "@/lib/site/list-meta";
 
 // 把变体属性拼成可读规格名(无属性时退回 SKU)
 function variantLabel(v: { sku: string; attrs: Record<string, string> }): string {
@@ -24,7 +26,7 @@ function variantLabel(v: { sku: string; attrs: Record<string, string> }): string
 // the local default; the public client sends X-Tenant-Slug, never a token.
 // lang 来自 ?lang= 查询串(前台切换器同步过来),命中译文时后端覆盖标题/描述。
 async function fetchProduct(slug: string, lang?: string): Promise<PublicProductDetail | null> {
-  const host = headers().get("host");
+  const host = (await headers()).get("host");
   const tenantSlug = resolvePublicTenantSlug(host);
   try {
     return await api.getPublicProduct(slug, tenantSlug, lang);
@@ -34,19 +36,16 @@ async function fetchProduct(slug: string, lang?: string): Promise<PublicProductD
   }
 }
 
-function langOf(searchParams?: { lang?: string | string[] }): string | undefined {
-  const v = searchParams?.lang;
-  return Array.isArray(v) ? v[0] : v;
-}
-
 export async function generateMetadata({
   params,
   searchParams,
 }: {
-  params: { slug: string };
-  searchParams?: { lang?: string | string[] };
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<LangSearchParams>;
 }): Promise<Metadata> {
-  const product = await fetchProduct(params.slug, langOf(searchParams));
+  const { slug } = await params;
+  const resolvedSearchParams = await searchParams;
+  const product = await fetchProduct(slug, langParam(resolvedSearchParams));
   if (!product) return { title: "产品未找到" };
   return metadataFromSeo(product.seo, {
     title: product.title,
@@ -58,10 +57,12 @@ export default async function ProductDetailPage({
   params,
   searchParams,
 }: {
-  params: { slug: string };
-  searchParams?: { lang?: string | string[] };
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<LangSearchParams>;
 }) {
-  const product = await fetchProduct(params.slug, langOf(searchParams));
+  const { slug } = await params;
+  const resolvedSearchParams = await searchParams;
+  const product = await fetchProduct(slug, langParam(resolvedSearchParams));
   if (!product) notFound();
 
   const from = priceFrom(product);
@@ -72,10 +73,10 @@ export default async function ProductDetailPage({
     .map((v) => ({ sku: v.sku, label: variantLabel(v), src: mediaSrc(v.image!) }));
   // 有富详情区块时渲染区块(优先于 description);需站点结构变体。
   const hasBlocks = Array.isArray(product.blocks) && product.blocks.length > 0;
-  const tenantSlug = resolvePublicTenantSlug(headers().get("host"));
+  const tenantSlug = resolvePublicTenantSlug((await headers()).get("host"));
   // 始终取一次 runtime-config:既供区块布局,也用于解析外壳语言(?lang= > 站点默认语言)。
   const cfg = await api.getRuntimeConfig(tenantSlug).catch(() => null);
-  const lang = langOf(searchParams) ?? cfg?.site.defaultLocale ?? "zh";
+  const lang = langParam(resolvedSearchParams) ?? cfg?.site.defaultLocale ?? "zh";
   const layout = resolveLayout(cfg?.theme.tokens);
   const jsonLd =
     (product.seo?.jsonLd as Record<string, unknown> | undefined) ?? {
@@ -91,7 +92,7 @@ export default async function ProductDetailPage({
       <JsonLd data={jsonLd} />
 
       <nav className="text-sm text-text-soft">
-        <a href="/site/products" className="hover:text-text">{st(lang, "product.breadcrumb")}</a>
+        <Link href="/site/products" className="hover:text-text">{st(lang, "product.breadcrumb")}</Link>
         <span className="mx-1.5">/</span>
         <span className="text-text">{product.title}</span>
       </nav>
@@ -211,7 +212,7 @@ export default async function ProductDetailPage({
       {/* 富详情区块(优先于 description);无区块则上方 description 已作回退 */}
       {hasBlocks && (
         <div className="-mx-4">
-          <BlockRenderer blocks={product.blocks!} tenantSlug={tenantSlug} lang={langOf(searchParams)} layout={layout} />
+          <BlockRenderer blocks={product.blocks!} tenantSlug={tenantSlug} lang={langParam(resolvedSearchParams)} layout={layout} />
         </div>
       )}
 

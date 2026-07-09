@@ -90,6 +90,11 @@ PLATFORM_ADMIN_PASSWORD="<强口令>"
 
 # CORS:同源反代方案下用不到(留默认即可);仅独立 API 域名方案才需配
 CORS_ORIGINS="https://你的主域.com"
+
+# 反代限流:生产在 Caddy/nginx/CDN 之后必须设(常用 1 = 信任最近一层反代),
+# 否则限流按反代 IP 计桶,所有访客共享一个桶(公开询价 10/min 会被合法流量打满)。
+# 本地直连开发不要设,避免客户端伪造 X-Forwarded-For 绕过限流。
+TRUST_PROXY="1"
 ```
 
 前端 `apps/web/.env.local`(或同名环境变量):

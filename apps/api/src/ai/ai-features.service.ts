@@ -86,7 +86,7 @@ const MAX_STRUCTURE_ITEMS = 12;
 const MAX_STRUCTURE_LEN = 80;
 
 // 主题色兜底常量(与原 generateSite 一致)。
-const DEFAULT_PRIMARY = '#4F46E5';
+const DEFAULT_PRIMARY = '#2A4FDD';
 const DEFAULT_BG = '#0F172A';
 
 // 截断不可信字符串:非字符串/空 → fallback;否则 trim + 限长。

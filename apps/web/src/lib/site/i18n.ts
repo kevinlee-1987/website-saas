@@ -50,6 +50,7 @@ const ZH: Dict = {
   "product.moq": "MOQ",
   "product.leadTime": "交期",
   "product.priceFrom": "起订价",
+  "product.detail": "查看详情",
   "product.inquiry": "发起询价",
   "product.inquiryHint": "填写联系方式与意向数量，我们会尽快回复正式报价。",
 
@@ -141,6 +142,7 @@ const EN: Dict = {
   "product.moq": "MOQ",
   "product.leadTime": "Lead time",
   "product.priceFrom": "From",
+  "product.detail": "View details",
   "product.inquiry": "Request a quote",
   "product.inquiryHint":
     "Share your contact and target quantity — we'll reply with a formal quote shortly.",

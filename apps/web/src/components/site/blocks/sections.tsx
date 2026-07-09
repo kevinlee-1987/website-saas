@@ -37,6 +37,8 @@ export function cardClass(card: CardLayout): string {
 }
 
 const SECTION = "mx-auto max-w-6xl px-4 py-16 sm:py-24";
+const EYEBROW =
+  "inline-block rounded-full border border-[var(--site-ring-brand)] bg-brand/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand";
 
 // ============================ HERO ============================
 // 首屏。变体:centered(默认)/ split / fullbleed / minimal / card。
@@ -59,40 +61,59 @@ export function HeroBlock({
   // ---- split:左文右图。无图用品牌 mesh 占位块;窄屏堆叠(图在文下)。 ----
   if (v === "split") {
     return (
-      <section className={`relative ${mx}overflow-hidden border-b border-[var(--site-ring)] bg-canvas`}>
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 sm:py-24 md:grid-cols-2">
-          <div>
+      <section className={`relative ${mx}overflow-hidden border-b border-[var(--site-ring)] bg-[#101318]`}>
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,rgb(var(--brand)/0.34),transparent_28%),radial-gradient(circle_at_88%_0%,rgb(56_189_248/0.18),transparent_30%)]" aria-hidden />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:py-24 md:grid-cols-[0.88fr_1.12fr]">
+          <div className="rounded-[var(--site-r-lg)] border border-white/10 bg-white/[0.035] p-7 shadow-[0_28px_90px_-55px_rgb(0_0_0/0.85)] backdrop-blur sm:p-9">
             <Reveal>
-              <span className="inline-block rounded-full bg-brand/12 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-brand">
+              <span className="inline-block rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
                 {eyebrow}
               </span>
             </Reveal>
             <Reveal delay={80}>
-              <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] text-text sm:text-5xl">
+              <h1 className="mt-5 max-w-2xl text-4xl font-extrabold leading-[1.02] text-white sm:text-6xl">
                 {heading}
               </h1>
             </Reveal>
             {subheading && (
               <Reveal delay={150}>
-                <p className="mt-5 max-w-xl text-lg leading-relaxed text-text-soft">{subheading}</p>
+                <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/70">{subheading}</p>
               </Reveal>
             )}
             {ctaLabel && href && (
-              <Reveal delay={220} className="mt-9">
+              <Reveal delay={220} className="mt-9 flex flex-wrap items-center gap-4">
                 <SiteCTA href={href} label={ctaLabel} tone="brand" />
+                <span className="grid grid-cols-3 gap-1.5" aria-hidden>
+                  <span className="h-2 w-10 rounded-full bg-white/30" />
+                  <span className="h-2 w-7 rounded-full bg-white/20" />
+                  <span className="h-2 w-12 rounded-full bg-white/20" />
+                </span>
               </Reveal>
             )}
           </div>
           <Reveal delay={120}>
             <div
-              className="relative overflow-hidden"
-              style={{ borderRadius: "var(--site-r-lg)", boxShadow: "var(--site-shadow)" }}
+              className="relative overflow-hidden border border-white/10 bg-white/10 shadow-[0_32px_100px_-42px_rgb(0_0_0/0.9)] md:-mr-8"
+              style={{ borderRadius: "var(--site-r-lg)" }}
             >
               {bg ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={bg} alt={heading} className="aspect-[4/3] w-full object-cover" loading="eager" />
+                <img src={bg} alt={heading} className="aspect-[5/4] w-full object-cover saturate-[0.92]" loading="eager" />
               ) : (
-                <div className="site-mesh aspect-[4/3] w-full bg-canvas" aria-hidden />
+                <div className="site-mesh aspect-[5/4] w-full bg-[#141821]" aria-hidden />
+              )}
+              {!bg && (
+                <div className="absolute inset-x-4 bottom-4 rounded-[calc(var(--site-r-md)*0.8)] border border-white/20 bg-[#101318]/80 p-3 shadow-[0_18px_48px_-28px_rgb(0_0_0/0.9)] backdrop-blur-xl" aria-hidden>
+                  <div className="grid grid-cols-3 gap-2">
+                    <span className="h-2 rounded-full bg-brand" />
+                    <span className="h-2 rounded-full bg-white/20" />
+                    <span className="h-2 rounded-full bg-white/20" />
+                  </div>
+                  <div className="mt-3 grid gap-2">
+                    <span className="h-2 rounded-full bg-white/30" />
+                    <span className="h-2 w-2/3 rounded-full bg-white/15" />
+                  </div>
+                </div>
               )}
             </div>
           </Reveal>
@@ -118,7 +139,7 @@ export function HeroBlock({
         />
         <div className="relative mx-auto flex min-h-[72dvh] max-w-5xl flex-col items-start justify-end px-4 py-24 sm:py-32">
           <Reveal>
-            <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-white backdrop-blur">
+            <span className="inline-block rounded-full border border-white/20 bg-white/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white backdrop-blur">
               {eyebrow}
             </span>
           </Reveal>
@@ -148,7 +169,7 @@ export function HeroBlock({
       <section className={`relative ${mx}border-b border-[rgb(var(--text)/0.12)] bg-canvas`}>
         <div className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
           <Reveal>
-            <span className="text-[11px] font-medium uppercase tracking-[0.24em] text-text-soft">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-text-soft">
               {eyebrow}
             </span>
           </Reveal>
@@ -178,7 +199,7 @@ export function HeroBlock({
       <section className={`site-mesh relative ${mx}overflow-hidden border-b border-[var(--site-ring)] bg-canvas px-4 py-24 sm:py-32`}>
         <Reveal>
           <div className="mx-auto max-w-2xl border border-[var(--site-ring)] bg-surface/70 p-10 text-center shadow-[var(--site-shadow)] backdrop-blur-xl sm:p-14" style={{ borderRadius: "var(--site-r-lg)" }}>
-            <span className="inline-block rounded-full bg-brand/12 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-brand">
+            <span className={EYEBROW}>
               {eyebrow}
             </span>
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] text-text sm:text-5xl">{heading}</h1>
@@ -206,8 +227,8 @@ export function HeroBlock({
       <div className="relative mx-auto flex min-h-[64dvh] max-w-4xl flex-col items-center justify-center px-4 py-24 text-center sm:py-32">
         <Reveal>
           <span
-            className={`inline-block rounded-full px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] ${
-              bg ? "bg-white/15 text-white backdrop-blur" : "bg-brand/12 text-brand"
+            className={`inline-block rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${
+              bg ? "border border-white/20 bg-white/15 text-white backdrop-blur" : "border border-[var(--site-ring-brand)] bg-brand/10 text-brand"
             }`}
           >
             {eyebrow}
@@ -239,7 +260,7 @@ function Heading({ children }: { children?: string }) {
   if (!children) return null;
   return (
     <Reveal>
-      <h2 className="mb-12 text-center text-3xl font-bold text-text">{children}</h2>
+      <h2 className="mx-auto mb-12 max-w-3xl text-center text-3xl font-bold leading-tight text-text sm:text-4xl">{children}</h2>
     </Reveal>
   );
 }
@@ -255,11 +276,11 @@ export function FeaturesBlock({
     return (
       <section className={SECTION}>
         <Heading>{heading}</Heading>
-        <div className="mx-auto max-w-3xl divide-y divide-border">
+        <div className="mx-auto max-w-4xl overflow-hidden rounded-[var(--site-r-md)] border border-[var(--site-ring)] bg-surface/70">
           {items.map((it, i) => (
             <Reveal key={i} delay={i * 50}>
-              <div className="flex items-start gap-4 py-5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/12 text-sm font-bold text-brand">
+              <div className={`grid gap-4 p-5 sm:grid-cols-[auto_1fr] ${i > 0 ? "border-t border-[var(--site-ring)]" : ""}`}>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand/10 text-sm font-bold text-brand">
                   {i + 1}
                 </span>
                 <div>
@@ -294,10 +315,10 @@ export function FeaturesBlock({
     return (
       <section className={SECTION}>
         <Heading>{heading}</Heading>
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+        <div className="grid overflow-hidden rounded-[var(--site-r-lg)] border border-[var(--site-ring)] bg-surface/70 sm:grid-cols-4">
           {items.map((it, i) => (
             <Reveal key={i} delay={i * 60}>
-              <div className="text-center">
+              <div className={`border-[var(--site-ring)] p-6 text-center ${i > 0 ? "border-t" : ""} ${i % 4 ? "sm:border-l" : ""} ${i >= 4 ? "sm:border-t" : "sm:border-t-0"}`}>
                 <div className="text-3xl font-extrabold text-brand sm:text-4xl">{it.title}</div>
                 {it.desc && <div className="mt-1 text-sm text-text-soft">{it.desc}</div>}
               </div>
@@ -312,10 +333,13 @@ export function FeaturesBlock({
   return (
     <section className={SECTION}>
       <Heading>{heading}</Heading>
-      <div className={`grid gap-6 ${cols}`}>
+      <div className={`grid gap-4 ${cols}`}>
         {items.map((it, i) => (
           <Reveal key={i} delay={i * 70}>
             <div className={`${cardClass(card)} h-full ${variant === "grid-2" ? "p-9" : "p-7"}`}>
+              <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-sm font-bold text-brand">
+                {String(i + 1).padStart(2, "0")}
+              </div>
               <h3 className={`font-semibold text-text ${variant === "grid-2" ? "text-xl" : "text-lg"}`}>
                 {it.title}
               </h3>
@@ -356,10 +380,13 @@ export function CtaBlock({
     return (
       <section className="mx-auto max-w-4xl px-4 py-16 sm:py-20">
         <Reveal>
-          <div className={`${cardClass("soft")} px-6 py-12 text-center sm:px-12`}>
+          <div className="relative overflow-hidden rounded-[var(--site-r-lg)] border border-[var(--site-ring-brand)] bg-surface px-6 py-12 text-center shadow-[var(--site-shadow)] sm:px-12">
+            <div className="site-mesh absolute inset-0 opacity-70" aria-hidden />
+            <div className="relative">
             <h2 className="text-3xl font-bold text-text sm:text-4xl">{heading}</h2>
             {body && <p className="mx-auto mt-4 max-w-xl text-lg text-text-soft">{body}</p>}
             {btn && <div className="mt-8 flex justify-center">{btn}</div>}
+            </div>
           </div>
         </Reveal>
       </section>
@@ -369,16 +396,13 @@ export function CtaBlock({
     return (
       <section className="mx-auto max-w-5xl px-4 py-16 sm:py-24">
         <Reveal>
-          <div
-            className="grid items-center gap-8 overflow-hidden md:grid-cols-2"
-            style={{ borderRadius: "var(--site-r-lg)", boxShadow: "var(--site-shadow)" }}
-          >
+          <div className="grid items-center gap-0 overflow-hidden rounded-[var(--site-r-lg)] border border-[var(--site-ring)] bg-surface shadow-[var(--site-shadow)] md:grid-cols-2">
             <div className="p-8 sm:p-12">
               <h2 className="text-3xl font-bold text-text">{heading}</h2>
               {body && <p className="mt-4 text-lg text-text-soft">{body}</p>}
               {btn && <div className="mt-8">{btn}</div>}
             </div>
-            <div className="site-mesh hidden min-h-[16rem] bg-canvas md:block" aria-hidden />
+            <div className="site-mesh hidden min-h-[18rem] border-l border-[var(--site-ring)] bg-canvas md:block" aria-hidden />
           </div>
         </Reveal>
       </section>
@@ -389,7 +413,7 @@ export function CtaBlock({
     <section className="mx-auto max-w-5xl px-4 py-16 sm:py-24">
       <Reveal>
         <div
-          className="site-mesh relative overflow-hidden px-6 py-16 text-center sm:px-12"
+          className="site-mesh relative overflow-hidden border border-[var(--site-ring-brand)] bg-surface/80 px-6 py-16 text-center sm:px-12"
           style={{ borderRadius: "var(--site-r-lg)", boxShadow: "var(--site-shadow)", outline: "1px solid var(--site-ring-brand)", outlineOffset: "-1px" }}
         >
           <h2 className="text-3xl font-bold text-text sm:text-4xl">{heading}</h2>
@@ -1081,6 +1105,7 @@ export function BentoBlock({
       <div className="grid auto-rows-[12rem] grid-cols-2 gap-4 lg:grid-cols-4">
         {items.map((it, i) => {
           const big = i === 0;
+          const visual = i % 3 === 1;
           return (
             <Reveal
               key={i}
@@ -1093,6 +1118,15 @@ export function BentoBlock({
                   <img src={mediaSrc(it.image)} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
                 )}
                 {it.image && <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" aria-hidden />}
+                {!it.image && visual && (
+                  <div className="absolute inset-0 site-mesh bg-canvas" aria-hidden>
+                    <div className="absolute inset-x-5 top-5 grid gap-2">
+                      <span className="h-2 rounded-full bg-brand/70" />
+                      <span className="h-2 w-2/3 rounded-full bg-[rgb(var(--text)/0.14)]" />
+                    </div>
+                    <div className="absolute bottom-5 right-5 h-16 w-16 rounded-full border border-[var(--site-ring-brand)] bg-brand/10" />
+                  </div>
+                )}
                 <div className={`relative flex h-full flex-col justify-end p-5 ${it.image ? "text-white" : "text-text"}`}>
                   <h3 className={`font-semibold ${big ? "text-xl" : ""}`}>{it.title}</h3>
                   {it.desc && (

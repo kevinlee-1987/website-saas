@@ -147,7 +147,7 @@ export default function DashboardPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {themes.map((t) => {
-            const primary = String(t.tokens.primary ?? "#4F46E5");
+            const primary = String(t.tokens.primary ?? "#2A4FDD");
             return (
               <span
                 key={t.id}

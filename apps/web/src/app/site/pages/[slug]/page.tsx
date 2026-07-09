@@ -6,11 +6,12 @@ import type { PageDto } from "@/lib/api";
 import { Markdown } from "@/components/site/Markdown";
 import { BlockRenderer } from "@/components/site/blocks/BlockRenderer";
 import { resolveLayout } from "@/lib/theme/layout";
+import { langParam, type LangSearchParams } from "@/lib/site/list-meta";
 
 // 通用页面对外渲染(server component)。仅 PUBLISHED;否则 404。
 // lang 来自 ?lang= 查询串(前台切换器同步),命中译文时后端覆盖标题/正文。
 async function fetchPage(slug: string, lang?: string): Promise<PageDto | null> {
-  const host = headers().get("host");
+  const host = (await headers()).get("host");
   const tenantSlug = resolvePublicTenantSlug(host);
   try {
     return await api.getPublicPage(slug, tenantSlug, lang);
@@ -20,19 +21,16 @@ async function fetchPage(slug: string, lang?: string): Promise<PageDto | null> {
   }
 }
 
-function langOf(searchParams?: { lang?: string | string[] }): string | undefined {
-  const v = searchParams?.lang;
-  return Array.isArray(v) ? v[0] : v;
-}
-
 export async function generateMetadata({
   params,
   searchParams,
 }: {
-  params: { slug: string };
-  searchParams?: { lang?: string | string[] };
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<LangSearchParams>;
 }): Promise<Metadata> {
-  const page = await fetchPage(params.slug, langOf(searchParams));
+  const { slug } = await params;
+  const resolvedSearchParams = await searchParams;
+  const page = await fetchPage(slug, langParam(resolvedSearchParams));
   if (!page) return { title: "页面未找到" };
   return { title: page.title, openGraph: { title: page.title } };
 }
@@ -41,17 +39,19 @@ export default async function SitePage({
   params,
   searchParams,
 }: {
-  params: { slug: string };
-  searchParams?: { lang?: string | string[] };
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<LangSearchParams>;
 }) {
-  const lang = langOf(searchParams);
-  const page = await fetchPage(params.slug, lang);
+  const { slug } = await params;
+  const resolvedSearchParams = await searchParams;
+  const lang = langParam(resolvedSearchParams);
+  const page = await fetchPage(slug, lang);
   if (!page) notFound();
 
   // 有 blocks 时优先渲染区块(全宽,各区块自带容器);否则回退 markdown content。
   const hasBlocks = Array.isArray(page.blocks) && page.blocks.length > 0;
   if (hasBlocks) {
-    const tenantSlug = resolvePublicTenantSlug(headers().get("host"));
+    const tenantSlug = resolvePublicTenantSlug((await headers()).get("host"));
     // 拉 runtime-config 取站点结构变体(hero/card),传给 BlockRenderer。
     // 失败/缺失时 resolveLayout 回退 DEFAULT_LAYOUT,渲染不受影响。
     const cfg = await api.getRuntimeConfig(tenantSlug).catch(() => null);

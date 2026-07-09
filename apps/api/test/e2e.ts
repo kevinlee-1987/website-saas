@@ -145,7 +145,7 @@ async function main() {
   // runtime-config 默认 tokens
   const rc1 = await req('GET', '/site/runtime-config', { slug: 'demo' });
   check('runtime-config 200', rc1.status === 200, rc1.status);
-  check('默认 primary=#4F46E5', rc1.json?.theme?.tokens?.primary === '#4F46E5', rc1.json?.theme?.tokens);
+  check('默认 primary=#2A4FDD', rc1.json?.theme?.tokens?.primary === '#2A4FDD', rc1.json?.theme?.tokens);
   check('默认 bg=#0F172A', rc1.json?.theme?.tokens?.bg === '#0F172A', rc1.json?.theme?.tokens);
   check('template.key=b2b-classic', rc1.json?.template?.key === 'b2b-classic', rc1.json?.template);
 
@@ -201,9 +201,9 @@ async function main() {
   // 切回默认主题:确定性地查 isDefault 主题并切回,不依赖捕获的 rc1.site.activeThemeId(脏 DB 不可靠)
   await resetToDefaultTheme(ownerToken, 'demo');
 
-  // 验证恢复生效:runtime-config 的 primary 已回到默认 #4F46E5
+  // 验证恢复生效:runtime-config 的 primary 已回到默认 #2A4FDD
   const rcRestore = await req('GET', '/site/runtime-config', { slug: 'demo' });
-  check('切回默认后 primary=#4F46E5', rcRestore.json?.theme?.tokens?.primary === '#4F46E5', rcRestore.json?.theme?.tokens);
+  check('切回默认后 primary=#2A4FDD', rcRestore.json?.theme?.tokens?.primary === '#2A4FDD', rcRestore.json?.theme?.tokens);
 
   console.log('=== Phase3 / 站点语言配置 (A) ===');
   // PATCH locales + defaultLocale

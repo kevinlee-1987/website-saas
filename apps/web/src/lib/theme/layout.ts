@@ -9,7 +9,7 @@ import { DEFAULT_LAYOUT } from "@contracts/theme.contract";
 export type { NavLayout, HeroLayout, CardLayout, LayoutVariant };
 
 const NAV_LAYOUTS: readonly NavLayout[] = ["left", "center", "split"];
-const HERO_LAYOUTS: readonly HeroLayout[] = ["centered", "split", "fullbleed", "minimal"];
+const HERO_LAYOUTS: readonly HeroLayout[] = ["centered", "split", "fullbleed", "minimal", "card"];
 const CARD_LAYOUTS: readonly CardLayout[] = ["soft", "bordered", "sharp"];
 
 const isNav = (v: unknown): v is NavLayout =>

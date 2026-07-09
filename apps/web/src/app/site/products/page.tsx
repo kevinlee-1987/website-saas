@@ -8,7 +8,7 @@ import { ProductsClient } from "./ProductsClient";
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams?: { lang?: string | string[] };
+  searchParams?: Promise<{ lang?: string | string[] }>;
 }): Promise<Metadata> {
   const { lang, name } = await siteMetaContext(searchParams);
   return {

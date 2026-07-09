@@ -12,27 +12,31 @@ export function ProductCard({ product }: { product: ProductDto }) {
   const from = priceFrom(product);
   const cover = product.images?.[0];
   return (
-    <Link href={`/site/products/${product.slug}`} className="group block">
-      <div className="site-card site-lift h-full overflow-hidden">
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={mediaSrc(cover)}
-            alt={product.title}
-            className="aspect-[4/3] w-full object-cover"
-          />
-        ) : (
-          <div
-            className="grid aspect-[4/3] place-items-center"
-            style={{ background: "rgb(var(--brand) / 0.08)" }}
-          >
-            <span className="text-3xl font-bold" style={{ color: "rgb(var(--brand))" }}>
-              {product.title.slice(0, 1)}
+    <Link href={`/site/products/${product.slug}`} className="group block h-full">
+      <div className="site-card site-lift flex h-full flex-col overflow-hidden">
+        <div className="relative overflow-hidden bg-surface-2">
+          {cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={mediaSrc(cover)}
+              alt={product.title}
+              className="aspect-[4/3] w-full object-cover transition-transform duration-500 [transition-timing-function:var(--site-ease)] group-hover:scale-[1.035]"
+            />
+          ) : (
+            <div className="site-mesh grid aspect-[4/3] place-items-center bg-canvas">
+              <span className="text-3xl font-bold text-brand">
+                {product.title.slice(0, 1)}
+              </span>
+            </div>
+          )}
+          <div className="absolute inset-x-3 bottom-3 flex justify-end">
+            <span className="rounded-full border border-[var(--site-ring)] bg-surface/90 px-3 py-1 text-[11px] font-semibold text-text shadow-[0_12px_32px_-18px_rgb(15_23_42/0.7)]">
+              {t("product.detail")}
             </span>
           </div>
-        )}
-        <div className="space-y-2 p-4">
-          <h3 className="line-clamp-2 font-medium text-text group-hover:text-brand">
+        </div>
+        <div className="flex flex-1 flex-col space-y-2 p-4">
+          <h3 className="line-clamp-2 font-semibold text-text transition-colors group-hover:text-brand">
             {product.title}
           </h3>
           {product.description && (
@@ -45,7 +49,7 @@ export function ProductCard({ product }: { product: ProductDto }) {
             )}
           </div>
           {from != null && (
-            <p className="pt-1 text-sm font-semibold text-text">
+            <p className="mt-auto pt-2 text-sm font-semibold text-text">
               {t("product.priceFrom")} {formatPrice(from)}
             </p>
           )}

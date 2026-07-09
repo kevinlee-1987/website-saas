@@ -11,7 +11,7 @@ import type { FontId, TypeScaleId, SpacingId } from "@contracts/theme.contract";
 // values are dropped and fall back to the existing /site defaults.
 
 export const DEFAULT_TOKENS = {
-  primary: "#4F46E5", // Indigo
+  primary: "#2A4FDD", // Cobalt
   bg: "#0F172A", // Dark Slate
 } as const;
 

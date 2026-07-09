@@ -7,7 +7,7 @@ import { PublicForm } from "@/components/site/PublicForm";
 
 // 对外表单页(server component): 拿字段定义 → 交给客户端组件渲染 + 提交。
 async function fetchForm(slug: string): Promise<FormDto | null> {
-  const host = headers().get("host");
+  const host = (await headers()).get("host");
   const tenantSlug = resolvePublicTenantSlug(host);
   try {
     return await api.getPublicForm(slug, tenantSlug);
@@ -20,15 +20,17 @@ async function fetchForm(slug: string): Promise<FormDto | null> {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const form = await fetchForm(params.slug);
+  const { slug } = await params;
+  const form = await fetchForm(slug);
   if (!form) return { title: "表单未找到" };
   return { title: form.name };
 }
 
-export default async function SiteFormPage({ params }: { params: { slug: string } }) {
-  const form = await fetchForm(params.slug);
+export default async function SiteFormPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const form = await fetchForm(slug);
   if (!form) notFound();
 
   return (

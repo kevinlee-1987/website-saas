@@ -9,7 +9,7 @@
 //   - 已校验 token 词表(apps/web/src/lib/theme/tokens.ts + layout.ts):
 //     primary/bg(hex)、fontHead/fontBody(jakarta|inter|sora|poppins|playfair|lora|archivo)、
 //     typeScale(compact|normal|relaxed)、spacing(tight|cozy|roomy)、radius(0–28)、
-//     navLayout(left|center|split)、heroLayout(centered|split|fullbleed|minimal)、
+//     navLayout(left|center|split)、heroLayout(centered|split|fullbleed|minimal|card)、
 //     cardLayout(soft|bordered|sharp)
 //   - 16 种区块(contracts/blocks.contract.ts)
 // 零新组件、零改 schema。图片用 Lorem Picsum 免版权直链(seed 命名稳定)。

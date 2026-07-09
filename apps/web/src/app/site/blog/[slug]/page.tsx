@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
@@ -10,10 +11,11 @@ import { Markdown } from "@/components/site/Markdown";
 import { BlockRenderer } from "@/components/site/blocks/BlockRenderer";
 import { resolveLayout } from "@/lib/theme/layout";
 import { st } from "@/lib/site/i18n";
+import { langParam, type LangSearchParams } from "@/lib/site/list-meta";
 
 // lang 来自 ?lang= 查询串(前台切换器同步过来),命中译文时后端覆盖标题/摘要/正文。
 async function fetchPost(slug: string, lang?: string): Promise<PublicPostDetail | null> {
-  const host = headers().get("host");
+  const host = (await headers()).get("host");
   const tenantSlug = resolvePublicTenantSlug(host);
   try {
     return await api.getPublicPost(slug, tenantSlug, lang);
@@ -23,19 +25,16 @@ async function fetchPost(slug: string, lang?: string): Promise<PublicPostDetail 
   }
 }
 
-function langOf(searchParams?: { lang?: string | string[] }): string | undefined {
-  const v = searchParams?.lang;
-  return Array.isArray(v) ? v[0] : v;
-}
-
 export async function generateMetadata({
   params,
   searchParams,
 }: {
-  params: { slug: string };
-  searchParams?: { lang?: string | string[] };
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<LangSearchParams>;
 }): Promise<Metadata> {
-  const post = await fetchPost(params.slug, langOf(searchParams));
+  const { slug } = await params;
+  const resolvedSearchParams = await searchParams;
+  const post = await fetchPost(slug, langParam(resolvedSearchParams));
   if (!post) return { title: "文章未找到" };
   return metadataFromSeo(post.seo, { title: post.title, description: post.excerpt });
 }
@@ -44,11 +43,13 @@ export default async function BlogDetailPage({
   params,
   searchParams,
 }: {
-  params: { slug: string };
-  searchParams?: { lang?: string | string[] };
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<LangSearchParams>;
 }) {
-  const lang = langOf(searchParams);
-  const post = await fetchPost(params.slug, lang);
+  const { slug } = await params;
+  const resolvedSearchParams = await searchParams;
+  const lang = langParam(resolvedSearchParams);
+  const post = await fetchPost(slug, lang);
   if (!post) notFound();
 
   const jsonLd =
@@ -63,7 +64,7 @@ export default async function BlogDetailPage({
 
   // 有 blocks 时优先用区块渲染正文;否则回退 markdown。
   const hasBlocks = Array.isArray(post.blocks) && post.blocks.length > 0;
-  const tenantSlug = resolvePublicTenantSlug(headers().get("host"));
+  const tenantSlug = resolvePublicTenantSlug((await headers()).get("host"));
   // 始终取一次 runtime-config:供区块布局 + 解析外壳语言(?lang= > 站点默认语言)。
   const cfg = await api.getRuntimeConfig(tenantSlug).catch(() => null);
   // 外壳语言:?lang= 优先,否则站点默认语言(用于面包屑等框架文案)。
@@ -75,7 +76,7 @@ export default async function BlogDetailPage({
       <JsonLd data={jsonLd} />
 
       <nav className="text-sm text-text-soft">
-        <a href="/site/blog" className="hover:text-text">{st(shellLang, "blog.title")}</a>
+        <Link href="/site/blog" className="hover:text-text">{st(shellLang, "blog.title")}</Link>
         <span className="mx-1.5">/</span>
         <span className="text-text">{post.title}</span>
       </nav>

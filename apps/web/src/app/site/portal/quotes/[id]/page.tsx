@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, Button, Badge } from "@site-builder/ui";
@@ -11,8 +11,8 @@ import { useToast } from "@/components/admin/useToast";
 import { Spinner, EmptyState } from "@/components/admin/PageHeader";
 import { portalQuoteTone, portalQuoteLabel } from "@/components/portal/status";
 
-export default function PortalQuoteDetailPage({ params }: { params: { id: string } }) {
-  const { id } = params;
+export default function PortalQuoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const { toast, flash } = useToast();
   const router = useRouter();
   const [quote, setQuote] = useState<PortalQuoteDto | null>(null);

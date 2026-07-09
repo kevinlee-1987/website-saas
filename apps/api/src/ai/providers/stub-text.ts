@@ -85,7 +85,7 @@ export function buildStubText(system: string | undefined, prompt: string): strin
         content: `# 示例文章 ${i + 1}\n\n围绕「${desc}」生成的示例正文内容。`,
       }));
       return JSON.stringify({
-        theme: { primary: '#4F46E5', bg: '#0F172A' },
+        theme: { primary: '#2A4FDD', bg: '#0F172A' },
         products,
         posts,
       });

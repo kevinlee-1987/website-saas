@@ -21,7 +21,7 @@
 ## Next.js Full-stack Expert — C 前端
 - write-scope: apps/web/**, packages/ui/**
 - 禁止: 在前端直连数据库 / Prisma;只能通过 API 客户端消费 contracts
-- 默认主题 Dark Slate + Indigo,实现 light/dark toggle (沿用你 taste-skill 设计系统)
+- 默认主题 Dark Slate + Cobalt #2A4FDD(2026-06 视觉改版由 Indigo 换品牌色,见 VISUAL-REDESIGN-SPEC.md),实现 light/dark toggle
 
 ## AI Product Expert — D 博客/SEO
 - write-scope: apps/api/src/blog/**, packages/seo/**

@@ -57,7 +57,7 @@ async function main() {
       category: 'dtc',
       schemaJson: {
         colors: [
-          { key: 'primary', label: '主色', default: '#4F46E5' },   // Indigo
+          { key: 'primary', label: '主色', default: '#2A4FDD' },   // Cobalt
           { key: 'bg', label: '背景', default: '#FFFFFF' },
           { key: 'accent', label: '强调色', default: '#22D3EE' },
         ],
@@ -183,6 +183,18 @@ async function main() {
     create: { email: 'owner@demo.com', password: hash('demo1234'), name: 'Demo Owner' },
   });
 
+  // 老库守卫:demo 租户已存在时,后面的裸 create 会撞唯一约束/造重复数据。
+  // 只把默认主题 tokens 刷新到当前品牌色(与 e2e 断言对齐),其余 demo 内容不再重建。
+  const demoExisted = await prisma.tenant.findUnique({ where: { slug: 'demo' } });
+  if (demoExisted) {
+    await prisma.themeConfig.updateMany({
+      where: { tenantId: demoExisted.id, isDefault: true },
+      data: { tokens: { primary: '#2A4FDD', bg: '#0F172A' } },
+    });
+    console.log('demo 租户已存在:仅刷新默认主题 tokens,跳过 demo 内容重建');
+    return;
+  }
+
   const tenant = await prisma.tenant.upsert({
     where: { slug: 'demo' },
     update: {},
@@ -201,7 +213,7 @@ async function main() {
       tenantId: tenant.id,
       name: 'Default Theme',
       templateKey: 'b2b-classic',
-      tokens: { primary: '#4F46E5', bg: '#0F172A' },
+      tokens: { primary: '#2A4FDD', bg: '#0F172A' },
       version: 1,
       isDefault: true,
     },

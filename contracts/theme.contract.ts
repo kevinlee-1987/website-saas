@@ -85,7 +85,7 @@ export interface ThemeConsoleTokens {
 // 这些是枚举型结构 token,存进 ThemeConfig.tokens(随选模板写入),由 SiteShell / BlockRenderer
 // 按值切换 DOM 排布(非纯 CSS 变量)。web 侧严格按枚举校验,非法回退默认。
 export type NavLayout = 'left' | 'center' | 'split';        // 头部:logo+导航左 / 导航居中 / 导航靠右
-export type HeroLayout = 'centered' | 'split' | 'fullbleed' | 'minimal'; // 首屏:居中 / 左右分栏 / 全幅图叠加 / 极简左对齐
+export type HeroLayout = 'centered' | 'split' | 'fullbleed' | 'minimal' | 'card'; // 首屏:居中 / 左右分栏 / 全幅图叠加 / 极简左对齐 / 卡片式
 export type CardLayout = 'soft' | 'bordered' | 'sharp';     // 卡片/区块:柔和阴影 / 描边扁平 / 直角编辑感
 export interface LayoutVariant {
   nav?: NavLayout;
@@ -95,7 +95,7 @@ export interface LayoutVariant {
 export const DEFAULT_LAYOUT: Required<LayoutVariant> = { nav: 'split', hero: 'centered', card: 'soft' };
 export const LAYOUT_LABELS = {
   nav: { left: '导航靠左', center: '导航居中', split: '导航靠右' },
-  hero: { centered: '居中首屏', split: '左右分栏', fullbleed: '全幅图叠加', minimal: '极简左对齐' },
+  hero: { centered: '居中首屏', split: '左右分栏', fullbleed: '全幅图叠加', minimal: '极简左对齐', card: '卡片式首屏' },
   card: { soft: '柔和阴影', bordered: '描边扁平', sharp: '直角编辑感' },
 } as const;
 

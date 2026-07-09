@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, Button, Input, Field, Select, Badge, Modal } from "@site-builder/ui";
+import { Card, Button, Input, Field, Select, Badge, Modal, Table, TableHead, TableBody, Th, Tr, Td, Skeleton } from "@site-builder/ui";
 import type { BadgeTone } from "@site-builder/ui";
 import { api } from "@/lib/api";
 import type { MemberDto, TenantRole, InviteMemberDto } from "@/lib/api";
 import { RoleGate } from "@/components/admin/RoleGate";
-import { PageHeader, Spinner, EmptyState } from "@/components/admin/PageHeader";
+import { PageHeader, EmptyState } from "@/components/admin/PageHeader";
 import { Toast } from "@/components/admin/Toast";
 import { useToast } from "@/components/admin/useToast";
 
@@ -108,7 +108,18 @@ function MembersInner() {
       />
 
       {loading ? (
-        <Spinner />
+        <Card className="space-y-3 p-5">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="flex items-center gap-4">
+              <div className="flex-1 space-y-1.5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-48" />
+              </div>
+              <Skeleton className="h-8 w-32" />
+              <Skeleton className="h-8 w-40" />
+            </div>
+          ))}
+        </Card>
       ) : error ? (
         <Card inset className="space-y-3 text-center">
           <p className="text-sm text-red-400">{error}</p>
@@ -120,71 +131,67 @@ function MembersInner() {
         <EmptyState title="还没有成员" hint="点击右上角「邀请成员」添加第一个。" />
       ) : (
         <Card className="overflow-hidden p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-xs text-text-soft">
-                  <th className="px-4 py-3 font-medium">成员</th>
-                  <th className="px-4 py-3 font-medium">角色</th>
-                  <th className="px-4 py-3 text-right font-medium">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((m) => {
-                  const isOwner = m.role === "OWNER";
-                  const busy = busyId === m.membershipId;
-                  return (
-                    <tr key={m.membershipId} className="border-b border-border/60 last:border-0">
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-text">{m.name || m.email}</div>
-                        <div className="font-mono text-[11px] text-text-soft">{m.email}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        {isOwner ? (
-                          <Badge tone={ROLE_TONE.OWNER}>{ROLE_LABEL.OWNER}</Badge>
-                        ) : (
-                          <Select
-                            value={m.role}
-                            disabled={busy}
-                            onChange={(e) => changeRole(m, e.target.value as TenantRole)}
-                            className="h-8 w-32 text-xs"
-                          >
-                            {ASSIGNABLE.map((r) => (
-                              <option key={r} value={r}>
-                                {ROLE_LABEL[r]}
-                              </option>
-                            ))}
-                          </Select>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            disabled={busy}
-                            onClick={() => setResetFor(m)}
-                          >
-                            重置密码
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="danger"
-                            loading={busy && removeFor?.membershipId === m.membershipId}
-                            disabled={isOwner}
-                            title={isOwner ? "不可移除所有者" : undefined}
-                            onClick={() => setRemoveFor(m)}
-                          >
-                            移除
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <TableHead>
+              <Th>成员</Th>
+              <Th>角色</Th>
+              <Th align="right">操作</Th>
+            </TableHead>
+            <TableBody>
+              {members.map((m) => {
+                const isOwner = m.role === "OWNER";
+                const busy = busyId === m.membershipId;
+                return (
+                  <Tr key={m.membershipId}>
+                    <Td>
+                      <div className="font-medium text-text">{m.name || m.email}</div>
+                      <div className="font-mono text-[11px] text-text-soft">{m.email}</div>
+                    </Td>
+                    <Td>
+                      {isOwner ? (
+                        <Badge tone={ROLE_TONE.OWNER}>{ROLE_LABEL.OWNER}</Badge>
+                      ) : (
+                        <Select
+                          value={m.role}
+                          disabled={busy}
+                          onChange={(e) => changeRole(m, e.target.value as TenantRole)}
+                          className="h-8 w-32 text-xs"
+                        >
+                          {ASSIGNABLE.map((r) => (
+                            <option key={r} value={r}>
+                              {ROLE_LABEL[r]}
+                            </option>
+                          ))}
+                        </Select>
+                      )}
+                    </Td>
+                    <Td>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => setResetFor(m)}
+                        >
+                          重置密码
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          loading={busy && removeFor?.membershipId === m.membershipId}
+                          disabled={isOwner}
+                          title={isOwner ? "不可移除所有者" : undefined}
+                          onClick={() => setRemoveFor(m)}
+                        >
+                          移除
+                        </Button>
+                      </div>
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </TableBody>
+          </Table>
         </Card>
       )}
 

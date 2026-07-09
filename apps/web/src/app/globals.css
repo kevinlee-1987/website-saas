@@ -49,6 +49,30 @@ body {
   margin: 0;
 }
 
+/* ---------- Skeleton shimmer(@site-builder/ui 的 Skeleton 依赖此类) ---------- */
+.ui-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.ui-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(var(--text) / 0.06), transparent);
+  animation: ui-shimmer 1.6s infinite;
+}
+@keyframes ui-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-shimmer::after {
+    animation: none;
+  }
+}
+
 body {
   background-color: rgb(var(--canvas));
   color: rgb(var(--text));

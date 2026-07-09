@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Card, Button, Modal, Field, Textarea, Input, Badge } from "@site-builder/ui";
+import { Card, Button, Modal, Field, Textarea, Input, Badge, Tabs } from "@site-builder/ui";
 import { api } from "@/lib/api";
 import type { SiteDto, ThemeConfigDto, TemplateDto, AiGenerateSiteResult, NavItem } from "@/lib/api";
 import { SitePreview } from "@/components/SitePreview";
@@ -125,26 +125,12 @@ export default function SiteThemePage() {
         {/* LEFT: controls 配置区(固定窄栏);RIGHT: 成品实时预览占主区(常驻 sticky) */}
         <div className="space-y-4">
           {/* Tab 切换 */}
-          <div className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-surface-2 p-1">
-            {SITE_TABS.map((t) => {
-              const active = t.id === tab;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTab(t.id)}
-                  className={
-                    "rounded-lg px-4 py-1.5 text-sm font-medium transition-colors " +
-                    (active
-                      ? "bg-surface text-text shadow-sm"
-                      : "text-text-soft hover:text-text")
-                  }
-                >
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
+          <Tabs
+            variant="segmented"
+            value={tab}
+            onChange={setTab}
+            items={SITE_TABS.map((t) => ({ value: t.id, label: t.label }))}
+          />
 
           {/* 模板 Tab */}
           <div className={tab === "template" ? "space-y-6" : "hidden"}>

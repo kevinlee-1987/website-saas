@@ -26,26 +26,5 @@ export function Spinner() {
   );
 }
 
-export function EmptyState({
-  title,
-  hint,
-  action,
-}: {
-  title: string;
-  hint?: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="grid place-items-center rounded-2xl border border-dashed border-border py-16 text-center">
-      <div className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-surface-2 text-text-soft">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="3" />
-          <path d="M12 8v8M8 12h8" />
-        </svg>
-      </div>
-      <p className="text-sm font-medium text-text">{title}</p>
-      {hint && <p className="mt-1 text-xs text-text-soft">{hint}</p>}
-      {action && <div className="mt-4">{action}</div>}
-    </div>
-  );
-}
+// EmptyState 已上移到共享 UI 包;此处 re-export 保持既有页面的引用路径不变。
+export { EmptyState } from "@site-builder/ui";

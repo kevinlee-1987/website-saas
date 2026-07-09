@@ -368,11 +368,11 @@ Badge 颜色应使用语义 token，而不是在各页面散落 `emerald-500`、
 
 ### Phase 1：后台产品 UI
 
-- [ ] 统一 Admin 和 Platform chrome。
-- [ ] Platform 加权限感视觉区分。
-- [ ] token 化 `packages/ui` 基础组件。
-- [ ] 新增 Table、Tabs、Drawer、EmptyState、SkeletonShimmer。
-- [ ] 统一状态 Badge。
+- [x] 统一 Admin 和 Platform chrome。
+- [x] Platform 加权限感视觉区分（深色权限 chrome + cyan accent）。
+- [x] token 化 `packages/ui` 基础组件。
+- [x] 新增 Table、Tabs、Drawer、EmptyState、SkeletonShimmer（已在 members/posts/products/site 页落地采用；Drawer 供 Phase 3 AI 抽屉使用）。
+- [ ] 统一状态 Badge（Badge 语义 tone 已有,个别 AI 页仍散落原始色值,待清扫）。
 
 ### Phase 2：公开站点区块
 

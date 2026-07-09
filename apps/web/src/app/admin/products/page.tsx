@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Card, Button, Badge, Modal, Field, Input, Textarea, Select } from "@site-builder/ui";
+import { Card, Button, Badge, Modal, Field, Input, Textarea, Select, Tabs } from "@site-builder/ui";
 import { api, mediaSrc } from "@/lib/api";
 import type {
   ProductDto,
@@ -426,30 +426,17 @@ export default function ProductsPage() {
         ) : (
           <>
             {/* 状态 Tab */}
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  ["all", "全部"],
-                  ["DRAFT", "草稿"],
-                  ["PUBLISHED", "已发布"],
-                  ["ARCHIVED", "已下架"],
-                  ["trash", "回收站"],
-                ] as const
-              ).map(([val, label]) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => setTab(val)}
-                  className={`rounded-lg border px-3 py-1.5 text-sm transition-colors ${
-                    tab === val
-                      ? "border-brand bg-brand/10 font-medium text-brand"
-                      : "border-border bg-surface text-text-soft hover:text-text"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              value={tab}
+              onChange={setTab}
+              items={[
+                { value: "all", label: "全部" },
+                { value: "DRAFT", label: "草稿" },
+                { value: "PUBLISHED", label: "已发布" },
+                { value: "ARCHIVED", label: "已下架" },
+                { value: "trash", label: "回收站" },
+              ]}
+            />
 
             {/* 搜索 + 筛选 + 排序 */}
             <div className="flex flex-wrap items-center gap-2">

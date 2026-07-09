@@ -392,12 +392,16 @@ Badge 颜色应使用语义 token，而不是在各页面散落 `emerald-500`、
 
 ### Phase 4：验收和视觉 QA
 
-- [ ] Light / Dark 双模式。
-- [ ] 6 套 skin 快速切换。
-- [ ] Admin / Platform 视觉可辨。
-- [ ] 移动端公开站点不溢出。
-- [ ] reduced-motion 生效。
-- [ ] 核心页面 Lighthouse accessibility 无明显退化。
+- [x] Light / Dark 双模式（实测:暗色走 surface ramp 非反色,亮色 chrome + 深色 split hero band 协调）。
+- [~] 6 套 skin 快速切换（token 系统 + SitePreview 预览已验;逐套 apply 端到端未做,会改 demo 数据）。
+- [x] Admin / Platform 视觉可辨（Platform 深色权限 chrome + cyan / Admin 浅色 chrome,构造上区分）。
+- [x] 移动端公开站点不溢出（修:头部导航折叠 + 去双重 -mx-4;390px 下 6 条核心路由溢出=0）。
+- [x] reduced-motion 生效（globals.css @media 覆盖 reveal/card/lift/shimmer + Reveal 的 matchMedia 兜底）。
+- [x] 核心页面 Lighthouse accessibility 无明显退化（/site mobile 96 -> 100,修了轮播圆点 target-size）。
+
+**遗留（非阻塞,记录）:** /site 首页缺 meta description(SEO 91,非 a11y);
+split hero 固定深色在 warm-trust 等亮色非蓝皮肤上可能突兀(Kevin 待定);
+products 详情页保留的 -mx-4 若承载 hero 区块有同类双重 bleed 潜在风险。
 
 ---
 

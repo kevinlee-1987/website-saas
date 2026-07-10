@@ -85,6 +85,17 @@ console.log('=== custom-css sanitizer ===');
   const c = sanitizeCustomCss('.a{background:url("/uploads/t/bg.jpg")}');
   ok('CSS 相对 url() 保留', /\/uploads\/t\/bg\.jpg/.test(c), c);
 }
+{
+  // 🔴 存储型 XSS 防线:<style> 逃逸。安全属性=无 `</`(无法闭合 <style> rawtext);
+  // 残留的裸 <script 无害(<style> 内只有 </style 能闭合,无 </ 即无法逃逸)。
+  const c = sanitizeCustomCss('x{}</style><script>alert(1)</script><style>');
+  ok('CSS </style> 逃逸被剔除(无 </)', !/<\//.test(c), c);
+}
+{
+  // 单次替换重构绕过:<<//style → 循环剔除后不应残留 </。
+  const c = sanitizeCustomCss('a{}<<//style><script>alert(1)</script>');
+  ok('CSS 重构绕过 <<//style 被循环剔除', !/<\//.test(c), c);
+}
 
 console.log(`\n=== 结果: ${pass} PASS / ${fail} FAIL ===`);
 if (fail > 0) process.exit(1);

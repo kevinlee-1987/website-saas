@@ -74,6 +74,15 @@ export function sanitizeCustomHtml(html: string): string {
 export function sanitizeCustomCss(css: string): string {
   if (!css || typeof css !== 'string') return '';
   let out = css;
+  // 🔴 关键(存储型 XSS 防线):customCss 会被注入进公开页的 <style> 原始文本上下文,
+  // 一旦含 `</style` 即闭合标签逃逸 → 后续可注入 <script> 执行。合法 CSS 从不含 `</`,
+  // 循环剔除所有 `</` 直到稳定(防 `<<//style` 之类的单次替换重构绕过)+ 剔注释定界。
+  let prev: string;
+  do {
+    prev = out;
+    out = out.replace(/<\//g, '');
+  } while (out !== prev);
+  out = out.replace(/<!--|-->/g, '');
   out = out.replace(/@import[^;]*;?/gi, ''); // 禁外部样式引入
   out = out.replace(/expression\s*\(/gi, 'x-blocked(');
   out = out.replace(/behavior\s*:/gi, 'x-behavior:');

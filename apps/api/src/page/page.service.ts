@@ -168,6 +168,19 @@ export class PageService {
 
   // ---------- 公开读(无需登录,仅暴露当前 resolvedTenant 的 PUBLISHED 页面) ----------
   // 多租户隔离铁律:tenantId 一律取 resolved.tenantId,绝不信任 query/param。
+  // 轻量:仅返回 PUBLISHED 页的渲染模式(供 web middleware 判定 custom → 无 JS 独立渲染路径)。
+  async getPublicPageMode(
+    resolved: ResolvedTenant,
+    slug: string,
+  ): Promise<{ renderMode: 'blocks' | 'custom' }> {
+    const page = await this.prisma.page.findFirst({
+      where: { tenantId: resolved.tenantId, slug, status: 'PUBLISHED' },
+      select: { renderMode: true },
+    });
+    if (!page) throw new NotFoundException('页面不存在');
+    return { renderMode: page.renderMode === 'custom' ? 'custom' : 'blocks' };
+  }
+
   async getPublicPageBySlug(resolved: ResolvedTenant, slug: string, lang?: string) {
     const page = await this.prisma.page.findFirst({
       where: {

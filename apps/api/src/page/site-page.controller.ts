@@ -33,6 +33,14 @@ export class SitePageController {
     return this.pages.getPublicPageBySlug(resolved, slug, this.normLang(lang));
   }
 
+  // GET /site/pages/:slug/mode -> { renderMode }(轻量:供 web middleware 判定是否
+  // custom 页 → rewrite 到无 JS 独立渲染路径。仅返回渲染模式,不含内容/PII)。
+  @Get('pages/:slug/mode')
+  async getPageMode(@Req() req: AppRequest, @Param('slug') slug: string) {
+    const resolved = this.requireTenant(req);
+    return this.pages.getPublicPageMode(resolved, slug);
+  }
+
   // 空串归一化为 undefined(等同不传,返回原文)
   private normLang(lang?: string): string | undefined {
     const v = (lang ?? '').trim();

@@ -47,7 +47,12 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   等严格 CSP(cfbe9a9)。三重防御(消毒 + 无逃逸 + CSP)活体验证通过。Commander 三前置
   (ADMIN+ 写入 / 消毒白名单 / CSP)全部满足。
 - [ ] 素材 content-type 放开(image/css/font)—— 属 P3 素材管线,P0 未引入上传端点,无当前风险。
-- [ ] **P1 动态区块插槽**:`data-sb-block` 占位 → 复用 BlockRenderer 单块 SSR,嵌询价/产品/门户。
+- [x] **P1a 动态插槽(展示型)已完成**(commit 5d39c47):`data-sb-block` 空 div 占位 →
+  服务端渲染静态 HTML(无 JS,兼容 CSP)。支持 `productGrid`/`blogList`(真实数据、全转义、
+  每页 ≤20、未知类型清空)。架构调整:因 P0 安审改无 JS 独立文档,插槽用专用静态渲染器
+  (custom-slots.ts)而非 BlockRenderer(异步/client 组件不适配无 JS 文档)。
+- [ ] **P1b 表单类插槽**(quoteForm/contactForm):需原生 HTML 表单 + 后端 form-encoded
+  接收 + POST-redirect-GET(无 JS 下才能提交并回跳)。触及 forms/quote 提交端点,单列。
 - [ ] **P2 可复用 CustomTemplate 模型**(assign 多站,仿站量产)—— 需再走一次 Commander 关卡。
 
 ## 🟠 已搁置（需 Kevin 定方向后再动）

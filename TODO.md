@@ -51,8 +51,10 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   服务端渲染静态 HTML(无 JS,兼容 CSP)。支持 `productGrid`/`blogList`(真实数据、全转义、
   每页 ≤20、未知类型清空)。架构调整:因 P0 安审改无 JS 独立文档,插槽用专用静态渲染器
   (custom-slots.ts)而非 BlockRenderer(异步/client 组件不适配无 JS 文档)。
-- [ ] **P1b 表单类插槽**(quoteForm/contactForm):需原生 HTML 表单 + 后端 form-encoded
-  接收 + POST-redirect-GET(无 JS 下才能提交并回跳)。触及 forms/quote 提交端点,单列。
+- [x] **P1b 表单类插槽已完成**(commit daa1fa9):contactForm/quoteForm(formSlug 驱动)渲染
+  原生 <form> + web route handler `/site/forms/[slug]/submit-native`(form-encoded → 复用
+  api.submitForm → PRG 303 回跳 ?sb_sent/?sb_err),无 JS 可提交。零后端契约改动;safeNext
+  防开放重定向。活体验证通过。
 - [ ] **P2 可复用 CustomTemplate 模型**(assign 多站,仿站量产)—— 需再走一次 Commander 关卡。
 
 ## 🟠 已搁置（需 Kevin 定方向后再动）

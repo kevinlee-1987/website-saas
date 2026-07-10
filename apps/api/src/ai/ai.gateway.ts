@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { TenantContext } from '../common/contract.types';
 import type { AiFeature } from './types';
 import { TIER_BY_FEATURE } from './feature-tier';
-import { MULTIPLIER_BY_TIER, estimateCostMicroUsd } from './pricing';
+import { MULTIPLIER_BY_TIER, estimateCostMicroUsd, TYPICAL_TOKENS } from './pricing';
 import { ProviderRegistry } from './providers/provider.registry';
 import type {
   AiGenerateOutput,
@@ -121,6 +121,44 @@ export class AiGateway {
     return { actual: 0, before: now, after: now };
   }
 
+  // 预留估算额度:每功能典型用量折算(与 topup 的 estCreditsPerCall 同口径)。至少 1。
+  private async estimateReserveCredits(
+    feature: AiFeature,
+    tier: AiModelTier,
+  ): Promise<number> {
+    const typical = feature === 'image' ? 0 : (TYPICAL_TOKENS[feature] ?? 0);
+    if (typical <= 0) return 1;
+    const creditsPer1k = await this.appConfig.resolveCreditsPer1k();
+    const multiplier = MULTIPLIER_BY_TIER[tier] ?? 1;
+    return Math.max(1, Math.ceil((typical / 1000) * creditsPer1k * multiplier));
+  }
+
+  // 模型调用前的原子预留:先按估算扣减,防并发在低余额下同时烧 provider 成本
+  // (只判 aiCredits>0 的门在低余额并发下会让 N 个昂贵调用全部真实命中 provider,
+  //  只有 1 个扣到费、其余免费交付 → 平台白掏成本)。返回真实预留额;
+  // 返回 0 表示余额被并发调用抢空,调用方应 402。settle 时会退还预留再按真实用量结算。
+  private async reserveCredits(tenantId: string, est: number): Promise<number> {
+    const { actual } = await this.prisma.$transaction((tx) =>
+      this.atomicDeduct(tx, tenantId, est),
+    );
+    return actual;
+  }
+
+  // 退还预留(模型调用失败/异常时,保住「失败不计费」)。失败仅记日志,不影响主流程。
+  private async refundReservation(tenantId: string, amount: number): Promise<void> {
+    if (amount <= 0) return;
+    try {
+      await this.prisma.tenant.update({
+        where: { id: tenantId },
+        data: { aiCredits: { increment: amount } },
+      });
+    } catch (e) {
+      this.logger.error(
+        `预留退还失败 tenant=${tenantId} amount=${amount}: ${String(e)}`,
+      );
+    }
+  }
+
   // 低额度告警:仅在「本次扣费跨越阈值那一刻」发一次(before>=阈值 且 after<阈值)。
   // fire-and-forget:查 OWNER 邮箱 → 发邮件,任何失败只记日志,绝不影响业务。
   private maybeAlertLowCredits(
@@ -214,17 +252,33 @@ export class AiGateway {
       }
     }
 
+    // 2c) 预留:模型调用前原子扣估算额度(并发闸)。抢不到 → 402,杜绝低余额并发下
+    //     多个昂贵调用全部真实命中 provider 却只扣 1 次费的成本泄漏。
+    const est = await this.estimateReserveCredits(feature, tier);
+    const reserved = await this.reserveCredits(ctx.tenantId, est);
+    if (reserved <= 0) {
+      throw new HttpException('AI 额度不足,请联系充值', 402);
+    }
+
     // 3) 调模型:默认家 → failover 链(只调「有 key」的家;每家超时+退避重试)。
     //    最终全失败才抛错。usage.model 记真正服务的 `${provider}:${model}`。
     // 按 feature 取超时:长任务(site_gen/agent/translate)给足分钟级,普通文本用默认 45s。
     // 这样整站生成等大调用不再被一刀切 30s 误杀 → failover 全失败 → 500。
-    const { provider: served, out } = await this.invokeWithFailover(
-      defaultName,
-      defaultModel,
-      tier,
-      { system: p.system, prompt: p.prompt, maxTokens: p.maxTokens },
-      featureTimeoutMs(feature),
-    );
+    let served: string;
+    let out: AiGenerateOutput;
+    try {
+      ({ provider: served, out } = await this.invokeWithFailover(
+        defaultName,
+        defaultModel,
+        tier,
+        { system: p.system, prompt: p.prompt, maxTokens: p.maxTokens },
+        featureTimeoutMs(feature),
+      ));
+    } catch (e) {
+      // 调用失败:退还预留(失败不计费),再上抛。
+      await this.refundReservation(ctx.tenantId, reserved);
+      throw e;
+    }
     const tokensIn = Math.max(0, out.tokensIn | 0);
     const tokensOut = Math.max(0, out.tokensOut | 0);
     const recordedModel = `${served}:${out.model}`;
@@ -238,7 +292,7 @@ export class AiGateway {
     );
     const costMicroUsd = estimateCostMicroUsd(served, tier, tokensIn, tokensOut);
 
-    // 5) 原子结算(条件扣减,消除并发少扣)。
+    // 5) 原子结算(退还预留 → 按真实用量条件扣减,消除并发少扣)。
     const settled = await this.settle(
       ctx,
       feature,
@@ -247,6 +301,7 @@ export class AiGateway {
       tokensOut,
       creditsConsumed,
       costMicroUsd,
+      reserved,
     );
 
     // 6) 写缓存(可缓存功能 + 非空文本;按默认家 key 存,后续相同输入秒回)。
@@ -301,16 +356,32 @@ export class AiGateway {
       defaultProvider.modelFor(tier);
     const p = buildPrompt();
 
+    // 1b) 预留(并发闸,与 run 一致):模型调用前原子扣估算额度,抢不到 → 402。
+    const est = await this.estimateReserveCredits(feature, tier);
+    const reserved = await this.reserveCredits(ctx.tenantId, est);
+    if (reserved <= 0) {
+      throw new HttpException('AI 额度不足,请联系充值', 402);
+    }
+
     // 2) 流式调用 + 首 token 前 failover。
-    const { provider: served, out, cancelled } = await this.streamWithFailover(
-      defaultName,
-      defaultModel,
-      tier,
-      { system: p.system, prompt: p.prompt, maxTokens: p.maxTokens },
-      featureTimeoutMs(feature),
-      onDelta,
-      signal,
-    );
+    let served: string;
+    let out: AiGenerateOutput;
+    let cancelled: boolean;
+    try {
+      ({ provider: served, out, cancelled } = await this.streamWithFailover(
+        defaultName,
+        defaultModel,
+        tier,
+        { system: p.system, prompt: p.prompt, maxTokens: p.maxTokens },
+        featureTimeoutMs(feature),
+        onDelta,
+        signal,
+      ));
+    } catch (e) {
+      // 流式硬失败(首 token 前 failover 耗尽等):退还预留(失败不计费),再上抛。
+      await this.refundReservation(ctx.tenantId, reserved);
+      throw e;
+    }
 
     const tokensIn = Math.max(0, out.tokensIn | 0);
     const tokensOut = Math.max(0, out.tokensOut | 0);
@@ -326,7 +397,7 @@ export class AiGateway {
     );
     const costMicroUsd = estimateCostMicroUsd(served, tier, tokensIn, tokensOut);
 
-    // 4) 原子结算(与 run 同一 settle:扣费 + AiUsage + AiCreditTxn)。
+    // 4) 原子结算(与 run 同一 settle:退还预留 → 扣费 + AiUsage + AiCreditTxn)。
     const settled = await this.settle(
       ctx,
       feature,
@@ -335,6 +406,7 @@ export class AiGateway {
       tokensOut,
       creditsConsumed,
       costMicroUsd,
+      reserved,
     );
     this.maybeAlertLowCredits(ctx.tenantId, settled.before, settled.after);
 
@@ -528,9 +600,19 @@ export class AiGateway {
     tokensOut: number,
     wantCredits: number,
     costMicroUsd: number,
+    reserved = 0,
   ): Promise<{ usage: AiRunUsage; before: number; after: number }> {
     const want = Math.max(0, Math.ceil(wantCredits));
     return this.prisma.$transaction(async (tx) => {
+      // 若模型调用前已预留额度,先在同一事务内退还,再按真实 want 扣减:
+      // 净扣减额 == 无预留时的正常单次扣减,且 before 恢复为预留前余额(供告警阈值判断)。
+      // 预留仅作并发闸(抢不到的已在调用前 402),不改变最终计费口径。
+      if (reserved > 0) {
+        await tx.tenant.update({
+          where: { id: ctx.tenantId },
+          data: { aiCredits: { increment: reserved } },
+        });
+      }
       const { actual, before, after } = await this.atomicDeduct(
         tx,
         ctx.tenantId,

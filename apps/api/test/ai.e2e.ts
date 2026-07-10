@@ -189,6 +189,32 @@ async function main() {
   }
   check('额度耗尽后 → 402', last402);
 
+  // 回归:并发预留闸(防成本泄漏)。余额此刻为 0 → 充一笔很小的额度,并发发多个昂贵调用。
+  // 预留后余额远不足以让全部并发调用各扣一次 → 至少 1 个在预留阶段被 402 拒(不触达 provider),
+  // 且最终余额不为负。杜绝「低余额并发下多个调用全部真实命中 provider 只扣 1 次费」的成本泄漏。
+  console.log('=== 并发预留闸(成本泄漏回归) ===');
+  await req('POST', `/platform/tenants/${demoId}/ai-credits`, {
+    token: adminToken,
+    body: { amount: 8 },
+  });
+  const burst = await Promise.all(
+    Array.from({ length: 6 }, () =>
+      req('POST', '/admin/ai/content', {
+        token: ownerToken,
+        slug: demoSlug,
+        body: { kind: 'article', brief: '并发预留测试 '.repeat(20) },
+      }).then((r) => r.status),
+    ),
+  );
+  const rejected = burst.filter((s) => s === 402).length;
+  const balAfterBurst = await req('GET', '/admin/ai/balance', {
+    token: ownerToken,
+    slug: demoSlug,
+  });
+  const balNow = balAfterBurst.json?.aiCredits ?? 0;
+  check('并发:至少 1 个被预留闸 402 拒', rejected >= 1, { burst });
+  check('并发:余额不为负', balNow >= 0, { balNow });
+
   console.log('=== 权限 / 跨租户隔离 ===');
   // 无 token → 401(JwtAuthGuard)
   const noAuth = await req('POST', '/admin/ai/content', {

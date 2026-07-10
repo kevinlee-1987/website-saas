@@ -184,6 +184,38 @@ async function main() {
     balAfterReject,
   });
 
+  console.log('=== approve/reject 并发竞态:恰一个胜出,账-状态一致 ===');
+  const race = await req('POST', '/admin/ai/topup-requests', {
+    token: ownerToken,
+    slug: demoSlug,
+    body: { amount: 3000, note: '并发竞态测试' },
+  });
+  const raceId: string = race.json?.id;
+  check('并发用申请已建 PENDING', race.status === 201 && !!raceId, race.status);
+  const balBeforeRace = (
+    await req('GET', '/admin/ai/balance', { token: ownerToken, slug: demoSlug })
+  ).json?.aiCredits;
+  // 同一 PENDING 申请并发 approve + reject:条件 updateMany 保证恰一个抢到,另一个 409。
+  const [ra, rr] = await Promise.all([
+    req('POST', `/platform/topup-requests/${raceId}/review`, { token: adminToken, body: { approve: true } }),
+    req('POST', `/platform/topup-requests/${raceId}/review`, { token: adminToken, body: { approve: false } }),
+  ]);
+  const okCount = [ra, rr].filter((r) => r.status === 200 || r.status === 201).length;
+  const conflictCount = [ra, rr].filter((r) => r.status === 409).length;
+  check('并发:恰 1 成功 + 1 个 409', okCount === 1 && conflictCount === 1, { ra: ra.status, rr: rr.status });
+  const finalReq = (
+    await req('GET', '/platform/topup-requests', { token: adminToken })
+  ).json?.find((r: any) => r.id === raceId);
+  const balAfterRace = (
+    await req('GET', '/admin/ai/balance', { token: ownerToken, slug: demoSlug })
+  ).json?.aiCredits;
+  const delta = balAfterRace - balBeforeRace;
+  // 终态与胜出方一致:approve 胜 → 恰发 3000;reject 胜 → 不发。二者互斥,杜绝双发/账-状态错位。
+  const consistent =
+    (finalReq?.status === 'APPROVED' && delta === 3000) ||
+    (finalReq?.status === 'REJECTED' && delta === 0);
+  check('并发:终态与发放一致(不双发/不账-状态错位)', consistent, { status: finalReq?.status, delta });
+
   console.log('=== 多租户隔离 / 平台守卫 ===');
   // 租户 token 访问平台路由 → 403
   const tenantHitsPlatform = await req('GET', '/platform/topup-requests', {

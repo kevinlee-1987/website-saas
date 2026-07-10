@@ -164,11 +164,21 @@ export class TopupService {
     const now = new Date();
 
     if (!dto.approve) {
-      // 拒绝:仅改状态,不发放。
-      const updated = await this.prisma.creditTopupRequest.update({
-        where: { id },
-        data: { status: 'REJECTED', reviewedBy: reviewerId, reviewedAt: now },
-        include: { tenant: { select: { slug: true, name: true } } },
+      // 拒绝:与 approve 对称,用条件 updateMany 原子抢占 PENDING→REJECTED,消除 approve/reject
+      // 并发竞态 —— 否则无条件 update 可能覆盖已被并发 approve 提交的 APPROVED 状态,造成
+      // 「额度已发放 + 流水已记,但状态显示 REJECTED」→ 平台误判未发放而重复发放(账本损坏)。
+      const updated = await this.prisma.$transaction(async (tx) => {
+        const claim = await tx.creditTopupRequest.updateMany({
+          where: { id, status: 'PENDING' },
+          data: { status: 'REJECTED', reviewedBy: reviewerId, reviewedAt: now },
+        });
+        if (claim.count !== 1) {
+          throw new ConflictException('该申请已处理,不能重复审批');
+        }
+        return tx.creditTopupRequest.findUniqueOrThrow({
+          where: { id },
+          include: { tenant: { select: { slug: true, name: true } } },
+        });
       });
       return this.toDto(updated);
     }

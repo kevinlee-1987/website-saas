@@ -1,6 +1,18 @@
 import type { NextRequest } from "next/server";
 import { api } from "@/lib/api";
 import { resolvePublicTenantSlug } from "@/lib/api/public-tenant";
+import { renderCustomSlots } from "@/lib/site/custom-slots";
+
+// 动态插槽的默认样式(operator 可在 customCss 覆盖;放 customCss 之前)。纯静态,无 JS。
+const SLOT_CSS =
+  ".sb-slot{max-width:1100px;margin:0 auto;padding:48px 20px}" +
+  ".sb-slot-heading{font-size:1.6rem;font-weight:700;margin:0 0 24px}" +
+  ".sb-product-grid-items,.sb-blog-list-items{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}" +
+  ".sb-product-card,.sb-post-card{display:block;text-decoration:none;color:inherit;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:#fff}" +
+  ".sb-product-img,.sb-post-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}" +
+  ".sb-product-title,.sb-post-title{padding:12px 12px 4px;font-weight:600}" +
+  ".sb-product-price{padding:0 12px 12px;color:#2A4FDD;font-weight:700}" +
+  ".sb-post-excerpt{padding:0 12px 12px;margin:0;font-size:.9rem;color:#6b7280}";
 
 // custom 页的「无 JS 独立渲染路径」。返回一份**独立 HTML 文档**(不进 Next /site React 树、
 // 无框架脚本),并挂严格 CSP —— 满足 Commander「script-src 'none'」前置,作为消毒器之上的
@@ -48,12 +60,15 @@ export async function GET(
     return new Response("Not found", { status: 404 });
   }
 
+  // 动态插槽:custom body 内 <div data-sb-block="..."></div> → 静态区块 HTML(无 JS)。
+  const body = await renderCustomSlots(page.customHtml, tenantSlug);
+
   const doc =
     "<!doctype html><html lang=\"zh\"><head><meta charset=\"utf-8\">" +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     `<title>${escapeHtml(page.title)}</title>` +
-    `<style>${page.customCss ?? ""}</style></head>` +
-    `<body>${page.customHtml}</body></html>`;
+    `<style>${SLOT_CSS}${page.customCss ?? ""}</style></head>` +
+    `<body>${body}</body></html>`;
 
   return new Response(doc, {
     status: 200,

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -40,5 +41,11 @@ export class AdminCustomerController {
     @Body() dto: UpdateCustomerDto,
   ) {
     return this.b2b.updateCustomer(ctx, id, dto);
+  }
+
+  // 抹除买家账号 + 其历史询价 PII(GDPR/PIPL 删除权,不可逆)。租户作用域。
+  @Delete(':id')
+  erase(@CurrentTenant() ctx: TenantContext, @Param('id') id: string) {
+    return this.b2b.eraseCustomer(ctx, id);
   }
 }

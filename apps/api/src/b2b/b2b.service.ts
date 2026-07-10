@@ -272,6 +272,29 @@ export class B2bService {
     return this.toCustomerDto(updated);
   }
 
+  // 抹除买家账号(GDPR/PIPL 删除权,租户作用域):删除 Customer 行 + 抹除其历史询价里的
+  // 个人数据(buyerName/buyerEmail)。Quote.customerId 删除后会 SetNull,但 buyer* 字段留 PII,
+  // 故先在同一事务内洗掉。仅 status=DISABLED 的软停用不满足「被遗忘权」,此为真删除。
+  async eraseCustomer(
+    ctx: TenantContext,
+    id: string,
+  ): Promise<{ erased: true; scrubbedQuotes: number }> {
+    const existing = await this.prisma.customer.findFirst({
+      where: { id, tenantId: ctx.tenantId },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundException('买家不存在');
+
+    return this.prisma.$transaction(async (tx) => {
+      const scrubbed = await tx.quote.updateMany({
+        where: { tenantId: ctx.tenantId, customerId: id },
+        data: { buyerName: '[已删除]', buyerEmail: '[已删除]' },
+      });
+      await tx.customer.delete({ where: { id } });
+      return { erased: true as const, scrubbedQuotes: scrubbed.count };
+    });
+  }
+
   // ============================================================
   // 阶梯价(ADMIN+)
   // ============================================================

@@ -195,6 +195,8 @@ function MembersInner() {
         </Card>
       )}
 
+      <ComplianceCard onError={(m) => flash(m, "err")} onDone={(m) => flash(m)} />
+
       <InviteModal
         open={inviteOpen}
         existingEmails={members.map((m) => m.email.toLowerCase())}
@@ -431,5 +433,50 @@ function ResetPasswordModal({
         </div>
       </form>
     </Modal>
+  );
+}
+
+// 数据与合规:租户数据导出(OWNER)。买家删除在「买家账号」页。
+function ComplianceCard({
+  onError,
+  onDone,
+}: {
+  onError: (m: string) => void;
+  onDone: (m: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  async function exportData() {
+    setBusy(true);
+    try {
+      const data = await api.exportTenantData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tenant-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      onDone("数据已导出");
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card inset className="space-y-3">
+      <div>
+        <h3 className="text-sm font-semibold text-text">数据与合规</h3>
+        <p className="mt-0.5 text-xs text-text-soft">
+          导出本站持有的个人数据（成员、买家账号、询价、表单提交）为 JSON，用于数据访问 /
+          可携带权。买家账号的删除（被遗忘权）在「买家账号」页操作。
+        </p>
+      </div>
+      <Button size="sm" variant="secondary" loading={busy} onClick={exportData}>
+        导出本站数据（JSON）
+      </Button>
+    </Card>
   );
 }

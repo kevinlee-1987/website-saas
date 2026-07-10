@@ -609,6 +609,8 @@ function SiteFooter() {
           <a href="#whitelabel" className="transition hover:text-text">两层白标</a>
           <a href="#metering" className="transition hover:text-text">AI 计量</a>
           <a href="#pricing" className="transition hover:text-text">定价</a>
+          <Link href="/legal/terms" className="transition hover:text-text">服务条款</Link>
+          <Link href="/legal/privacy" className="transition hover:text-text">隐私政策</Link>
           <Link href="/admin" className="transition hover:text-text">登录后台</Link>
         </nav>
         <div className="text-xs text-text-soft/70">© {PRODUCT}</div>

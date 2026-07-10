@@ -131,6 +131,13 @@ function LoginInner() {
                 Mock 模式 · 演示账号已预填（owner@demo.com / demo1234）
               </p>
             )}
+
+            <p className="text-center text-xs text-text-soft">
+              登录即表示同意
+              <a href="/legal/terms" className="mx-1 underline underline-offset-2 hover:text-text">服务条款</a>
+              与
+              <a href="/legal/privacy" className="mx-1 underline underline-offset-2 hover:text-text">隐私政策</a>
+            </p>
           </Card>
         </div>
       </div>

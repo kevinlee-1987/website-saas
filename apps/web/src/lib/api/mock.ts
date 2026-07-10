@@ -3193,6 +3193,30 @@ export const mockClient: ApiClient = {
     return { ...c };
   },
 
+  async eraseCustomer(id: string): Promise<void> {
+    await delay(200);
+    const i = b2b.customers.findIndex((x) => x.id === id);
+    if (i < 0) throw new NotFoundError("买家不存在");
+    b2b.customers.splice(i, 1);
+    delete b2b.customerPw[id];
+    recountGroups();
+    saveB2B();
+  },
+
+  async exportTenantData(): Promise<Record<string, unknown>> {
+    await delay(200);
+    return {
+      exportedAt: new Date().toISOString(),
+      counts: { customers: b2b.customers.length, groups: b2b.groups.length },
+      customers: b2b.customers.map((c) => ({
+        id: c.id,
+        email: c.email,
+        name: c.name,
+        status: c.status,
+      })),
+    };
+  },
+
   // ---- B2B 后台: 分组×变体 阶梯价 ----
   async getVariantPriceTiers(groupId: string, variantId: string): Promise<VariantPriceTiersDto> {
     await delay(150);

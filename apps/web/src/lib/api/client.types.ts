@@ -378,6 +378,11 @@ export interface ApiClient {
   listCustomers(): Promise<CustomerDto[]>;
   createCustomer(dto: CreateCustomerDto): Promise<CustomerDto>;
   updateCustomer(id: string, dto: UpdateCustomerDto): Promise<CustomerDto>;
+  // 抹除买家账号 + 其历史询价 PII(GDPR/PIPL 删除权,不可逆)。
+  eraseCustomer(id: string): Promise<void>;
+
+  // ---- 合规: 数据导出 (OWNER) ----
+  exportTenantData(): Promise<Record<string, unknown>>;
 
   // ---- B2B 后台: 分组×变体 阶梯价 / MOQ (ADMIN+) ----
   getVariantPriceTiers(groupId: string, variantId: string): Promise<VariantPriceTiersDto>;

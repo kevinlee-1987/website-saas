@@ -26,6 +26,8 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [editFor, setEditFor] = useState<CustomerDto | null>(null);
+  const [eraseFor, setEraseFor] = useState<CustomerDto | null>(null);
+  const [erasing, setErasing] = useState(false);
 
   async function load() {
     const [cs, gs] = await Promise.all([api.listCustomers(), api.listCustomerGroups()]);
@@ -70,11 +72,55 @@ export default function CustomersPage() {
                 <Button size="sm" variant="secondary" onClick={() => setEditFor(c)}>
                   编辑
                 </Button>
+                <Button size="sm" variant="danger" onClick={() => setEraseFor(c)}>
+                  抹除
+                </Button>
               </div>
             ))}
           </Card>
         )}
       </div>
+
+      <Modal
+        open={!!eraseFor}
+        onClose={() => setEraseFor(null)}
+        size="md"
+        title="抹除买家账号"
+        description="不可逆:删除该买家账号,并抹除其历史询价中的姓名/邮箱(GDPR/PIPL 删除权)。"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setEraseFor(null)}>
+              取消
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              loading={erasing}
+              onClick={async () => {
+                if (!eraseFor) return;
+                setErasing(true);
+                try {
+                  await api.eraseCustomer(eraseFor.id);
+                  setCustomers((cs) => cs.filter((x) => x.id !== eraseFor.id));
+                  flash("买家已抹除,历史询价个人数据已清除");
+                  setEraseFor(null);
+                } catch (e) {
+                  flash((e as Error).message, "err");
+                } finally {
+                  setErasing(false);
+                }
+              }}
+            >
+              确认抹除
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-text">
+          将永久删除买家 <span className="font-medium">{eraseFor?.name || eraseFor?.email}</span>
+          (<span className="font-mono text-xs">{eraseFor?.email}</span>)。此操作不可撤销。
+        </p>
+      </Modal>
 
       <CreateModal
         open={createOpen}

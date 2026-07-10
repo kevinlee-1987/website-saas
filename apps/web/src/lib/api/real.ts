@@ -753,6 +753,12 @@ export const realClient: ApiClient = {
     request<CustomerDto>("/admin/customers", { method: "POST", body: dto }),
   updateCustomer: (id: string, dto: UpdateCustomerDto) =>
     request<CustomerDto>(`/admin/customers/${id}`, { method: "PATCH", body: dto }),
+  eraseCustomer: (id: string) =>
+    requestVoid(`/admin/customers/${id}`, { method: "DELETE" }),
+
+  // ---- 合规: 数据导出 (OWNER) ----
+  exportTenantData: () =>
+    request<Record<string, unknown>>("/admin/compliance/export"),
 
   // ---- B2B 后台: 分组×变体 阶梯价 (ADMIN+) ----
   getVariantPriceTiers: (groupId: string, variantId: string) =>

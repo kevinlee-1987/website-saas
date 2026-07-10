@@ -15,6 +15,7 @@ import { AiModule } from './ai/ai.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PageModule } from './page/page.module';
 import { FormModule } from './form/form.module';
+import { ComplianceModule } from './compliance/compliance.module';
 import { TenantResolveMiddleware } from './tenant/tenant-resolve.middleware';
 import { PayloadGuardMiddleware } from './common/payload-guard.middleware';
 import { ObservabilityModule } from './common/observability/observability.module';
@@ -43,6 +44,7 @@ import { RequestContextMiddleware } from './common/observability/request-context
     AiModule,
     PageModule,
     FormModule,
+    ComplianceModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

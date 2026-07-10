@@ -35,11 +35,16 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 - [ ] （可选）错误上报：`cd apps/api && npm i @sentry/node` + 填 `SENTRY_DSN`（留空则仅结构化日志）。
 - [ ] DB 备份策略落地：定时 `pg_dump` + `uploads/` 异地留存 + 恢复演练（DEPLOY.md 仅一行提及）。
 
-## 🔵 已立项（有执行 brief，待启动）
+## 🔵 进行中：自定义 HTML 模板 / 仿站能力
 
-- [ ] **自定义 HTML 模板 / 仿站能力** —— 运营方为客户搭整页自定义 HTML/CSS（无 JS）+ 动态区块插槽。
-  方案见 `CLI-EXEC-BRIEF-自定义HTML模板.md`。安全地基已核实（token 存 localStorage 无 cookie → 无 JS 偷不到 token）。
-  启动前须过 Commander（改契约/schema）+ /security-review（消毒白名单 + CSP）。
+方案 `CLI-EXEC-BRIEF-自定义HTML模板.md`;Commander 已批契约(有条件 GO)。
+- [x] **P0 已完成**(commit 3c3e76a 后端 + 81f9c2e 前端):Page.renderMode(blocks|custom)
+  + customHtml/customCss;消毒器(16 攻击向量单测)+ 双消毒 + ADMIN+ 拦;整页接管渲染
+  (隐藏 SiteShell 头尾);后台「自定义 HTML」编辑模式。端到端实测通过。
+- [ ] **⚠️ 上线前必过 `/security-review`**(Commander 三前置):CSP `script-src 'none'`
+  真·无脚本渲染路径 + 素材 content-type 放开(image/css/font)+ 消毒白名单终审。
+- [ ] **P1 动态区块插槽**:`data-sb-block` 占位 → 复用 BlockRenderer 单块 SSR,嵌询价/产品/门户。
+- [ ] **P2 可复用 CustomTemplate 模型**(assign 多站,仿站量产)—— 需再走一次 Commander 关卡。
 
 ## 🟠 已搁置（需 Kevin 定方向后再动）
 

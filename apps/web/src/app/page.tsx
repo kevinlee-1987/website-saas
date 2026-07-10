@@ -15,10 +15,12 @@ export const metadata: Metadata = {
 };
 
 const PRODUCT = "Site Builder Studio";
-const DEMOS = [
-  { href: "/platform", label: "平台总控", desc: "开通租户 · 跨租户用量报表" },
-  { href: "/admin", label: "租户后台", desc: "搭站 · 产品 · 询价管理" },
-  { href: "/site", label: "租户站点", desc: "访客看到的对外站" },
+// 对外 Demo 策略(Kevin 2026-07):仅公开只读站点 /site;后台入口保留但需登录,不公开凭据。
+// 站点 = 无需登录直接看;后台两个 = 需账号登录(点击落到 /login 并回跳)。
+const DEMOS: { href: string; label: string; desc: string; gated: boolean }[] = [
+  { href: "/site", label: "租户站点", desc: "访客看到的对外站 · 公开只读", gated: false },
+  { href: "/login?next=/admin", label: "租户后台", desc: "搭站 · 产品 · 询价管理", gated: true },
+  { href: "/login?next=/platform", label: "平台总控", desc: "开通租户 · 跨租户用量报表", gated: true },
 ];
 
 export default function Home() {
@@ -528,7 +530,19 @@ function ClosingCta() {
           <div className="mx-auto mt-8 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3">
             {DEMOS.map((d) => (
               <Link key={d.href} href={d.href} className="site-lift rounded-xl border border-border bg-surface p-5 text-left transition">
-                <div className="font-bold text-text">{d.label}</div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-text">{d.label}</span>
+                  <span
+                    className={
+                      "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium " +
+                      (d.gated
+                        ? "border border-border text-text-soft"
+                        : "border border-brand/30 bg-brand/10 text-brand")
+                    }
+                  >
+                    {d.gated ? "需登录" : "公开"}
+                  </span>
+                </div>
                 <div className="mt-1 text-xs text-text-soft">{d.desc}</div>
               </Link>
             ))}

@@ -73,6 +73,8 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <div data-skin-root style={style} className="min-h-screen bg-canvas text-text">
       <div ref={sentinelRef} aria-hidden className="absolute top-0 h-px w-px" />
+      {/* 设计决策(Kevin 2026-07):浮动 pill 头部固定 rounded-full,不随租户 radius token
+          (含 sharp 直角皮肤)变化 —— 头部 chrome 属产品级外观,与站点内容圆角解耦。请勿改回 token。 */}
       <header
         data-site-header
         data-scrolled={scrolled ? "true" : "false"}

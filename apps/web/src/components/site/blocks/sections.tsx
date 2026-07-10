@@ -59,6 +59,8 @@ export function HeroBlock({
   const mx = bleed ? "-mx-4 " : "";
 
   // ---- split:左文右图。无图用品牌 mesh 占位块;窄屏堆叠(图在文下)。 ----
+  // 设计决策(Kevin 2026-07):split hero 固定深色 bg-[#101318],不随租户主题/明暗切换。
+  //   这是刻意的"深色 hero band"高级感,即便亮色皮肤也保持深色。请勿改回 token 驱动。
   if (v === "split") {
     return (
       <section className={`relative ${mx}overflow-hidden border-b border-[var(--site-ring)] bg-[#101318]`}>

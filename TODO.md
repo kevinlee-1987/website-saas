@@ -41,8 +41,14 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 - [x] **P0 已完成**(commit 3c3e76a 后端 + 81f9c2e 前端):Page.renderMode(blocks|custom)
   + customHtml/customCss;消毒器(16 攻击向量单测)+ 双消毒 + ADMIN+ 拦;整页接管渲染
   (隐藏 SiteShell 头尾);后台「自定义 HTML」编辑模式。端到端实测通过。
-- [ ] **⚠️ 上线前必过 `/security-review`**(Commander 三前置):CSP `script-src 'none'`
-  真·无脚本渲染路径 + 素材 content-type 放开(image/css/font)+ 消毒白名单终审。
+- [~] **`/security-review` 已跑一轮**:发现并修复 1 个 CRITICAL(customCss `</style>` 逃逸
+  存储型 XSS,commit a2f11e4);消毒器对常见向量(script/on*/js:/svg/iframe/data:/内联 style)
+  活体探针全部封死。**剩 1 个 HIGH 待定**:CSP `script-src 'none'` 未落(见下)。
+- [ ] **HIGH:CSP 防御纵深**——当前 custom 页在 Next /site 树内渲染(含需 hydration 的
+  client 组件),无法直接上 `script-src 'none'`。需专用「无 JS 渲染路径」(route handler 返回
+  独立文档 + CSP 头),同时也让整页接管更干净。这是防「消毒器库级绕过」的纵深防御,Commander
+  三前置之一 —— **决策:实现该路径后上线,或 Kevin 风险接受先上(消毒器为强主防线)**。
+- [ ] 素材 content-type 放开(image/css/font)—— 属 P3 素材管线,P0 未引入上传端点,无当前风险。
 - [ ] **P1 动态区块插槽**:`data-sb-block` 占位 → 复用 BlockRenderer 单块 SSR,嵌询价/产品/门户。
 - [ ] **P2 可复用 CustomTemplate 模型**(assign 多站,仿站量产)—— 需再走一次 Commander 关卡。
 

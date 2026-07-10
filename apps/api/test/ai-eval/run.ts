@@ -127,7 +127,7 @@ async function main() {
   const { only, skip } = parseArgs();
 
   console.log('=== AI 评测跑分器 / 登录 + 备额度 ===');
-  const adminLogin = await login('jan19870622@gmail.com', 'kevinlee');
+  const adminLogin = await login((process.env.PLATFORM_ADMIN_EMAIL ?? 'admin@yourdomain.com'), (process.env.PLATFORM_ADMIN_PASSWORD ?? 'dev-only-change-me'));
   if (adminLogin.status !== 200 || !adminLogin.json?.token) {
     console.error('平台超管登录失败,无法备额度。', adminLogin.status, adminLogin.raw?.slice(0, 200));
     process.exit(2);

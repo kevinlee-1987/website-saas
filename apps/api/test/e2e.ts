@@ -79,7 +79,7 @@ async function main() {
 
   // 平台超管登录
   const adminLogin = await req('POST', '/auth/login', {
-    body: { email: 'jan19870622@gmail.com', password: 'kevinlee' },
+    body: { email: (process.env.PLATFORM_ADMIN_EMAIL ?? 'admin@yourdomain.com'), password: (process.env.PLATFORM_ADMIN_PASSWORD ?? 'dev-only-change-me') },
   });
   check('平台超管登录 200', adminLogin.status === 200, adminLogin.status);
   const adminToken = adminLogin.json?.token;

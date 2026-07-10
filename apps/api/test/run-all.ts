@@ -5,8 +5,10 @@
 import { execSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 
+// 收集 test/*.e2e.ts;并显式纳入主脚本 e2e.ts —— 它不含前导 `.` 段,
+// 不匹配 `.e2e.ts` 过滤,曾被 CI 静默漏跑(含跨租户 RBAC / 主题原型污染 + CSS 注入拒绝 / 媒体隔离)。
 const e2e = readdirSync('test')
-  .filter((f) => f.endsWith('.e2e.ts'))
+  .filter((f) => f === 'e2e.ts' || f.endsWith('.e2e.ts'))
   .sort();
 
 // 纯函数单测(不需要 API)。

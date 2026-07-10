@@ -48,7 +48,7 @@ async function main() {
   console.log('=== 账号生命周期 / 自助改密 ===');
 
   // 平台超管登录(后续平台操作 & 自助改密用)
-  const adminLogin = await login('jan19870622@gmail.com', 'kevinlee');
+  const adminLogin = await login((process.env.PLATFORM_ADMIN_EMAIL ?? 'admin@yourdomain.com'), (process.env.PLATFORM_ADMIN_PASSWORD ?? 'dev-only-change-me'));
   check('平台超管登录 200', adminLogin.status === 200, adminLogin.status);
   const adminToken = adminLogin.json?.token;
   const adminId = adminLogin.json?.user?.id;
@@ -100,7 +100,7 @@ async function main() {
   check('改密新密码<10 → 400', cpShort.status === 400, cpShort.status);
 
   // 平台分支自助改密:用一次性平台员工测,绝不动种子超管(否则会污染超管登录,
-  // 且种子口令 'kevinlee' 仅 8 字符无法作为 >=10 的 newPassword 改回)。
+  // 且开发默认种子口令仅 8 字符无法作为 >=10 的 newPassword 改回)。
   const cpStaffEmail = `cp-staff-${slug}@demo.com`;
   const mkCpStaff = await req('POST', '/platform/admins', {
     token: adminToken,

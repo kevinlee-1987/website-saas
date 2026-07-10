@@ -1,6 +1,6 @@
 // 自测脚本:验收 Phase4-③ 向导式整站生成 — brief / proposals / apply 三步。
 // 前提:API 已起在 http://localhost:3001,DB 已 seed(slug=demo, owner@demo.com/demo1234),
-//       平台超管 jan19870622@gmail.com/kevinlee 先给 demo 充足额度;
+//       平台超管(PLATFORM_ADMIN_EMAIL/PASSWORD)先给 demo 充足额度;
 //       stub 模式(无真 key)即可跑通(parseJsonLoose + 服务端兜底保证形态)。
 // 运行(由 Commander 整合后,THROTTLE_DISABLED=1):tsx test/site-wizard.e2e.ts
 // 本 sub-agent 不自行启动 :3001,仅保证编译通过。
@@ -51,7 +51,7 @@ const businessDesc = '我们做手工咖啡烘焙,主打单一产地精品豆,�
 
 async function main() {
   console.log('=== 登录 ===');
-  const adminLogin = await login('jan19870622@gmail.com', 'kevinlee');
+  const adminLogin = await login((process.env.PLATFORM_ADMIN_EMAIL ?? 'admin@yourdomain.com'), (process.env.PLATFORM_ADMIN_PASSWORD ?? 'dev-only-change-me'));
   check('平台超管登录 200', adminLogin.status === 200, adminLogin.status);
   const adminToken: string = adminLogin.json?.token;
 

@@ -50,7 +50,7 @@ async function main() {
   const ownerToken = ownerLogin.json?.token;
 
   const adminLogin = await req('POST', '/auth/login', {
-    body: { email: 'jan19870622@gmail.com', password: 'kevinlee' },
+    body: { email: (process.env.PLATFORM_ADMIN_EMAIL ?? 'admin@yourdomain.com'), password: (process.env.PLATFORM_ADMIN_PASSWORD ?? 'dev-only-change-me') },
   });
   const adminToken = adminLogin.json?.token;
 

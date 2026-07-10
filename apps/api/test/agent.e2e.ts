@@ -50,7 +50,7 @@ async function main() {
   const uniq = Math.random().toString(36).slice(2, 7);
 
   console.log('=== 登录 / 准备 ===');
-  const adminLogin = await login('jan19870622@gmail.com', 'kevinlee');
+  const adminLogin = await login((process.env.PLATFORM_ADMIN_EMAIL ?? 'admin@yourdomain.com'), (process.env.PLATFORM_ADMIN_PASSWORD ?? 'dev-only-change-me'));
   check('平台超管登录 200', adminLogin.status === 200, adminLogin.status);
   const adminToken: string = adminLogin.json?.token;
 

@@ -48,7 +48,7 @@ async function login(email: string, password: string) {
 async function main() {
   console.log('=== 登录 ===');
   // 平台超管(开通租户 + 充值)
-  const adminLogin = await login('jan19870622@gmail.com', 'kevinlee');
+  const adminLogin = await login((process.env.PLATFORM_ADMIN_EMAIL ?? 'admin@yourdomain.com'), (process.env.PLATFORM_ADMIN_PASSWORD ?? 'dev-only-change-me'));
   check('平台超管登录 200', adminLogin.status === 200, adminLogin.status);
   const adminToken: string = adminLogin.json?.token;
 

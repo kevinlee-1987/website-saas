@@ -92,9 +92,9 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         />
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-8 pt-4">{children}</main>
+      <main data-site-main className="mx-auto max-w-6xl px-4 pb-8 pt-4">{children}</main>
 
-      <footer className="border-t border-border">
+      <footer data-site-footer className="border-t border-border">
         <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
           {footerNav.length > 0 && <FooterNav items={footerNav} />}
           <p className="text-xs text-text-soft">

@@ -48,6 +48,22 @@ export default async function SitePage({
   const page = await fetchPage(slug, lang);
   if (!page) notFound();
 
+  // custom 模式:整页自定义 HTML/CSS(已服务端消毒)。整页接管 —— 平台注入受控 style 隐藏
+  // SiteShell 头/尾 + 重置 main 容器,客户自带版面;再注入消毒后的 customCss 与 body HTML。
+  if (page.renderMode === "custom" && page.customHtml) {
+    const takeover =
+      "[data-site-header],[data-site-footer]{display:none!important}" +
+      "[data-site-main]{max-width:none!important;padding:0!important;margin:0!important}";
+    return (
+      <>
+        {/* 平台受控 takeover CSS(可信);page.customCss 已服务端消毒 */}
+        <style dangerouslySetInnerHTML={{ __html: takeover + (page.customCss ?? "") }} />
+        {/* page.customHtml 已服务端消毒(禁脚本/事件属性/危险协议与标签,见 custom-html.sanitizer) */}
+        <div data-sb-custom dangerouslySetInnerHTML={{ __html: page.customHtml }} />
+      </>
+    );
+  }
+
   // 有 blocks 时优先渲染区块(全宽,各区块自带容器);否则回退 markdown content。
   const hasBlocks = Array.isArray(page.blocks) && page.blocks.length > 0;
   if (hasBlocks) {

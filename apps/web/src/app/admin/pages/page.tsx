@@ -17,14 +17,18 @@ import { PUBLISH_LABEL, PUBLISH_TONE, PUBLISH_TRANSITIONS } from "@/components/a
 import { BlockEditor } from "@/components/admin/blocks/BlockEditor";
 import { RichTextArea } from "@/components/admin/RichTextArea";
 import type { BlockNode } from "@/lib/api";
+import { useAuth } from "@/lib/auth/AuthProvider";
 
 type Draft = UpsertPageDto & { id?: string; status?: PublishStatus; blocks?: BlockNode[] };
-type EditMode = "blocks" | "markdown";
+type EditMode = "blocks" | "markdown" | "custom";
 
 const emptyDraft = (): Draft => ({ title: "", slug: "", content: "" });
 
 export default function PagesPage() {
   const { toast, flash } = useToast();
+  const { role } = useAuth();
+  // 自定义 HTML 页(整页仿站/定制)仅 ADMIN+ 可编辑(与后端 ctx.role 拦一致)。
+  const canCustom = role === "OWNER" || role === "ADMIN";
   const [pages, setPages] = useState<PageDto[]>([]);
   const [site, setSite] = useState<SiteDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,9 +69,19 @@ export default function PagesPage() {
   }
   function openEdit(p: PageDto) {
     setEditing(p);
-    setDraft({ id: p.id, status: p.status, title: p.title, slug: p.slug, content: p.content, blocks: p.blocks });
-    // 有 blocks 的页面默认进区块模式;否则 markdown。
-    setMode(p.blocks && p.blocks.length > 0 ? "blocks" : "markdown");
+    setDraft({
+      id: p.id,
+      status: p.status,
+      title: p.title,
+      slug: p.slug,
+      content: p.content,
+      blocks: p.blocks,
+      renderMode: p.renderMode,
+      customHtml: p.customHtml,
+      customCss: p.customCss,
+    });
+    // custom 页 → custom 模式;有 blocks → 区块;否则 markdown。
+    setMode(p.renderMode === "custom" ? "custom" : p.blocks && p.blocks.length > 0 ? "blocks" : "markdown");
     setEditorOpen(true);
   }
 
@@ -80,8 +94,14 @@ export default function PagesPage() {
       title: draft.title.trim(),
       slug: draft.slug.trim(),
       content: draft.content,
-      // 区块模式:存当前 blocks(可空数组=无区块);Markdown 模式:显式清空 blocks,回退正文渲染。
+      // 区块模式:存当前 blocks(可空数组=无区块);其余模式:显式清空 blocks,回退正文/自定义渲染。
       blocks: mode === "blocks" ? draft.blocks ?? [] : [],
+      // custom 模式:renderMode=custom + 自定义 HTML/CSS(后端 ADMIN+ 拦 + 消毒);
+      // 其余模式显式回落 blocks,避免残留 custom 标记。
+      renderMode: mode === "custom" ? "custom" : "blocks",
+      ...(mode === "custom"
+        ? { customHtml: draft.customHtml ?? "", customCss: draft.customCss ?? "" }
+        : {}),
     };
     setSaving(true);
     try {
@@ -237,10 +257,44 @@ export default function PagesPage() {
               >
                 Markdown
               </button>
+              {canCustom && (
+                <button
+                  type="button"
+                  onClick={() => setMode("custom")}
+                  className={`border-l border-border px-3 py-1.5 text-sm ${mode === "custom" ? "bg-brand text-brand-fg" : "bg-surface-2 text-text-soft hover:text-text"}`}
+                >
+                  自定义 HTML
+                </button>
+              )}
             </div>
           </div>
 
-          {mode === "blocks" ? (
+          {mode === "custom" ? (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+                整页自定义:HTML/CSS 服务端消毒后整页接管(隐藏平台头/尾)。禁脚本/事件/危险标签;
+                动态功能用插槽 <code>&lt;div data-sb-block=&quot;quoteForm&quot;&gt;</code>(P1)。仅 ADMIN+ 可编辑。
+              </div>
+              <Field label="自定义 HTML(整页 body)">
+                <Textarea
+                  rows={14}
+                  className="font-mono text-xs"
+                  value={draft.customHtml ?? ""}
+                  onChange={(e) => setDraft((d) => ({ ...d, customHtml: e.target.value }))}
+                  placeholder="<section class=&quot;hero&quot;>…</section>"
+                />
+              </Field>
+              <Field label="自定义 CSS">
+                <Textarea
+                  rows={10}
+                  className="font-mono text-xs"
+                  value={draft.customCss ?? ""}
+                  onChange={(e) => setDraft((d) => ({ ...d, customCss: e.target.value }))}
+                  placeholder=".hero{padding:80px 0}"
+                />
+              </Field>
+            </div>
+          ) : mode === "blocks" ? (
             <BlockEditor
               blocks={draft.blocks ?? []}
               onChange={(blocks) => setDraft((d) => ({ ...d, blocks }))}

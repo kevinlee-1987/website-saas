@@ -379,6 +379,7 @@ function seedBiz(): BizState {
     slug: "about",
     content:
       "# 关于我们\n\n我们是一家专注外贸 OEM 的工厂，支持小批量定制。\n\n- 15 年生产经验\n- 支持 LOGO 定制\n- 全球发货",
+    renderMode: "blocks",
     status: "PUBLISHED",
     publishedAt: now(),
   };
@@ -386,6 +387,7 @@ function seedBiz(): BizState {
     id: "page_contact",
     title: "联系方式",
     slug: "contact",
+    renderMode: "blocks",
     content: "# 联系方式\n\n邮箱：hello@demo.com\n\n欢迎留言询价。",
     status: "DRAFT",
   };
@@ -1334,7 +1336,7 @@ function runMockAgentAction(a: AgentActionDto): AgentActionResult {
         if (biz.pages.some((p) => p.slug === slug)) {
           return { tool: a.tool, label: a.label, ok: false, message: `slug「${slug}」已存在` };
         }
-        const created: PageDto = { id: rid("page"), title, slug, content, status: "DRAFT" };
+        const created: PageDto = { id: rid("page"), title, slug, content, renderMode: "blocks", status: "DRAFT" };
         biz.pages = [created, ...biz.pages];
         return { tool: a.tool, label: a.label, ok: true, message: "已创建草稿页面", ref: created.id };
       }
@@ -2300,7 +2302,7 @@ export const mockClient: ApiClient = {
   async createPage(dto: UpsertPageDto): Promise<PageDto> {
     await delay(160);
     if (biz.pages.some((p) => p.slug === dto.slug)) throw new Error("slug 已存在");
-    const created: PageDto = { id: rid("page"), ...dto, status: "DRAFT" };
+    const created: PageDto = { id: rid("page"), ...dto, renderMode: dto.renderMode ?? "blocks", status: "DRAFT" };
     biz.pages = [created, ...biz.pages];
     saveBiz();
     return { ...created };

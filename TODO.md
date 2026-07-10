@@ -35,6 +35,12 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 - [ ] （可选）错误上报：`cd apps/api && npm i @sentry/node` + 填 `SENTRY_DSN`（留空则仅结构化日志）。
 - [ ] DB 备份策略落地：定时 `pg_dump` + `uploads/` 异地留存 + 恢复演练（DEPLOY.md 仅一行提及）。
 
+## 🔵 已立项（有执行 brief，待启动）
+
+- [ ] **自定义 HTML 模板 / 仿站能力** —— 运营方为客户搭整页自定义 HTML/CSS（无 JS）+ 动态区块插槽。
+  方案见 `CLI-EXEC-BRIEF-自定义HTML模板.md`。安全地基已核实（token 存 localStorage 无 cookie → 无 JS 偷不到 token）。
+  启动前须过 Commander（改契约/schema）+ /security-review（消毒白名单 + CSP）。
+
 ## 🟠 已搁置（需 Kevin 定方向后再动）
 
 - [ ] **支付网关** —— 全库无 Stripe/支付宝/微信;充值走人工审批,套餐限额未强制。需先定商务(哪家)+ 定价敲定(现为建议价)。属销售驱动模型的有意现状,非缺陷。

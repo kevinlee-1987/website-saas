@@ -82,7 +82,7 @@ jobs:
         run: kill "$(cat api.pid)" || true
 
   web-build:
-    name: Web typecheck + build
+    name: Web typecheck + test + build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,5 +97,7 @@ jobs:
         run: npx prisma generate
       - name: Typecheck
         run: npm --prefix apps/web run typecheck
+      - name: Unit tests (vitest)
+        run: npm --prefix apps/web run test
       - name: Build
         run: npm run build:web

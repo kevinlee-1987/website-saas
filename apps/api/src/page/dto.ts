@@ -1,5 +1,8 @@
-import { IsArray, IsIn, IsNotEmpty, IsObject, IsOptional, IsString, Matches } from 'class-validator';
+import { IsArray, IsIn, IsNotEmpty, IsObject, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import type { BlockNode } from './blocks.registry';
+
+// 渲染模式:blocks=安全区块(默认);custom=整页自定义 HTML/CSS(仅 ADMIN+ 可写,service 层拦)。
+export const RENDER_MODES = ['blocks', 'custom'] as const;
 
 // 通用页面 DTO。slug 进 URL/sitemap,必须白名单(仅小写字母数字连字符,<=80)。
 const SLUG_RE = /^[a-z0-9-]{1,80}$/;
@@ -33,6 +36,22 @@ export class UpsertPageDto {
   @IsOptional()
   @IsArray()
   blocks?: BlockNode[];
+
+  // renderMode/customHtml/customCss:仅 ADMIN+ 可写(service 层按 ctx.role 拦 → 403)。
+  // customHtml/customCss 写入前服务端消毒(custom-html.sanitizer);限长防滥用。
+  @IsOptional()
+  @IsIn(RENDER_MODES)
+  renderMode?: (typeof RENDER_MODES)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512000)
+  customHtml?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(256000)
+  customCss?: string;
 }
 
 export class SetPageStatusDto {

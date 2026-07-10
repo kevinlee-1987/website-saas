@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,6 +12,7 @@ import type { ResolvedTenant } from '../common/request.types';
 import { assertPublishTransition } from '../common/publish-state';
 import { SetPageStatusDto, SetTranslationsDto, UpsertPageDto } from './dto';
 import { sanitizeBlocks } from './blocks.sanitizer';
+import { sanitizeCustomHtml, sanitizeCustomCss } from './custom-html.sanitizer';
 
 // Prisma 唯一约束冲突码
 const P2002 = 'P2002';
@@ -56,6 +58,7 @@ export class PageService {
           ...(blocks !== undefined
             ? { blocks: blocks as unknown as Prisma.InputJsonValue }
             : {}),
+          ...this.customPageData(ctx, dto),
           // 新建即 DRAFT,发布走 status 接口
         },
       });
@@ -85,6 +88,7 @@ export class PageService {
           ...(blocks !== undefined
             ? { blocks: blocks as unknown as Prisma.InputJsonValue }
             : {}),
+          ...this.customPageData(ctx, dto),
         },
       });
       return this.toPageDto(page);
@@ -185,16 +189,42 @@ export class PageService {
     throw e;
   }
 
+  // custom 字段写入:仅 ADMIN+(受信运营方)可写 renderMode/customHtml/customCss;
+  // EDITOR/VIEWER 提交 → 403(EDITOR 仍可编辑 blocks 页)。写入前服务端消毒。
+  private customPageData(
+    ctx: TenantContext,
+    dto: UpsertPageDto,
+  ): { renderMode?: 'blocks' | 'custom'; customHtml?: string; customCss?: string } {
+    const touchesCustom =
+      dto.renderMode !== undefined ||
+      dto.customHtml !== undefined ||
+      dto.customCss !== undefined;
+    if (!touchesCustom) return {};
+    if (ctx.role !== 'OWNER' && ctx.role !== 'ADMIN') {
+      throw new ForbiddenException('自定义 HTML 页仅 ADMIN 及以上可编辑');
+    }
+    const out: { renderMode?: 'blocks' | 'custom'; customHtml?: string; customCss?: string } = {};
+    if (dto.renderMode !== undefined) out.renderMode = dto.renderMode;
+    if (dto.customHtml !== undefined) out.customHtml = sanitizeCustomHtml(dto.customHtml);
+    if (dto.customCss !== undefined) out.customCss = sanitizeCustomCss(dto.customCss);
+    return out;
+  }
+
   private toPageDto(p: any) {
     // 读出再过一遍 sanitize:防 DB 脏数据(历史写入/直改库)外泄到公开站点。
     // 非数组 → undefined。
     const blocks = sanitizeBlocks(p.blocks);
+    const renderMode: 'blocks' | 'custom' = p.renderMode === 'custom' ? 'custom' : 'blocks';
     return {
       id: p.id,
       title: p.title,
       slug: p.slug,
       content: p.content,
       ...(blocks !== undefined ? { blocks } : {}),
+      renderMode,
+      // custom 内容读出兜底再消毒(防历史脏数据/直改库)。
+      ...(p.customHtml != null ? { customHtml: sanitizeCustomHtml(p.customHtml) } : {}),
+      ...(p.customCss != null ? { customCss: sanitizeCustomCss(p.customCss) } : {}),
       status: p.status,
       translations: this.normalizeTranslations(p.translations),
       publishedAt: p.publishedAt ? p.publishedAt.toISOString() : undefined,

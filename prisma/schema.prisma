@@ -554,6 +554,9 @@ model Page {
   slug        String
   content     String                          // markdown/html(区块编辑器未用时的回退正文)
   blocks      Json?                            // 可视化区块编辑器:[{id,type,props}]
+  renderMode  PageRenderMode @default(blocks)  // blocks=安全区块(默认);custom=整页自定义 HTML/CSS(ADMIN+)
+  customHtml  String?  @db.Text                // 仅 custom 模式;已消毒的整页 body HTML
+  customCss   String?  @db.Text                // 仅 custom 模式;已消毒的 CSS
   status      PublishStatus @default(DRAFT)
   seoMetaId   String?  @unique
   translations Json?                           // 多语言覆盖 { locale: {title,content} }
@@ -601,6 +604,12 @@ enum PublishStatus {
   SCHEDULED
   PUBLISHED
   ARCHIVED
+}
+
+// 页面渲染模式:blocks=安全区块系统(默认);custom=整页自定义 HTML/CSS(受信运营方 ADMIN+)。
+enum PageRenderMode {
+  blocks
+  custom
 }
 
 // 产品类型:现货(IN_STOCK)/ 定制(CUSTOM)。发布页按类型分 Tab,列表可按类型筛。

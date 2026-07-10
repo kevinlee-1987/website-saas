@@ -7,12 +7,19 @@ import type { PublishStatus } from './shop.contract';
 import type { BlockNode } from './blocks.contract';
 
 // ---------- 通用页面 ----------
+// 渲染模式:blocks=现有安全区块系统(默认);custom=整页自定义 HTML/CSS(受信运营方 ADMIN+)。
+// custom 模式绕过 SiteShell 区块渲染,body 整页接管;内容经服务端消毒 + CSP script-src none。
+export type PageRenderMode = 'blocks' | 'custom';
+
 export interface PageDto {
   id: string;
   title: string;
   slug: string;
   content: string;          // markdown/html(区块未用时回退)
   blocks?: BlockNode[];      // 可视化区块(优先于 content 渲染)
+  renderMode: PageRenderMode; // 必返;旧数据/新建缺省 'blocks'
+  customHtml?: string;       // 仅 custom 模式;已消毒后的整页 body HTML
+  customCss?: string;        // 仅 custom 模式;已消毒后的 CSS
   status: PublishStatus;
   translations?: Record<string, Record<string, string>>; // { locale: {title,content} }
   publishedAt?: string;
@@ -22,6 +29,9 @@ export interface UpsertPageDto {
   slug: string;             // ^[a-z0-9-]{1,80}$
   content: string;
   blocks?: BlockNode[];      // 可选;传则覆盖
+  renderMode?: PageRenderMode; // 可选;缺省保持原值,新建缺省 'blocks'
+  customHtml?: string;       // 可选;传则覆盖(写入前后端双消毒);ADMIN+ 方可写
+  customCss?: string;        // 可选;传则覆盖(写入前后端双消毒);ADMIN+ 方可写
 }
 export interface SetPageStatusDto {
   status: PublishStatus;

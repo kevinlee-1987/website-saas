@@ -1,6 +1,15 @@
 import { api, mediaSrc } from "@/lib/api";
-import type { ProductDto, PublicPostListItem } from "@/lib/api";
+import type { ProductDto, PublicPostListItem, FormFieldDef } from "@/lib/api";
 import { priceFrom, formatPrice } from "@/lib/site/format";
+
+// 插槽渲染上下文:当前页相对路径(表单回跳)、提交结果态(?sb_sent/?sb_err)、语言。
+export interface SlotContext {
+  tenantSlug: string;
+  pagePath: string; // /site/pages/[slug]
+  lang?: string;
+  sent?: string; // 提交成功的 formSlug
+  err?: string; // 提交失败的 formSlug
+}
 
 // 动态区块插槽(P1):custom 页(无 JS 独立文档)里的 <div data-sb-block="..."></div> 占位,
 // 服务端渲染成**静态 HTML**(不引入任何 JS,与 CSP script-src 'none' 兼容)嵌入。首批为
@@ -125,30 +134,87 @@ async function renderBlogList(
   return `<section class="sb-slot sb-blog-list">${headingHtml(props)}<div class="sb-blog-list-items">${cards}</div></section>`;
 }
 
-async function renderOneSlot(tag: string, tenantSlug: string, lang?: string): Promise<string> {
+// 表单字段 → 原生 HTML 控件(无 JS)。label/key/options 全转义。
+function renderField(f: FormFieldDef): string {
+  const key = escapeHtml(f.key);
+  const label = escapeHtml(f.label || f.key);
+  const req = f.required ? " required" : "";
+  const id = `sb-f-${key}`;
+  let control: string;
+  if (f.type === "textarea") {
+    control = `<textarea id="${id}" name="${key}" rows="4"${req}></textarea>`;
+  } else if (f.type === "select") {
+    const opts = (f.options ?? [])
+      .map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`)
+      .join("");
+    control = `<select id="${id}" name="${key}"${req}><option value="">—</option>${opts}</select>`;
+  } else {
+    const t = f.type === "email" ? "email" : f.type === "tel" ? "tel" : "text";
+    control = `<input id="${id}" name="${key}" type="${t}"${req}>`;
+  }
+  return `<label class="sb-form-field" for="${id}"><span class="sb-form-label">${label}${f.required ? " *" : ""}</span>${control}</label>`;
+}
+
+// contactForm / quoteForm 插槽:渲染原生 <form>(POST 到 web route handler → PRG)。
+// 无 JS;经 ?sb_sent/?sb_err 显示成功/失败态。props.formSlug 指定后台哪个表单。
+async function renderContactForm(
+  ctx: SlotContext,
+  props: Record<string, unknown>,
+): Promise<string> {
+  const formSlug = typeof props.formSlug === "string" ? props.formSlug.trim() : "";
+  if (!formSlug) return "";
+  if (ctx.sent === formSlug) {
+    return `<section class="sb-slot sb-form">${headingHtml(props)}<div class="sb-form-ok">✓ 提交成功,我们会尽快与你联系。</div></section>`;
+  }
+  let form;
+  try {
+    form = await api.getPublicForm(formSlug, ctx.tenantSlug);
+  } catch {
+    return "";
+  }
+  const errBanner =
+    ctx.err === formSlug
+      ? `<div class="sb-form-err">✗ 提交失败,请检查必填项后重试。</div>`
+      : "";
+  const fieldsHtml = (form.fields ?? []).map(renderField).join("");
+  const submitLabel = escapeHtml(
+    typeof props.submitLabel === "string" ? props.submitLabel : "提交",
+  );
+  return (
+    `<section class="sb-slot sb-form">${headingHtml(props)}${errBanner}` +
+    `<form class="sb-form-el" method="post" action="/site/forms/${escapeHtml(formSlug)}/submit-native">` +
+    `<input type="hidden" name="_next" value="${escapeHtml(ctx.pagePath)}">` +
+    fieldsHtml +
+    `<button type="submit" class="sb-form-submit">${submitLabel}</button>` +
+    `</form></section>`
+  );
+}
+
+async function renderOneSlot(tag: string, ctx: SlotContext): Promise<string> {
   const block = attr(tag, "data-sb-block");
   const props = parseProps(attr(tag, "data-sb-props"));
   switch (block) {
     case "productGrid":
-      return renderProductGrid(tenantSlug, props, lang);
+      return renderProductGrid(ctx.tenantSlug, props, ctx.lang);
     case "blogList":
-      return renderBlogList(tenantSlug, props, lang);
-    // quoteForm / contactForm 等交互块:需原生表单 + 后端 PRG,归 P1b。未知 → 清空。
+      return renderBlogList(ctx.tenantSlug, props, ctx.lang);
+    case "contactForm":
+    case "quoteForm": // 均为 formSlug 驱动的原生表单(quoteForm=询价用途,同机制)
+      return renderContactForm(ctx, props);
     default:
-      return "";
+      return ""; // 未知 → 清空,不报错
   }
 }
 
 // custom 页 body HTML 内的插槽占位 → 静态区块 HTML。无插槽原样返回。
 export async function renderCustomSlots(
   html: string,
-  tenantSlug: string,
-  lang?: string,
+  ctx: SlotContext,
 ): Promise<string> {
   const matches = [...html.matchAll(SLOT_RE)];
   if (matches.length === 0) return html;
   const rendered = await Promise.all(
-    matches.slice(0, MAX_SLOTS).map((m) => renderOneSlot(m[0], tenantSlug, lang)),
+    matches.slice(0, MAX_SLOTS).map((m) => renderOneSlot(m[0], ctx)),
   );
   let out = "";
   let last = 0;

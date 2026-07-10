@@ -440,14 +440,40 @@ function DirectUse() {
 /* ---------------------------------------------------------------- pricing */
 
 function Pricing() {
+  // 建议价(Kevin 2026-07,可后期在此调整):人民币/月,年付 8 折。三档边界=租户数 / 赠送 AI 额度 /
+  // 建站模块 / SALES 角色 + 跨租户报表 / 白标。数字为运营方(转售者)视角,AI 用量另按 credits 计量。
   const tiers = [
-    { name: "入门", note: "小团队起步", featured: false, items: ["少量租户", "基础 AI 额度", "核心建站模块"] },
-    { name: "专业", note: "成长中的运营方", featured: true, items: ["更多租户", "含 AI 资源包", "全部建站模块"] },
-    { name: "旗舰 / 白标", note: "规模化转售", featured: false, items: ["不限租户 + SALES 角色", "跨租户用量报表", "优先支持"] },
+    {
+      name: "入门",
+      note: "小团队起步",
+      price: "¥299",
+      featured: false,
+      items: ["3 个租户站点", "每月赠 5,000 AI credits", "核心建站模块（产品 / 询价 / 博客 / 页面）", "邮件支持"],
+    },
+    {
+      name: "专业",
+      note: "成长中的运营方",
+      price: "¥899",
+      featured: true,
+      items: ["15 个租户站点", "每月赠 30,000 AI credits", "全部建站模块（+ 阶梯价目表 / 客户分组 / 表单）", "多语言 SEO + AI 建站向导", "优先支持"],
+    },
+    {
+      name: "旗舰 / 白标",
+      note: "规模化转售",
+      price: "¥2,999",
+      featured: false,
+      items: ["不限租户 + SALES 角色", "跨租户用量报表 + 成本看板", "独立品牌 / 自有域名白标", "专属客户经理"],
+    },
+  ];
+  // AI 资源包(叠加购买,量大折优;建议价可调)。
+  const packs = [
+    { credits: "10,000", price: "¥99" },
+    { credits: "50,000", price: "¥429" },
+    { credits: "200,000", price: "¥1,499" },
   ];
   return (
     <Section id="pricing">
-      <Heading eyebrow="定价" title="透明、可预测的定价" lead="AI 用量单独计量，购买前用上方计算器预估；失败或明显错误结果不计费。" />
+      <Heading eyebrow="定价" title="透明、可预测的定价" lead="套餐按月订阅(年付 8 折);AI 用量单独按 credits 计量,购买前用上方计算器预估,失败或明显错误结果不计费。" />
       <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
         {tiers.map((t) => (
           <div
@@ -465,7 +491,8 @@ function Pricing() {
             </div>
             <p className="mt-1 text-sm text-text-soft">{t.note}</p>
             <div className="mt-5 flex items-baseline gap-1">
-              <span className="text-3xl font-extrabold text-text">价格待定</span>
+              <span className="text-3xl font-extrabold text-text">{t.price}</span>
+              <span className="text-sm text-text-soft">/ 月起</span>
             </div>
             <ul className="mt-6 space-y-3 text-sm text-text-soft">
               {t.items.map((it) => (
@@ -480,9 +507,21 @@ function Pricing() {
           </div>
         ))}
       </div>
-      <p className="mt-6 text-sm text-text-soft">
-        + AI 资源包可叠加购买（按 credits 计量）。具体档位与权益即将公布。
-      </p>
+      <div className="mt-8 site-card p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-base font-bold text-text">AI 资源包</h3>
+          <span className="text-xs text-text-soft">按 credits 计量 · 可随时叠加 · 量大更优惠</span>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {packs.map((p) => (
+            <div key={p.credits} className="rounded-xl border border-border bg-surface p-4">
+              <div className="font-mono text-lg font-bold text-text">{p.price}</div>
+              <div className="mt-0.5 text-xs text-text-soft">{p.credits} credits</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="mt-4 text-xs text-text-soft/80">* 以上为建议价,最终价格与权益以正式商务为准。</p>
     </Section>
   );
 }
@@ -495,7 +534,7 @@ function Faq() {
     { q: "AI 出错也扣费吗？", a: "失败或明显错误的结果不计费、可补偿，不让平台 bug 由你买单。" },
     { q: "支持多语言吗？", a: "支持多语言内容 + hreflang + AI 翻译，SEO 友好，天生面向跨境。" },
     { q: "上线要多久？", a: "选模板 → 配主题 → 传内容，最快几分钟即可上线一个站。" },
-    { q: "白标怎么收费？", a: "按套餐档位订阅 + AI 用量计量，具体价格即将公布，可先咨询。" },
+    { q: "白标怎么收费？", a: "按套餐档位订阅（入门 / 专业 / 旗舰·白标，见定价区）+ AI 用量按 credits 计量；旗舰档含 SALES 角色、跨租户报表与自有域名白标。年付 8 折。" },
   ];
   return (
     <Section id="faq" className="bg-surface/30">

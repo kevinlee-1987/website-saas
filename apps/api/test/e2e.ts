@@ -62,6 +62,12 @@ async function resetToDefaultTheme(token: string, slug: string) {
 }
 
 async function main() {
+  console.log('=== 健康检查(公开、免鉴权、免限流) ===');
+  const live = await req('GET', '/health');
+  check('GET /health → 200 status:ok', live.status === 200 && live.json?.status === 'ok', live.status);
+  const ready = await req('GET', '/health/ready');
+  check('GET /health/ready → 200 db:up', ready.status === 200 && ready.json?.db === 'up', ready.status);
+
   console.log('=== T1.1 / 认证 ===');
 
   // 5) 租户 OWNER 登录

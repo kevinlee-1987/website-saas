@@ -7,9 +7,17 @@ import helmet from 'helmet';
 import * as fs from 'fs';
 import { AppModule } from './app.module';
 import { UPLOADS_ROOT, UPLOADS_ROUTE } from './media/uploads.config';
+import { AllExceptionsFilter } from './common/observability/all-exceptions.filter';
+import { initSentry } from './common/observability/sentry';
 
 async function bootstrap() {
+  // 错误上报(env 门控):设了 SENTRY_DSN 且装了 @sentry/node 才生效,否则 no-op。
+  await initSentry();
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // 全局异常过滤器:5xx 记堆栈 + 上报,杜绝生产 500 静默丢失(响应体不变)。
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   // P0-2:helmet 安全响应头。crossOriginResourcePolicy 放宽到 cross-origin,
   // 否则 web(:3200)跨源加载 /uploads 图片会被默认 same-origin 策略挡掉。

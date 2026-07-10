@@ -17,6 +17,8 @@ import { PageModule } from './page/page.module';
 import { FormModule } from './form/form.module';
 import { TenantResolveMiddleware } from './tenant/tenant-resolve.middleware';
 import { PayloadGuardMiddleware } from './common/payload-guard.middleware';
+import { ObservabilityModule } from './common/observability/observability.module';
+import { RequestContextMiddleware } from './common/observability/request-context.middleware';
 
 @Module({
   imports: [
@@ -27,6 +29,7 @@ import { PayloadGuardMiddleware } from './common/payload-guard.middleware';
       skipIf: () => process.env.THROTTLE_DISABLED === '1',
     }),
     ScheduleModule.forRoot(),
+    ObservabilityModule,
     NotificationsModule,
     PrismaModule,
     AuthModule,
@@ -45,9 +48,9 @@ import { PayloadGuardMiddleware } from './common/payload-guard.middleware';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    // 全局:先做负载防护(拒原型污染键),再解析租户(子域名 / X-Tenant-Slug)
+    // 全局:先赋 requestId + 访问日志,再做负载防护(拒原型污染键),最后解析租户。
     consumer
-      .apply(PayloadGuardMiddleware, TenantResolveMiddleware)
+      .apply(RequestContextMiddleware, PayloadGuardMiddleware, TenantResolveMiddleware)
       .forRoutes('*');
   }
 }

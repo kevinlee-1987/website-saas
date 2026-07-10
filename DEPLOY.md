@@ -161,6 +161,13 @@ sudo systemctl reload caddy
 
 ## 9. 运维须知
 
+- **健康检查**:`GET /health`(liveness,进程存活即 200,免鉴权/免限流)、`GET /health/ready`
+  (readiness,探 DB,不通 → 503)。PM2 `max_restarts` / Caddy 上游探活 / uptime 监控指向 `/health`;
+  接流判定用 `/health/ready`。
+- **错误上报**:未捕获 5xx 会记结构化堆栈日志(`[Exception]` + `[HTTP]` 同 `reqId` 串联)。
+  接 Sentry:`cd apps/api && npm i @sentry/node`,并在 `.env` 填 `SENTRY_DSN`(留空则仅日志、不上报)。
+- **访问日志**:4xx/5xx 恒输出结构化 JSON(reqId/method/path/status/ms/租户);`LOG_HTTP=1` 打全部请求
+  (接入日志采集/ELK 时开)。每个响应带 `x-request-id`,便于工单排障串联。
 - **JWT_SECRET 轮换**会使所有已登录会话失效(需重新登录)——生产轮换需提前通知。
 - **登录限流** 5 次/分钟/IP;批量自动化测试用 `THROTTLE_DISABLED=1`(仅测试环境,生产勿设)。
 - **媒体上传**落 `apps/api/uploads/{tenantId}/`;生产建议挂独立磁盘卷或接对象存储(后置)。

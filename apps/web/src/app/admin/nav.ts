@@ -80,6 +80,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "商务",
     items: [
+      // 线索横跨 forms/quote 两个模块,任一开启都会产生线索 → 不做 module 门控。
+      { href: "/admin/leads", label: "线索", icon: "leads", minRoles: MANAGE, enabled: true },
       { href: "/admin/quotes", label: "询价订单", icon: "invoice", minRoles: MANAGE, enabled: true, module: "quote" },
       { href: "/admin/customer-groups", label: "客户分组", icon: "tag", minRoles: MANAGE, enabled: true, module: "customerGroup" },
       { href: "/admin/customers", label: "买家账号", icon: "buyer", minRoles: MANAGE, enabled: true, module: "customerGroup" },
@@ -138,4 +140,6 @@ export const ICONS: Record<string, string> = {
   buyer: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6",
   // tiers — 阶梯价目表。
   tiers: "M3 17h4v4H3zM10 11h4v10h-4zM17 5h4v16h-4z",
+  // leads — 线索漏斗(CRM)。
+  leads: "M3 4h18l-7 8v7l-4 2v-9z",
 };

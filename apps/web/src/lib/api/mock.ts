@@ -7,6 +7,17 @@ import type {
   MfaSetupResult,
   MfaEnableResult,
   AuditEventDto,
+  LeadOwnerRef,
+  LeadSource,
+  LeadStage,
+  LeadDto,
+  LeadDetailDto,
+  LeadListQuery,
+  LeadListResult,
+  CreateLeadDto,
+  UpdateLeadDto,
+  AddLeadNoteDto,
+  LeadFunnelReport,
   BackgroundJobDto,
   RevisionEntityType,
   ContentRevisionDto,
@@ -150,6 +161,7 @@ import type {
   PortalQuoteDto,
   CreatePortalQuoteDto,
 } from "./types";
+import { LEAD_STAGES } from "./types";
 import {
   getCustomerToken,
   getCustomer,
@@ -1432,6 +1444,91 @@ function saveTopups() {
   window.localStorage.setItem(TOPUP_KEY, JSON.stringify(topups));
 }
 
+
+// ---------------------------------------------------------------------------
+// CRM 线索(节点 7.2)。Demo 用内存态:刷新即回到种子数据,不落 localStorage ——
+// 线索含买家 PII,演示模式不做本地持久化。漏斗算法与后端同口径(见 crm.contract)。
+// ---------------------------------------------------------------------------
+const LEAD_OWNER: LeadOwnerRef = { userId: "u_owner", email: "owner@demo.com", name: "Demo Owner" };
+
+function seedLeads(): LeadDetailDto[] {
+  const day = 86_400_000;
+  const t = (d: number) => new Date(Date.now() - d * day).toISOString();
+  const base = (
+    id: string,
+    stage: LeadStage,
+    source: LeadSource,
+    name: string,
+    email: string,
+    extra: Partial<LeadDetailDto> = {},
+  ): LeadDetailDto => ({
+    id,
+    source,
+    buyerName: name,
+    buyerEmail: email,
+    stage,
+    currency: "USD",
+    createdAt: t(12),
+    stageChangedAt: t(2),
+    lastActivityAt: t(2),
+    activities: [
+      { id: rid("act"), type: "CREATED", toStage: "NEW", body: "来自演示数据", createdAt: t(12) },
+    ],
+    ...extra,
+  });
+  return [
+    base("lead_1", "WON", "QUOTE", "李外贸", "li@buyer-demo.com", {
+      buyerCompany: "Pacific Trading Co.",
+      owner: LEAD_OWNER,
+      value: 12800,
+      closedAt: t(1),
+      activities: [
+        { id: rid("act"), type: "CREATED", toStage: "NEW", body: "来自询价单", createdAt: t(12) },
+        { id: rid("act"), type: "STAGE_CHANGE", fromStage: "NEW", toStage: "QUOTED", body: "询价单状态变为 QUOTED", actor: LEAD_OWNER, createdAt: t(5) },
+        { id: rid("act"), type: "STAGE_CHANGE", fromStage: "QUOTED", toStage: "WON", body: "询价单状态变为 ACCEPTED", actor: LEAD_OWNER, createdAt: t(1) },
+      ],
+    }),
+    base("lead_2", "QUOTED", "QUOTE", "陈采购", "chen@buyer-demo.com", {
+      buyerCompany: "Nordic Import AB",
+      owner: LEAD_OWNER,
+      value: 6400,
+    }),
+    base("lead_3", "CONTACTED", "FORM", "王工", "wang@buyer-demo.com", {
+      buyerCompany: "华东机械",
+      buyerPhone: "+86 138 0000 0000",
+    }),
+    base("lead_4", "NEW", "FORM", "Maria Santos", "maria@buyer-demo.com", {
+      buyerCompany: "Santos Distribuidora",
+    }),
+    base("lead_5", "LOST", "MANUAL", "展会名片", "expo@buyer-demo.com", {
+      lostReason: "预算不足",
+      closedAt: t(3),
+    }),
+  ];
+}
+
+let leads: LeadDetailDto[] = seedLeads();
+
+// 阶梯:LOST 不在其上(与后端 crm.service 同口径)。
+const LEAD_LADDER: LeadStage[] = ["NEW", "CONTACTED", "QUALIFIED", "QUOTED", "WON"];
+
+function leadReached(lead: LeadDetailDto, target: LeadStage): boolean {
+  if (lead.stage === target) return true;
+  if (lead.activities.some((a) => a.toStage === target)) return true;
+  const ci = LEAD_LADDER.indexOf(lead.stage);
+  const ti = LEAD_LADDER.indexOf(target);
+  return ci >= 0 && ti >= 0 && ci >= ti;
+}
+
+function round4(n: number): number {
+  return Math.round(n * 10_000) / 10_000;
+}
+
+function stripLead(lead: LeadDetailDto): LeadDto {
+  const { activities: _activities, ...rest } = lead;
+  return { ...rest };
+}
+
 export const mockClient: ApiClient = {
   async login(dto: LoginDto): Promise<AuthResult> {
     await delay();
@@ -1751,6 +1848,221 @@ export const mockClient: ApiClient = {
   },
   async restoreContentRevision(_type: RevisionEntityType, _id: string, version: number) {
     await delay(); return { version: version + 1, restoredFromVersion: version };
+  },
+
+  // ---- CRM 线索(演示态:过滤/分页/流水/漏斗均按真实口径算)----
+  async listLeads(query?: LeadListQuery): Promise<LeadListResult> {
+    await delay(160);
+    let rows = [...leads];
+    if (query?.stage) rows = rows.filter((l) => l.stage === query.stage);
+    if (query?.source) rows = rows.filter((l) => l.source === query.source);
+    if (query?.ownerUserId) {
+      rows =
+        query.ownerUserId === "unassigned"
+          ? rows.filter((l) => !l.owner)
+          : rows.filter((l) => l.owner?.userId === query.ownerUserId);
+    }
+    if (query?.q) {
+      const q = query.q.trim().toLowerCase();
+      rows = rows.filter((l) =>
+        [l.buyerName, l.buyerEmail, l.buyerCompany ?? ""].some((v) =>
+          v.toLowerCase().includes(q),
+        ),
+      );
+    }
+    rows.sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt));
+    const total = rows.length;
+    const offset = Math.max(query?.offset ?? 0, 0);
+    const limit = Math.min(Math.max(query?.limit ?? 50, 1), 200);
+    return { items: rows.slice(offset, offset + limit).map(stripLead), total };
+  },
+
+  async getLead(id: string): Promise<LeadDetailDto> {
+    await delay(140);
+    const lead = leads.find((l) => l.id === id);
+    if (!lead) throw new NotFoundError("线索不存在");
+    return structuredClone(lead);
+  },
+
+  async createLead(dto: CreateLeadDto): Promise<LeadDto> {
+    await delay(180);
+    const ts = now();
+    const lead: LeadDetailDto = {
+      id: rid("lead"),
+      source: "MANUAL",
+      buyerName: dto.buyerName,
+      buyerEmail: dto.buyerEmail,
+      buyerCompany: dto.buyerCompany,
+      buyerPhone: dto.buyerPhone,
+      stage: "NEW",
+      owner: dto.ownerUserId ? LEAD_OWNER : undefined,
+      value: dto.value,
+      currency: dto.currency ?? "USD",
+      createdAt: ts,
+      stageChangedAt: ts,
+      lastActivityAt: ts,
+      activities: [
+        {
+          id: rid("act"),
+          type: "CREATED",
+          toStage: "NEW",
+          body: dto.note ?? "手工建单",
+          actor: LEAD_OWNER,
+          createdAt: ts,
+        },
+      ],
+    };
+    leads = [lead, ...leads];
+    return stripLead(lead);
+  },
+
+  async updateLead(id: string, dto: UpdateLeadDto): Promise<LeadDetailDto> {
+    await delay(180);
+    const lead = leads.find((l) => l.id === id);
+    if (!lead) throw new NotFoundError("线索不存在");
+    const ts = now();
+
+    if (dto.stage && dto.stage !== lead.stage) {
+      lead.activities.unshift({
+        id: rid("act"),
+        type: "STAGE_CHANGE",
+        fromStage: lead.stage,
+        toStage: dto.stage,
+        actor: LEAD_OWNER,
+        createdAt: ts,
+      });
+      lead.stage = dto.stage;
+      lead.stageChangedAt = ts;
+      lead.closedAt = dto.stage === "WON" || dto.stage === "LOST" ? ts : undefined;
+    }
+    if (dto.ownerUserId !== undefined) {
+      const next = dto.ownerUserId ? LEAD_OWNER : undefined;
+      if (next?.userId !== lead.owner?.userId) {
+        lead.activities.unshift({
+          id: rid("act"),
+          type: "OWNER_CHANGE",
+          body: next ? "负责人变更为 " + next.email : "取消负责人分配",
+          actor: LEAD_OWNER,
+          createdAt: ts,
+        });
+        lead.owner = next;
+      }
+    }
+    if (dto.value !== undefined) lead.value = dto.value ?? undefined;
+    if (dto.currency !== undefined) lead.currency = dto.currency;
+    if (dto.buyerCompany !== undefined) lead.buyerCompany = dto.buyerCompany;
+    if (dto.buyerPhone !== undefined) lead.buyerPhone = dto.buyerPhone;
+    if (dto.lostReason !== undefined) lead.lostReason = dto.lostReason;
+    if (dto.note) {
+      lead.activities.unshift({
+        id: rid("act"),
+        type: "NOTE",
+        body: dto.note,
+        actor: LEAD_OWNER,
+        createdAt: ts,
+      });
+    }
+    lead.lastActivityAt = ts;
+    return structuredClone(lead);
+  },
+
+  async addLeadNote(id: string, dto: AddLeadNoteDto): Promise<LeadDetailDto> {
+    await delay(160);
+    const lead = leads.find((l) => l.id === id);
+    if (!lead) throw new NotFoundError("线索不存在");
+    const ts = now();
+    lead.activities.unshift({
+      id: rid("act"),
+      type: "NOTE",
+      body: dto.body,
+      actor: LEAD_OWNER,
+      createdAt: ts,
+    });
+    lead.lastActivityAt = ts;
+    return structuredClone(lead);
+  },
+
+  async getLeadFunnel(from?: string, to?: string): Promise<LeadFunnelReport> {
+    await delay(200);
+    const toDate = to ? new Date(to) : new Date();
+    const fromDate = from
+      ? new Date(from)
+      : new Date(toDate.getTime() - 90 * 86_400_000);
+    const rows = leads.filter((l) => {
+      const t = new Date(l.createdAt).getTime();
+      return t >= fromDate.getTime() && t < toDate.getTime();
+    });
+
+    const total = rows.length;
+    const won = rows.filter((l) => l.stage === "WON").length;
+    const lost = rows.filter((l) => l.stage === "LOST").length;
+    const stages = LEAD_STAGES.map((stage) => {
+      const reached = rows.filter((l) => leadReached(l, stage)).length;
+      return {
+        stage,
+        current: rows.filter((l) => l.stage === stage).length,
+        reached,
+        reachedRate: total ? round4(reached / total) : 0,
+      };
+    });
+
+    const group = (
+      keyOf: (l: LeadDetailDto) => string,
+      labelOf: (k: string) => string,
+    ) => {
+      const acc = new Map<string, { total: number; won: number }>();
+      for (const l of rows) {
+        const key = keyOf(l);
+        const cur = acc.get(key) ?? { total: 0, won: 0 };
+        cur.total += 1;
+        if (l.stage === "WON") cur.won += 1;
+        acc.set(key, cur);
+      }
+      return [...acc.entries()]
+        .map(([key, v]) => ({
+          key,
+          label: labelOf(key),
+          total: v.total,
+          won: v.won,
+          winRate: v.total ? round4(v.won / v.total) : 0,
+        }))
+        .sort((a, b) => b.total - a.total);
+    };
+
+    const closed = rows.filter((l) => l.closedAt);
+    return {
+      from: fromDate.toISOString(),
+      to: toDate.toISOString(),
+      total,
+      won,
+      lost,
+      open: total - won - lost,
+      winRate: total ? round4(won / total) : 0,
+      wonValue: rows
+        .filter((l) => l.stage === "WON")
+        .reduce((acc, l) => acc + (l.value ?? 0), 0),
+      avgHoursToClose: closed.length
+        ? round4(
+            closed.reduce(
+              (acc, l) =>
+                acc +
+                (new Date(l.closedAt!).getTime() -
+                  new Date(l.createdAt).getTime()) /
+                  3_600_000,
+              0,
+            ) / closed.length,
+          )
+        : undefined,
+      stages,
+      bySource: group(
+        (l) => l.source,
+        (k) => k,
+      ),
+      byOwner: group(
+        (l) => l.owner?.userId ?? "unassigned",
+        (k) => (k === "unassigned" ? "未分配" : LEAD_OWNER.name ?? LEAD_OWNER.email),
+      ),
+    };
   },
 
   async getPlatformSubscription(tenantId: string): Promise<SubscriptionDto> {

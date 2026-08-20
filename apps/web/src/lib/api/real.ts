@@ -15,6 +15,14 @@ import type {
   MfaSetupResult,
   MfaEnableResult,
   AuditEventDto,
+  LeadDto,
+  LeadDetailDto,
+  LeadListQuery,
+  LeadListResult,
+  CreateLeadDto,
+  UpdateLeadDto,
+  AddLeadNoteDto,
+  LeadFunnelReport,
   BackgroundJobDto,
   RevisionEntityType,
   ContentRevisionDto,
@@ -520,6 +528,39 @@ export const realClient: ApiClient = {
     request<BackgroundJobDto>(`/platform/jobs/${encodeURIComponent(id)}/retry`, {
       method: "POST", platform: true,
     }),
+  // ---- CRM 线索(ADMIN+;租户作用域由 X-Tenant-Slug 决定) ----
+  listLeads: (query?: LeadListQuery) => {
+    const qs = new URLSearchParams();
+    if (query?.stage) qs.set("stage", query.stage);
+    if (query?.source) qs.set("source", query.source);
+    if (query?.ownerUserId) qs.set("ownerUserId", query.ownerUserId);
+    if (query?.q) qs.set("q", query.q);
+    if (query?.limit !== undefined) qs.set("limit", String(query.limit));
+    if (query?.offset !== undefined) qs.set("offset", String(query.offset));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<LeadListResult>(`/admin/leads${suffix}`);
+  },
+  getLead: (id: string) =>
+    request<LeadDetailDto>(`/admin/leads/${encodeURIComponent(id)}`),
+  createLead: (dto: CreateLeadDto) =>
+    request<LeadDto>("/admin/leads", { method: "POST", body: dto }),
+  updateLead: (id: string, dto: UpdateLeadDto) =>
+    request<LeadDetailDto>(`/admin/leads/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: dto,
+    }),
+  addLeadNote: (id: string, dto: AddLeadNoteDto) =>
+    request<LeadDetailDto>(`/admin/leads/${encodeURIComponent(id)}/notes`, {
+      method: "POST",
+      body: dto,
+    }),
+  getLeadFunnel: (from?: string, to?: string) => {
+    const qs = new URLSearchParams();
+    if (from) qs.set("from", from);
+    if (to) qs.set("to", to);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<LeadFunnelReport>(`/admin/leads/funnel${suffix}`);
+  },
   listContentRevisions: async (type: RevisionEntityType, id: string) =>
     (await request<{ items: ContentRevisionDto[] }>(`/admin/content-revisions/${type}/${encodeURIComponent(id)}`)).items,
   diffContentRevisions: (type: RevisionEntityType, id: string, from: number, to: number) =>

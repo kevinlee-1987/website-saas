@@ -1,5 +1,12 @@
 import type { BadgeTone } from "@site-builder/ui";
-import type { PublishStatus, QuoteStatus, OrderStatus } from "@/lib/api";
+import type {
+  PublishStatus,
+  QuoteStatus,
+  OrderStatus,
+  LeadStage,
+  LeadSource,
+  LeadActivityType,
+} from "@/lib/api";
 
 // ---- publish status (products + posts share the same state machine) ----
 export const PUBLISH_LABEL: Record<PublishStatus, string> = {
@@ -69,3 +76,35 @@ export function nextOrderStatus(s: OrderStatus): OrderStatus | null {
   const i = ORDER_FLOW.indexOf(s);
   return i >= 0 && i < ORDER_FLOW.length - 1 ? ORDER_FLOW[i + 1] : null;
 }
+
+// ---- CRM 线索(节点 7.2)----
+export const LEAD_STAGE_LABEL: Record<LeadStage, string> = {
+  NEW: "新线索",
+  CONTACTED: "已联系",
+  QUALIFIED: "已确认意向",
+  QUOTED: "已报价",
+  WON: "赢单",
+  LOST: "丢单",
+};
+
+export const LEAD_STAGE_TONE: Record<LeadStage, BadgeTone> = {
+  NEW: "neutral",
+  CONTACTED: "info",
+  QUALIFIED: "brand",
+  QUOTED: "warning",
+  WON: "success",
+  LOST: "danger",
+};
+
+export const LEAD_SOURCE_LABEL: Record<LeadSource, string> = {
+  FORM: "表单询盘",
+  QUOTE: "询价单",
+  MANUAL: "手工录入",
+};
+
+export const LEAD_ACTIVITY_LABEL: Record<LeadActivityType, string> = {
+  CREATED: "建单",
+  NOTE: "备注",
+  STAGE_CHANGE: "阶段变更",
+  OWNER_CHANGE: "负责人变更",
+};

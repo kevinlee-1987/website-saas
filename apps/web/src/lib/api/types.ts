@@ -275,3 +275,25 @@ export type {
   AgentExecuteResultDto,
   AgentToolDef,
 } from "@contracts/ai.contract";
+
+// ---- CRM 线索与转化漏斗 (节点 7.2) ----
+export type {
+  LeadSource,
+  LeadStage,
+  LeadActivityType,
+  LeadOwnerRef,
+  LeadActivityDto,
+  LeadDto,
+  LeadDetailDto,
+  LeadListQuery,
+  LeadListResult,
+  CreateLeadDto,
+  UpdateLeadDto,
+  AddLeadNoteDto,
+  LeadFunnelStage,
+  LeadFunnelBreakdownItem,
+  LeadFunnelReport,
+} from "@contracts/crm.contract";
+
+// Runtime value (漏斗阶段顺序) — 供 UI 按契约顺序渲染阶段列。
+export { LEAD_STAGES } from "@contracts/crm.contract";

@@ -5,6 +5,14 @@ import type {
   MfaSetupResult,
   MfaEnableResult,
   AuditEventDto,
+  LeadDto,
+  LeadDetailDto,
+  LeadListQuery,
+  LeadListResult,
+  CreateLeadDto,
+  UpdateLeadDto,
+  AddLeadNoteDto,
+  LeadFunnelReport,
   BackgroundJobDto,
   RevisionEntityType,
   ContentRevisionDto,
@@ -218,6 +226,14 @@ export interface ApiClient {
   listContentRevisions(type: RevisionEntityType, id: string): Promise<ContentRevisionDto[]>;
   diffContentRevisions(type: RevisionEntityType, id: string, from: number, to: number): Promise<ContentRevisionDiffDto>;
   restoreContentRevision(type: RevisionEntityType, id: string, version: number): Promise<{ version: number; restoredFromVersion: number }>;
+
+  // ---- CRM 线索 (节点 7.2;ADMIN+,线索含买家 PII) ----
+  listLeads(query?: LeadListQuery): Promise<LeadListResult>;
+  getLead(id: string): Promise<LeadDetailDto>;
+  createLead(dto: CreateLeadDto): Promise<LeadDto>;
+  updateLead(id: string, dto: UpdateLeadDto): Promise<LeadDetailDto>;
+  addLeadNote(id: string, dto: AddLeadNoteDto): Promise<LeadDetailDto>;
+  getLeadFunnel(from?: string, to?: string): Promise<LeadFunnelReport>;
 
   // ---- tenant member management (OWNER; scoped by X-Tenant-Slug) ----
   listMembers(): Promise<MemberDto[]>;

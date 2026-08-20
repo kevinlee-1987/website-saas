@@ -3,6 +3,7 @@ import {
   S3Client,
   PutObjectCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
 } from '@aws-sdk/client-s3';
 import * as fs from 'fs';
 import { dirname, join } from 'path';
@@ -76,6 +77,22 @@ export class StorageService {
     fs.mkdirSync(dirname(full), { recursive: true });
     fs.writeFileSync(full, body);
     return `${UPLOADS_ROUTE}/${key}`;
+  }
+
+  // 回读原始字节(派生图管线用)。key 与 put() 同一套:{tenantId}/{uuid}.{ext}。
+  // 找不到对象 → 抛错,由任务队列按退避重试;不静默返回空 Buffer。
+  async get(key: string): Promise<Buffer> {
+    if (this.isCloud && this.client) {
+      const out = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      const body = out.Body as unknown as AsyncIterable<Uint8Array> | undefined;
+      if (!body) throw new Error(`对象存储读取为空: ${key}`);
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of body) chunks.push(chunk);
+      return Buffer.concat(chunks);
+    }
+    return fs.promises.readFile(join(UPLOADS_ROOT, key));
   }
 
   async remove(key: string): Promise<void> {

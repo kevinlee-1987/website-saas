@@ -60,6 +60,7 @@ model Tenant {
   forms       Form[]
   formSubmissions FormSubmission[]
   mediaAssets MediaAsset[]
+  mediaDerivatives MediaDerivative[]
   topupRequests CreditTopupRequest[]
   customerGroups CustomerGroup[]
   customers     Customer[]
@@ -853,16 +854,55 @@ model MediaAsset {
   id        String   @id @default(cuid())
   tenantId  String
   url       String
+  storageKey String?                           // 对象存储/本地磁盘的 key(派生图管线按它回读原图;旧数据为空时从 url 反解)
   mimeType  String
   width     Int?
   height    Int?
   alt       String?                            // SEO 友好
   size      Int?
+  derivativeStatus DerivativeStatus @default(SKIPPED)  // 图片=PENDING→READY/FAILED;非图片=SKIPPED
   createdAt DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  derivatives MediaDerivative[]
 
   @@index([tenantId])
+}
+
+// 派生图(节点 7.3):由后台任务用 sharp 转码生成,原图永不覆盖。
+// 一个原图 × 一种规格 = 一行(unique),重跑任务幂等覆盖。
+model MediaDerivative {
+  id           String   @id @default(cuid())
+  tenantId     String
+  mediaAssetId String
+  kind         DerivativeKind
+  url          String
+  storageKey   String
+  mimeType     String
+  width        Int
+  height       Int
+  size         Int
+  createdAt    DateTime @default(now())
+
+  tenant Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset  MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([mediaAssetId, kind])
+  @@index([tenantId])
+}
+
+// 派生规格:统一转 WebP,按宽度分档(高度等比,不放大超过原图)。
+enum DerivativeKind {
+  THUMB  // 320w  列表缩略
+  MEDIUM // 800w  详情主图
+  LARGE  // 1600w 大图/高分屏
+}
+
+enum DerivativeStatus {
+  SKIPPED // 非图片,不进管线
+  PENDING // 已入队,待转码
+  READY   // 全部规格就绪
+  FAILED  // 重试耗尽仍失败(可在后台重试该任务)
 }
 
 // ============================================================

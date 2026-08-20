@@ -1,5 +1,5 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from './prisma/prisma.module';
@@ -15,6 +15,8 @@ import { AiModule } from './ai/ai.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PageModule } from './page/page.module';
 import { CustomTemplateModule } from './custom-template/custom-template.module';
+import { CacheModule } from './common/cache/cache.module';
+import { WriteInvalidateInterceptor } from './common/cache/write-invalidate.interceptor';
 import { CrmModule } from './crm/crm.module';
 import { FormModule } from './form/form.module';
 import { ComplianceModule } from './compliance/compliance.module';
@@ -43,6 +45,7 @@ import { ContentRevisionModule } from './content-revision/content-revision.modul
     ContentRevisionModule,
     NotificationsModule,
     PrismaModule,
+    CacheModule,
     BillingModule,
     AuthModule,
     TenantModule,
@@ -60,7 +63,11 @@ import { ContentRevisionModule } from './content-revision/content-revision.modul
     ComplianceModule,
     ResellerModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // 写后失效:任何成功的租户写请求都让该租户公开读缓存失效(节点 7.3)。
+    { provide: APP_INTERCEPTOR, useClass: WriteInvalidateInterceptor },
+  ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

@@ -6,10 +6,12 @@ import {
   Query,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { BlogService } from './blog.service';
 import { ModuleGuard } from '../common/module-access.guard';
 import { RequireModule } from '../common/decorators';
+import { PublicCacheInterceptor } from '../common/cache/public-cache.interceptor';
 import type { AppRequest } from '../common/request.types';
 
 // 公开站点文章读端点:按子域名 / X-Tenant-Slug 解析租户,无需登录。
@@ -19,6 +21,7 @@ import type { AppRequest } from '../common/request.types';
 @Controller('site')
 @UseGuards(ModuleGuard)
 @RequireModule('blog')
+@UseInterceptors(PublicCacheInterceptor)
 export class SiteBlogController {
   constructor(private readonly blog: BlogService) {}
 

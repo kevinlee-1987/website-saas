@@ -6,6 +6,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { deliverEmail, type SendEmailInput } from '../notifications/email.transport';
 import { ContentRevisionService, type RevisionEntityType } from '../content-revision/content-revision.service';
 import { CustomTemplateService } from '../custom-template/custom-template.service';
+import { CacheService } from '../common/cache/cache.service';
+import { DerivativeService } from '../media/derivative.service';
 
 @Injectable()
 export class JobWorkerService {
@@ -17,6 +19,8 @@ export class JobWorkerService {
     private readonly prisma: PrismaService,
     private readonly revisions: ContentRevisionService,
     private readonly customTemplates: CustomTemplateService,
+    private readonly cache: CacheService,
+    private readonly derivatives: DerivativeService,
   ) {}
 
   @Interval(500)
@@ -77,6 +81,21 @@ export class JobWorkerService {
       await deliverEmail(job.payload as unknown as SendEmailInput);
       return;
     }
+    if (job.type === 'media.derivatives') {
+      const payload = job.payload as Prisma.JsonObject;
+      const mediaAssetId = String(payload.mediaAssetId ?? '');
+      if (!mediaAssetId) throw new Error('media.derivatives 缺少 mediaAssetId');
+      try {
+        await this.derivatives.generate(mediaAssetId);
+      } catch (cause) {
+        // 重试耗尽才落 FAILED,让后台看得见;未耗尽仍抛出交给队列退避重试。
+        if (job.attempts >= job.maxAttempts) {
+          await this.derivatives.setStatus(mediaAssetId, 'FAILED');
+        }
+        throw cause;
+      }
+      return;
+    }
     if (job.type === 'publish.scheduled') {
       const payload = job.payload as Prisma.JsonObject;
       const dueAt = new Date(String(payload.dueAt));
@@ -111,6 +130,14 @@ export class JobWorkerService {
     for (const post of posts) {
       await this.freeze('post', post, this.revisions.snapshot('post', post));
     }
+
+    // 节点 7.3:定时发布走后台任务,没有请求出口,写后失效拦截器覆盖不到 —— 这里显式失效。
+    const touched = new Set<string>([
+      ...pages.map((p) => p.tenantId),
+      ...products.map((p) => p.tenantId),
+      ...posts.map((p) => p.tenantId),
+    ]);
+    await Promise.all([...touched].map((id) => this.cache.invalidateTenant(id)));
   }
 
   private async freeze(type: RevisionEntityType, entity: any, snapshot: Prisma.InputJsonValue) {

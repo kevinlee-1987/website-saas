@@ -81,6 +81,21 @@ export interface AttachSeoDto {
 // 由 packages/seo 生成器输出,前端 /site 路由暴露
 
 // ---------- 媒体库 (表由 A 建,blog/shop 引用其 url/id) ----------
+// 派生图规格(节点 7.3):统一 WebP,按宽度分档,原图始终保留。
+export type DerivativeKind = 'THUMB' | 'MEDIUM' | 'LARGE';
+
+// 派生状态:非图片 SKIPPED;图片入队 PENDING,转码完成 READY,重试耗尽 FAILED。
+export type DerivativeStatus = 'SKIPPED' | 'PENDING' | 'READY' | 'FAILED';
+
+export interface MediaDerivativeDto {
+  kind: DerivativeKind;
+  url: string;
+  width: number;
+  height: number;
+  size: number;
+  mimeType: string;
+}
+
 export interface MediaAssetDto {
   id: string;
   url: string;
@@ -89,6 +104,8 @@ export interface MediaAssetDto {
   height?: number;
   alt?: string;               // SEO 友好,必填提示
   size?: number;
+  derivativeStatus?: DerivativeStatus;
+  derivatives?: MediaDerivativeDto[];   // 就绪后回带,供 <img srcset> 用;未就绪/非图片为空
 }
 export interface CreateMediaDto {
   // 上传走 multipart;此处为元数据回写

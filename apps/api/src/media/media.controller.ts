@@ -14,6 +14,8 @@ import { randomUUID } from 'crypto';
 import { extname } from 'path';
 import { MediaService } from './media.service';
 import { StorageService } from './storage.service';
+import { DerivativeService } from './derivative.service';
+import { JobQueueService } from '../jobs/job-queue.service';
 import { CreateMediaDto, UploadMediaFieldsDto } from './dto';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { TenantRoleGuard } from '../common/tenant-role.guard';
@@ -76,6 +78,8 @@ export class MediaController {
   constructor(
     private readonly media: MediaService,
     private readonly storage: StorageService,
+    private readonly derivatives: DerivativeService,
+    private readonly jobs: JobQueueService,
   ) {}
 
   @Get()
@@ -121,14 +125,33 @@ export class MediaController {
       }
       const key = `${ctx.tenantId}/${randomUUID()}${ext}`;
       const url = await this.storage.put(key, file.buffer, file.mimetype);
-      return this.media.create(ctx, {
+
+      // 节点 7.3:图片的真实宽高由服务端解码得出,不再信前端自报(错值会让前台布局抖动)。
+      const probed =
+        kind === 'image' ? await this.derivatives.probe(file.buffer) : {};
+
+      const asset = await this.media.create(ctx, {
         url,
+        storageKey: key,
         mimeType: file.mimetype,
         size: file.size,
         alt: body.alt,
-        width: body.width,
-        height: body.height,
+        width: probed.width ?? body.width,
+        height: probed.height ?? body.height,
       });
+
+      // 转码放后台队列:上传响应不等待(大图转三档要数百毫秒到数秒)。
+      // idempotencyKey 绑定资源 id → 重复入队自动去重;失败走队列退避重试。
+      if (kind === 'image') {
+        await this.jobs.enqueue({
+          type: 'media.derivatives',
+          payload: { mediaAssetId: asset.id },
+          idempotencyKey: `media.derivatives:${asset.id}`,
+          tenantId: ctx.tenantId,
+          maxAttempts: 3,
+        });
+      }
+      return asset;
     }
 
     // 路线 B:纯元数据回写(无文件,前端已有 url)

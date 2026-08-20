@@ -107,6 +107,9 @@ async function bootstrap() {
       res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Disposition', 'attachment');
+      // 节点 7.3:文件名是 UUID,内容永不原地改写(改图=新 key)→ 可安全长缓存 + immutable,
+      // 让 CDN/浏览器彻底不再回源。删除媒体只是让 URL 404,不存在「旧内容被缓存住」的问题。
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     },
   });
 

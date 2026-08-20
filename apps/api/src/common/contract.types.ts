@@ -188,6 +188,21 @@ export interface SiteRuntimeConfig {
 }
 
 // ---- media ----
+// 派生图规格(节点 7.3):统一 WebP,按宽度分档,原图始终保留。
+export type DerivativeKind = 'THUMB' | 'MEDIUM' | 'LARGE';
+
+// 派生状态:非图片 SKIPPED;图片入队 PENDING,转码完成 READY,重试耗尽 FAILED。
+export type DerivativeStatus = 'SKIPPED' | 'PENDING' | 'READY' | 'FAILED';
+
+export interface MediaDerivativeDto {
+  kind: DerivativeKind;
+  url: string;
+  width: number;
+  height: number;
+  size: number;
+  mimeType: string;
+}
+
 export interface MediaAssetDto {
   id: string;
   url: string;
@@ -196,6 +211,8 @@ export interface MediaAssetDto {
   height?: number;
   alt?: string;
   size?: number;
+  derivativeStatus?: DerivativeStatus;
+  derivatives?: MediaDerivativeDto[];   // 就绪后回带,供 <img srcset> 用;未就绪/非图片为空
 }
 
 // ---- token payload ----

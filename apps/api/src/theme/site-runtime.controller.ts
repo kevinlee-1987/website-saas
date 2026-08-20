@@ -1,9 +1,17 @@
-import { Controller, ForbiddenException, Get, Req } from '@nestjs/common';
+import {
+  Controller,
+  ForbiddenException,
+  Get,
+  Req,
+  UseInterceptors,
+} from '@nestjs/common';
 import { ThemeService } from './theme.service';
+import { PublicCacheInterceptor } from '../common/cache/public-cache.interceptor';
 import type { AppRequest } from '../common/request.types';
 
 // 公开渲染接口:按子域名 / X-Tenant-Slug 解析租户,无需登录。
 @Controller('site')
+@UseInterceptors(PublicCacheInterceptor)
 export class SiteRuntimeController {
   constructor(private readonly theme: ThemeService) {}
 

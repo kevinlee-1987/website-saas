@@ -4,14 +4,17 @@ import {
   Get,
   Header,
   Req,
+  UseInterceptors,
 } from '@nestjs/common';
 import { SeoService } from './seo.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PublicCacheInterceptor } from '../common/cache/public-cache.interceptor';
 import type { AppRequest } from '../common/request.types';
 
 // 公开站点 SEO 产物:按子域名 / X-Tenant-Slug 解析租户,无需登录。
 // 仅聚合「中间件解析出的当前租户」内容,绝不跨租户。
 @Controller('site')
+@UseInterceptors(PublicCacheInterceptor)
 export class SiteSeoController {
   constructor(
     private readonly seo: SeoService,

@@ -6,10 +6,12 @@ import {
   Query,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { CatalogService } from './catalog.service';
 import { ModuleGuard } from '../common/module-access.guard';
 import { RequireModule } from '../common/decorators';
+import { PublicCacheInterceptor } from '../common/cache/public-cache.interceptor';
 import type { AppRequest, ResolvedTenant } from '../common/request.types';
 
 // 公开站点前台读:产品列表/详情 + 分类。无需登录。
@@ -18,6 +20,7 @@ import type { AppRequest, ResolvedTenant } from '../common/request.types';
 @Controller('site')
 @UseGuards(ModuleGuard)
 @RequireModule('products')
+@UseInterceptors(PublicCacheInterceptor)
 export class SiteProductController {
   constructor(private readonly shop: CatalogService) {}
 

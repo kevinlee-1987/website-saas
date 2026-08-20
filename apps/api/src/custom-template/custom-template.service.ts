@@ -10,12 +10,27 @@ import {
   sanitizeCustomHtml,
   sanitizeCustomCss,
 } from '../page/custom-html.sanitizer';
+import { CacheService } from '../common/cache/cache.service';
 
 // 可复用自定义模板服务。平台 SUPER_ADMIN CRUD;写入强制消毒(与 P0 custom 页同口径)。
 // 铁律:模板只存纯 markup + data-sb-* 插槽,零租户数据 → 跨租户共享不泄漏。
 @Injectable()
 export class CustomTemplateService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheService,
+  ) {}
+
+  // 共享模板是跨租户的:改内容 / 上下架 / 删除都会同时改变所有绑定它的租户的公开页。
+  // 平台侧写请求没有租户上下文,全局写后失效拦截器覆盖不到,这里显式失效受影响的租户。
+  private async invalidateBoundTenants(templateId: string): Promise<void> {
+    const rows = await this.prisma.page.findMany({
+      where: { customTemplateId: templateId },
+      select: { tenantId: true },
+      distinct: ['tenantId'],
+    });
+    await Promise.all(rows.map((r) => this.cache.invalidateTenant(r.tenantId)));
+  }
 
   // ---------- 平台(SUPER_ADMIN) ----------
   async list() {
@@ -59,6 +74,7 @@ export class CustomTemplateService {
           customCss: sanitizeCustomCss(dto.customCss),
         },
       });
+      await this.invalidateBoundTenants(id);
       return this.toDto(row);
     } catch (e) {
       this.handleUnique(e);
@@ -71,11 +87,14 @@ export class CustomTemplateService {
       where: { id },
       data: { isPublished: dto.isPublished },
     });
+    await this.invalidateBoundTenants(id);
     return this.toDto(row);
   }
 
   async remove(id: string) {
     await this.assertExists(id);
+    // 先取受影响租户,删除后 FK 置空就查不到了。
+    await this.invalidateBoundTenants(id);
     // Page.customTemplateId onDelete: SetNull → 引用页自动解绑、回退内联,不级联删页。
     await this.prisma.customTemplate.delete({ where: { id } });
     return { deleted: true as const };

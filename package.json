@@ -8,10 +8,11 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
+    "build:contracts": "tsc -p contracts/tsconfig.json",
     "build:seo": "tsc -p packages/seo/tsconfig.json",
     "build:api": "npm --prefix apps/api run build",
     "build:web": "npm --prefix apps/web run build",
-    "build": "npm run build:seo && npm run build:api && npm run build:web"
+    "build": "npm run build:contracts && npm run build:seo && npm run build:api && npm run build:web"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

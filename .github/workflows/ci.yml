@@ -69,6 +69,7 @@ jobs:
 
       - name: Build (seo + api)
         run: |
+          npm run build:contracts
           npm run build:seo
           npm run build:api
 

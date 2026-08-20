@@ -53,7 +53,7 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 **本地跑全量 e2e 的前提**(踩过):① 用 `node apps/api/dist/main.js` 起 API,不能用 tsx 直接跑 src
 (esbuild 不产 `emitDecoratorMetadata`,Nest DI 会 undefined);② 测试进程要带上根 `.env`
 (`PLATFORM_ADMIN_*` 不注入则超管登录 401,连带 32 套挂);③ AI 三套要清空真实 provider key 走 stub
-(本机 Gemini 400 → 成功路径 500);④ `commercial-domain` 需 web 起在 :3200。
+(本机 Gemini 400 → 成功路径 500);④ `commercial-domain` 需 web 起在 :3200;⑤ 改过 `contracts/` 要先 `npm run build:contracts`(API 读的是 contracts/dist)。
 
 **已锁定设计决策**（勿当 bug 改回）：split hero 固定深色、pill 头部固定圆角、Demo 只公开只读站点。见 `apps/web` 内注释与记忆 `design-decisions-locked`。
 
@@ -122,7 +122,14 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 
 ## 🟢 技术债 / 测试（非阻塞）
 
-- [ ] 契约 **7 处手抄副本漂移** —— API 侧手抄 `contracts/`(如 `contract.types.ts` 的 SiteDto 缺字段);建议把 `contracts/` 提为 workspace 包同源 import。
+- [x] **契约已同源化** —— `contracts/` 先编译到 `contracts/dist`(与 packages/seo 同一套做法),
+  API 侧 6 个镜像文件改为**纯再导出**(import 路径不变,零改动扩散);共消除约 860 行重复声明。
+  新增 `scripts/contract-drift.ts`:全量扫描 apps/api/src,把任何与契约同名的 interface/class
+  做字段集比对,已接入 `test:unit`(CI 会跑)。**抓到并修掉 4 处真漂移**:
+  SiteDto 少 5 个字段(还催生了影子类型 SiteDtoWithLocales)、ProductVariantDto 少 image、
+  CustomerJwtPayload 的 authVersion 契约没写、QuotePricingDto 的 Incoterm 费用项契约没写;
+  以及 **logoWall 区块少 heading —— 后台能填、保存时被消毒器静默丢弃(用户可见 bug)**。
+  注意:改契约后要重新 `npm run build:contracts`,否则 API 侧读到的是旧的 dist。
 - [ ] **组件/集成测试**(jsdom + testing-library)—— 覆盖 SiteShell 移动导航、区块渲染、门户价格展示;当前仅纯函数单测。
 - [ ] **孤儿 User 清理** —— 移除末位 membership 后 User(邮箱/口令)仍留;GDPR 擦除待补。
 - [ ] **表单提交自由字段 PII 精细擦除** —— `FormSubmission.data` 是自由 JSON,当前删除权未覆盖。

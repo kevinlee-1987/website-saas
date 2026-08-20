@@ -43,18 +43,6 @@ type NavItem = { label: string; url: string; children?: NavItem[] };
 // 站点语言配置默认语言(新站点未显式设定时默认英文;demo 示范站在 seed 显式设 zh)。
 const DEFAULT_LOCALE = 'en';
 
-// 本地副本 contract.types 的 SiteDto 尚未带语言字段(canonical contracts 已带);
-// 在 theme 模块内以交叉类型补齐对外形状,运行时字段与 contracts/theme.contract.ts 对齐。
-type SiteDtoWithLocales = SiteDto & {
-  publicAiEnabled: boolean;
-  publicAiDailyRequestLimit: number;
-  defaultLocale: string;
-  locales: string[];
-  headerNav: NavItem[];
-  footerNav: NavItem[];
-  modules: ModuleId[];
-};
-
 @Injectable()
 export class ThemeService {
   constructor(
@@ -267,7 +255,7 @@ export class ThemeService {
     return out;
   }
 
-  private toSiteDto(s: any): SiteDtoWithLocales {
+  private toSiteDto(s: any): SiteDto {
     const locales = this.normalizeLocales(s.locales);
     return {
       id: s.id,

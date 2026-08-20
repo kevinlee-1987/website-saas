@@ -1,105 +1,23 @@
-// contracts/crm.contract.ts 的 API 侧镜像(与契约同源同名;契约提为 workspace 包前手抄)。
-// 注意:改动必须与 contracts/crm.contract.ts 同步,否则前后端字段漂移。
+// CRM 契约:直接复用 `contracts/crm.contract.ts`(经 contracts/dist 消费),不再手抄。
+// 手抄的代价不是多写几行,而是漏字段时没有任何信号 —— 前端按契约发,后端按镜像少认一个,
+// 请求悄悄丢数据。保留本文件是为了不改动各处 import 路径。
+export type {
+  LeadSource,
+  LeadStage,
+  LeadActivityType,
+  LeadOwnerRef,
+  LeadActivityDto,
+  LeadDto,
+  LeadDetailDto,
+  LeadListResult,
+  LeadFunnelStage,
+  LeadFunnelBreakdownItem,
+  LeadFunnelReport,
+} from '../../../../contracts/dist/crm.contract';
 
-export type LeadSource = 'FORM' | 'QUOTE' | 'MANUAL';
+export { LEAD_STAGES } from '../../../../contracts/dist/crm.contract';
 
-export type LeadStage =
-  | 'NEW'
-  | 'CONTACTED'
-  | 'QUALIFIED'
-  | 'QUOTED'
-  | 'WON'
-  | 'LOST';
+import type { LeadStage } from '../../../../contracts/dist/crm.contract';
 
-// 漏斗顺序即数组顺序;WON/LOST 为终态。
-export const LEAD_STAGES: LeadStage[] = [
-  'NEW',
-  'CONTACTED',
-  'QUALIFIED',
-  'QUOTED',
-  'WON',
-  'LOST',
-];
-
+// API 内部用:终态集合。契约不需要暴露(前端按 stage 判断即可)。
 export const TERMINAL_STAGES: LeadStage[] = ['WON', 'LOST'];
-
-export type LeadActivityType =
-  | 'CREATED'
-  | 'NOTE'
-  | 'STAGE_CHANGE'
-  | 'OWNER_CHANGE';
-
-export interface LeadOwnerRef {
-  userId: string;
-  email: string;
-  name?: string;
-}
-
-export interface LeadActivityDto {
-  id: string;
-  type: LeadActivityType;
-  fromStage?: LeadStage;
-  toStage?: LeadStage;
-  body?: string;
-  actor?: LeadOwnerRef;
-  createdAt: string;
-}
-
-export interface LeadDto {
-  id: string;
-  source: LeadSource;
-  quoteId?: string;
-  formSubmissionId?: string;
-  buyerName: string;
-  buyerEmail: string;
-  buyerCompany?: string;
-  buyerPhone?: string;
-  stage: LeadStage;
-  owner?: LeadOwnerRef;
-  value?: number;
-  currency: string;
-  lostReason?: string;
-  createdAt: string;
-  stageChangedAt: string;
-  lastActivityAt: string;
-  closedAt?: string;
-}
-
-export interface LeadDetailDto extends LeadDto {
-  activities: LeadActivityDto[];
-}
-
-export interface LeadListResult {
-  items: LeadDto[];
-  total: number;
-}
-
-export interface LeadFunnelStage {
-  stage: LeadStage;
-  current: number;
-  reached: number;
-  reachedRate: number;
-}
-
-export interface LeadFunnelBreakdownItem {
-  key: string;
-  label: string;
-  total: number;
-  won: number;
-  winRate: number;
-}
-
-export interface LeadFunnelReport {
-  from: string;
-  to: string;
-  total: number;
-  won: number;
-  lost: number;
-  open: number;
-  winRate: number;
-  wonValue: number;
-  avgHoursToClose?: number;
-  stages: LeadFunnelStage[];
-  bySource: LeadFunnelBreakdownItem[];
-  byOwner: LeadFunnelBreakdownItem[];
-}

@@ -113,6 +113,13 @@ export interface QuoteDto {
 
 export interface QuotePricingDto {       // 后台出报价:填单价/确认 Incoterm 费用
   items: { productId: string; unitPrice: string }[];
+  // Incoterms 费用项(可选;不传则退化为纯货值)。后端一直支持,契约此前漏声明 ——
+  // 前端因此无法在出报价时填运费/税费,只能绕过类型。契约同源化时补齐。
+  // 均为十进制字符串:freight 为金额,三个 rate 为 [0,1) 的小数。
+  freight?: string;
+  insuranceRate?: string;
+  dutyRate?: string;
+  taxRate?: string;
   // 计价引擎复用 OEM Sales Agent 思路:含 CIF 循环依赖修正、DDP 等
 }
 

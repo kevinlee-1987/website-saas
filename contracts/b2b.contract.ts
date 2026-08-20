@@ -13,6 +13,9 @@ export interface CustomerJwtPayload {
   tenantId: string;
   email: string;
   groupId?: string;
+  // 撤权计数:与 Customer.authVersion 比对,改密/停用后旧 token 立即失效(节点 1)。
+  // 契约此前漏了这个字段,而签发的 token 一直带着它 —— 契约同源化时补齐。
+  authVersion: number;
 }
 
 // ========== 客户分组(租户后台,ADMIN+)==========

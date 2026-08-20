@@ -132,7 +132,7 @@ export class SeoService {
       },
     } as const;
 
-    const [posts, products, pages] = await Promise.all([
+    const [posts, products, pages, portfolio] = await Promise.all([
       this.prisma.post.findMany({
         where: { tenantId, status: 'PUBLISHED' },
         select: contentSelect,
@@ -146,9 +146,16 @@ export class SeoService {
         orderBy: { publishedAt: 'desc' },
         take: SITEMAP_TYPE_CAP,
       }),
-      // 通用页(关于/服务/案例…)同属可收录内容,此前一直漏收 —— 节点 7 验收补上。
+      // 通用页(关于/服务…)同属可收录内容,此前一直漏收 —— 节点 7 验收补上。
       this.prisma.page.findMany({
         where: { tenantId, status: 'PUBLISHED' },
+        select: contentSelect,
+        orderBy: { publishedAt: 'desc' },
+        take: SITEMAP_TYPE_CAP,
+      }),
+      // 案例/工程业绩:B2B 采购方常直接搜「行业 + 案例」,必须可收录。
+      this.prisma.portfolioItem.findMany({
+        where: { tenantId, status: 'PUBLISHED', deletedAt: null },
         select: contentSelect,
         orderBy: { publishedAt: 'desc' },
         take: SITEMAP_TYPE_CAP,
@@ -159,10 +166,11 @@ export class SeoService {
     if (
       posts.length === SITEMAP_TYPE_CAP ||
       products.length === SITEMAP_TYPE_CAP ||
-      pages.length === SITEMAP_TYPE_CAP
+      pages.length === SITEMAP_TYPE_CAP ||
+      portfolio.length === SITEMAP_TYPE_CAP
     ) {
       this.logger.warn(
-        `sitemap 截断 (tenant=${tenantId}): posts=${posts.length} products=${products.length} pages=${pages.length} 命中上限 ${SITEMAP_TYPE_CAP},需上 sitemap index 分片`,
+        `sitemap 截断 (tenant=${tenantId}): posts=${posts.length} products=${products.length} pages=${pages.length} portfolio=${portfolio.length} 命中上限 ${SITEMAP_TYPE_CAP},需上 sitemap index 分片`,
       );
     }
 
@@ -193,6 +201,14 @@ export class SeoService {
           0.8,
         ),
       ),
+      ...portfolio.map((p) =>
+        this.toEntry(
+          `${STOREFRONT_BASE}/portfolio/${p.publishedSlug ?? p.slug}`,
+          p.publishedAt,
+          p.seoMeta,
+          0.7,
+        ),
+      ),
     ];
 
     return generateSitemap({ site: { baseUrl }, entries });
@@ -217,15 +233,20 @@ export class SeoService {
       };
       const noIndexSelect = { slug: true, publishedSlug: true } as const;
 
-      const [posts, products, pages] = await Promise.all([
+      const [posts, products, pages, portfolio] = await Promise.all([
         this.prisma.post.findMany({ where: noIndexWhere, select: noIndexSelect }),
         this.prisma.product.findMany({ where: noIndexWhere, select: noIndexSelect }),
         this.prisma.page.findMany({ where: noIndexWhere, select: noIndexSelect }),
+        this.prisma.portfolioItem.findMany({
+          where: { ...noIndexWhere, deletedAt: null },
+          select: noIndexSelect,
+        }),
       ]);
       disallowPaths = [
         ...pages.map((p) => `${STOREFRONT_BASE}/pages/${p.publishedSlug ?? p.slug}`),
         ...posts.map((p) => `${STOREFRONT_BASE}/blog/${p.publishedSlug ?? p.slug}`),
         ...products.map((p) => `${STOREFRONT_BASE}/products/${p.publishedSlug ?? p.slug}`),
+        ...portfolio.map((p) => `${STOREFRONT_BASE}/portfolio/${p.publishedSlug ?? p.slug}`),
       ];
     }
 

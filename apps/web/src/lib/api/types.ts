@@ -297,3 +297,14 @@ export type {
 
 // Runtime value (漏斗阶段顺序) — 供 UI 按契约顺序渲染阶段列。
 export { LEAD_STAGES } from "@contracts/crm.contract";
+
+// ---- 案例 / 工程业绩 (portfolio) ----
+export type {
+  PortfolioItemDto,
+  PublicPortfolioListItem,
+  PublicPortfolioDetail,
+  UpsertPortfolioItemDto,
+  SetPortfolioStatusDto,
+  PortfolioListQuery,
+  PortfolioIndustryStat,
+} from "@contracts/portfolio.contract";

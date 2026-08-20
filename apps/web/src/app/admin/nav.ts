@@ -64,6 +64,7 @@ export const NAV_GROUPS: NavGroup[] = [
           { href: "/admin/posts/categories", label: "分类管理" },
         ],
       },
+      { href: "/admin/portfolio", label: "案例", icon: "case", minRoles: EDIT, enabled: true, module: "portfolio" },
       { href: "/admin/pages", label: "页面", icon: "page", minRoles: EDIT, enabled: true, module: "pages" },
       { href: "/admin/forms", label: "表单", icon: "form", minRoles: EDIT, enabled: true, module: "forms" },
       { href: "/admin/media", label: "媒体库", icon: "image", minRoles: EDIT, enabled: true },
@@ -140,6 +141,8 @@ export const ICONS: Record<string, string> = {
   buyer: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6",
   // tiers — 阶梯价目表。
   tiers: "M3 17h4v4H3zM10 11h4v10h-4zM17 5h4v16h-4z",
+  // case — 案例/工程业绩(portfolio)。
+  case: "M4 7h16v13H4zM9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 12h16",
   // leads — 线索漏斗(CRM)。
   leads: "M3 4h18l-7 8v7l-4 2v-9z",
 };

@@ -43,7 +43,7 @@ export const SKINS: Skin[] = [
 const B2B: Blueprint = {
   key: 'b2b-classic',
   label: 'B2B 定制现货展示',
-  modules: ['products', 'quote', 'priceTier', 'customerGroup', 'blog', 'pages', 'forms'],
+  modules: ['products', 'quote', 'priceTier', 'customerGroup', 'blog', 'portfolio', 'pages', 'forms'],
   defaultSkin: 'pro-blue',
   header: [
     { label: 'Home', url: '/site' },

@@ -8,6 +8,13 @@ import type {
   MfaEnableResult,
   AuditEventDto,
   LeadOwnerRef,
+  PortfolioItemDto,
+  PublicPortfolioListItem,
+  PublicPortfolioDetail,
+  UpsertPortfolioItemDto,
+  SetPortfolioStatusDto,
+  PortfolioListQuery,
+  PortfolioIndustryStat,
   LeadSource,
   LeadStage,
   LeadDto,
@@ -1529,6 +1536,56 @@ function stripLead(lead: LeadDetailDto): LeadDto {
   return { ...rest };
 }
 
+
+// ---------------------------------------------------------------------------
+// 案例 / 工程业绩(portfolio)。演示态内存;portfolioPublished 模拟后端的发布快照:
+// 发布时冻结一份,之后改工作副本不影响前台,重新发布才替换。
+// ---------------------------------------------------------------------------
+function seedPortfolio(): PortfolioItemDto[] {
+  const ts = now();
+  return [
+    {
+      id: "pf_1",
+      title: "东南亚市政污水处理线交付",
+      slug: "wastewater-sea",
+      summary: "为某市政集团交付日处理 15 万吨的全流程处理线。",
+      client: "某市政集团",
+      industry: "环保工程",
+      location: "越南",
+      year: 2024,
+      scale: "日处理 15 万吨",
+      content: "## 项目背景\n\n客户原有产线处理能力不足…",
+      status: "PUBLISHED",
+      sortOrder: 10,
+      publishedAt: ts,
+      createdAt: ts,
+      updatedAt: ts,
+    },
+    {
+      id: "pf_2",
+      title: "钢结构厂房整体承建",
+      slug: "steel-workshop",
+      summary: "12 个月完成 4.2 万平方米厂房建设与设备安装。",
+      client: "华东制造集团",
+      industry: "建筑工程",
+      location: "中国 江苏",
+      year: 2023,
+      scale: "4.2 万 m²",
+      content: "## 交付范围\n\n设计、施工、设备安装一体化…",
+      status: "PUBLISHED",
+      sortOrder: 5,
+      publishedAt: ts,
+      createdAt: ts,
+      updatedAt: ts,
+    },
+  ];
+}
+
+let portfolioItems: PortfolioItemDto[] = seedPortfolio();
+const portfolioPublished = new Map<string, PortfolioItemDto>(
+  portfolioItems.filter((i) => i.status === "PUBLISHED").map((i) => [i.id, { ...i }]),
+);
+
 export const mockClient: ApiClient = {
   async login(dto: LoginDto): Promise<AuthResult> {
     await delay();
@@ -1850,6 +1907,169 @@ export const mockClient: ApiClient = {
     await delay(); return { version: version + 1, restoredFromVersion: version };
   },
 
+
+  // ---- 案例 / 工程业绩(演示态:内存,行为对齐真实后端的发布快照语义)----
+  async listPortfolio(query?: PortfolioListQuery) {
+    await delay(160);
+    let rows = portfolioItems.filter((i) =>
+      query?.deleted ? !!i.deletedAt : !i.deletedAt,
+    );
+    if (query?.status) rows = rows.filter((i) => i.status === query.status);
+    if (query?.industry) rows = rows.filter((i) => i.industry === query.industry);
+    if (query?.q) {
+      const kw = query.q.trim().toLowerCase();
+      rows = rows.filter((i) =>
+        [i.title, i.client ?? "", i.industry ?? "", i.slug].some((v) =>
+          v.toLowerCase().includes(kw),
+        ),
+      );
+    }
+    rows = [...rows].sort((a, b) => b.sortOrder - a.sortOrder);
+    const page = Math.max(1, query?.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, query?.pageSize ?? 20));
+    return {
+      items: rows.slice((page - 1) * pageSize, page * pageSize).map((i) => ({ ...i })),
+      total: rows.length,
+      page,
+      pageSize,
+    };
+  },
+
+  async getPortfolioItem(id: string): Promise<PortfolioItemDto> {
+    await delay(120);
+    const found = portfolioItems.find((i) => i.id === id);
+    if (!found) throw new NotFoundError("案例不存在");
+    return { ...found };
+  },
+
+  async createPortfolioItem(dto: UpsertPortfolioItemDto): Promise<PortfolioItemDto> {
+    await delay(180);
+    if (portfolioItems.some((i) => i.slug === dto.slug)) {
+      throw new Error("slug 已被占用");
+    }
+    const ts = now();
+    const item: PortfolioItemDto = {
+      id: rid("pf"),
+      title: dto.title,
+      slug: dto.slug,
+      summary: dto.summary,
+      client: dto.client,
+      industry: dto.industry,
+      location: dto.location,
+      year: dto.year,
+      scale: dto.scale,
+      coverImage: dto.coverImage,
+      images: dto.images ?? [],
+      content: dto.content ?? "",
+      status: "DRAFT",
+      sortOrder: dto.sortOrder ?? 0,
+      createdAt: ts,
+      updatedAt: ts,
+    };
+    portfolioItems = [item, ...portfolioItems];
+    return { ...item };
+  },
+
+  async updatePortfolioItem(id: string, dto: UpsertPortfolioItemDto): Promise<PortfolioItemDto> {
+    await delay(180);
+    const item = portfolioItems.find((i) => i.id === id);
+    if (!item) throw new NotFoundError("案例不存在");
+    if (dto.slug !== item.slug && portfolioItems.some((i) => i.slug === dto.slug)) {
+      throw new Error("slug 已被占用");
+    }
+    // 与后端同口径:只覆盖显式传了的字段。
+    if (dto.title !== undefined) item.title = dto.title;
+    if (dto.slug !== undefined) item.slug = dto.slug;
+    if (dto.summary !== undefined) item.summary = dto.summary || undefined;
+    if (dto.client !== undefined) item.client = dto.client || undefined;
+    if (dto.industry !== undefined) item.industry = dto.industry || undefined;
+    if (dto.location !== undefined) item.location = dto.location || undefined;
+    if (dto.year !== undefined) item.year = dto.year;
+    if (dto.scale !== undefined) item.scale = dto.scale || undefined;
+    if (dto.coverImage !== undefined) item.coverImage = dto.coverImage || undefined;
+    if (dto.images !== undefined) item.images = dto.images;
+    if (dto.content !== undefined) item.content = dto.content;
+    if (dto.sortOrder !== undefined) item.sortOrder = dto.sortOrder;
+    item.updatedAt = now();
+    return { ...item };
+  },
+
+  async setPortfolioStatus(id: string, dto: SetPortfolioStatusDto): Promise<PortfolioItemDto> {
+    await delay(160);
+    const item = portfolioItems.find((i) => i.id === id);
+    if (!item) throw new NotFoundError("案例不存在");
+    item.status = dto.status;
+    if (dto.status === "PUBLISHED") {
+      item.publishedAt = now();
+      // 演示态也冻结快照:发布后改标题,前台仍显示发布时的内容。
+      portfolioPublished.set(item.id, { ...item });
+    } else if (dto.status === "SCHEDULED") {
+      item.publishedAt = dto.publishAt ?? now();
+    } else {
+      item.publishedAt = undefined;
+      portfolioPublished.delete(item.id);
+    }
+    item.updatedAt = now();
+    return { ...item };
+  },
+
+  async deletePortfolioItem(id: string) {
+    await delay(150);
+    const item = portfolioItems.find((i) => i.id === id);
+    if (!item) throw new NotFoundError("案例不存在");
+    item.deletedAt = now();
+    return { deleted: true as const };
+  },
+
+  async restorePortfolioItem(id: string): Promise<PortfolioItemDto> {
+    await delay(150);
+    const item = portfolioItems.find((i) => i.id === id);
+    if (!item) throw new NotFoundError("案例不存在");
+    item.deletedAt = undefined;
+    return { ...item };
+  },
+
+  async getPublicPortfolio(_tenantSlug?: string, query: any = {}) {
+    await delay(140);
+    let rows = [...portfolioPublished.values()].filter((i) => {
+      const live = portfolioItems.find((x) => x.id === i.id);
+      return live && !live.deletedAt && live.status === "PUBLISHED";
+    });
+    if (query.industry) rows = rows.filter((i) => i.industry === query.industry);
+    rows.sort((a, b) => b.sortOrder - a.sortOrder);
+    const page = Math.max(1, query.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 20));
+    const items = rows.slice((page - 1) * pageSize, page * pageSize).map((i) => {
+      const { content: _c, translations: _t, deletedAt: _d, seoMetaId: _s, ...rest } = i;
+      return rest as PublicPortfolioListItem;
+    });
+    return { items, total: rows.length, page, pageSize };
+  },
+
+  async getPublicPortfolioItem(slug: string): Promise<PublicPortfolioDetail> {
+    await delay(140);
+    const snap = [...portfolioPublished.values()].find((i) => i.slug === slug);
+    if (!snap) throw new NotFoundError("案例不存在");
+    const live = portfolioItems.find((x) => x.id === snap.id);
+    if (!live || live.deletedAt || live.status !== "PUBLISHED") {
+      throw new NotFoundError("案例不存在");
+    }
+    return { ...snap };
+  },
+
+  async getPublicPortfolioIndustries(): Promise<PortfolioIndustryStat[]> {
+    await delay(120);
+    const acc = new Map<string, number>();
+    for (const i of portfolioPublished.values()) {
+      const live = portfolioItems.find((x) => x.id === i.id);
+      if (!live || live.deletedAt || live.status !== "PUBLISHED") continue;
+      if (!i.industry) continue;
+      acc.set(i.industry, (acc.get(i.industry) ?? 0) + 1);
+    }
+    return [...acc.entries()]
+      .map(([industry, count]) => ({ industry, count }))
+      .sort((a, b) => b.count - a.count);
+  },
   // ---- CRM 线索(演示态:过滤/分页/流水/漏斗均按真实口径算)----
   async listLeads(query?: LeadListQuery): Promise<LeadListResult> {
     await delay(160);
@@ -2247,7 +2467,7 @@ export const mockClient: ApiClient = {
       { id: rid("blk"), type: "features", variant: "grid-3", props: { heading: "Highlights", items: [{ title: "A", desc: "" }, { title: "B", desc: "" }, { title: "C", desc: "" }] } },
     ];
     return [
-      { key: "b2b-classic", label: "B2B 定制现货展示", modules: ["products", "quote", "priceTier", "customerGroup", "blog", "pages", "forms"] as ModuleId[], defaultSkin: "pro-blue" as SkinId, preview: heroPrev("Custom & In-Stock Manufacturing", "Low MOQ, OEM/ODM, fast lead times.") },
+      { key: "b2b-classic", label: "B2B 定制现货展示", modules: ["products", "quote", "priceTier", "customerGroup", "blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "pro-blue" as SkinId, preview: heroPrev("Custom & In-Stock Manufacturing", "Low MOQ, OEM/ODM, fast lead times.") },
       { key: "blog-editorial", label: "博客 · 作品集", modules: ["blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "mono-ink" as SkinId, preview: heroPrev("Words & Work", "Essays, notes, and selected projects.") },
       { key: "corp-clean", label: "企业官网", modules: ["pages", "blog", "forms"] as ModuleId[], defaultSkin: "corp-calm" as SkinId, preview: heroPrev("Reliable Solutions for Growing Businesses", "Consulting, delivery, and support.") },
     ];

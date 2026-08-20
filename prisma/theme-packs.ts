@@ -125,7 +125,7 @@ const FORGE: ThemePack = {
     { label: 'Contact', url: '/site/pages/contact' },
   ],
   landingSlug: 'overview',
-  modules: ['products', 'quote', 'priceTier', 'customerGroup', 'blog', 'pages', 'forms'],
+  modules: ['products', 'quote', 'priceTier', 'customerGroup', 'blog', 'portfolio', 'pages', 'forms'],
   defaultSkin: 'pro-blue',
   pages: [
     {

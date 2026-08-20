@@ -5,6 +5,13 @@ import type {
   MfaSetupResult,
   MfaEnableResult,
   AuditEventDto,
+  PortfolioItemDto,
+  PublicPortfolioListItem,
+  PublicPortfolioDetail,
+  UpsertPortfolioItemDto,
+  SetPortfolioStatusDto,
+  PortfolioListQuery,
+  PortfolioIndustryStat,
   LeadDto,
   LeadDetailDto,
   LeadListQuery,
@@ -226,6 +233,22 @@ export interface ApiClient {
   listContentRevisions(type: RevisionEntityType, id: string): Promise<ContentRevisionDto[]>;
   diffContentRevisions(type: RevisionEntityType, id: string, from: number, to: number): Promise<ContentRevisionDiffDto>;
   restoreContentRevision(type: RevisionEntityType, id: string, version: number): Promise<{ version: number; restoredFromVersion: number }>;
+
+  // ---- 案例 / 工程业绩 (portfolio;EDITOR+,受模块门控) ----
+  listPortfolio(query?: PortfolioListQuery): Promise<{ items: PortfolioItemDto[]; total: number; page: number; pageSize: number }>;
+  getPortfolioItem(id: string): Promise<PortfolioItemDto>;
+  createPortfolioItem(dto: UpsertPortfolioItemDto): Promise<PortfolioItemDto>;
+  updatePortfolioItem(id: string, dto: UpsertPortfolioItemDto): Promise<PortfolioItemDto>;
+  setPortfolioStatus(id: string, dto: SetPortfolioStatusDto): Promise<PortfolioItemDto>;
+  deletePortfolioItem(id: string): Promise<{ deleted: true }>;
+  restorePortfolioItem(id: string): Promise<PortfolioItemDto>;
+  // 公开前台(server component 用,带 tenantSlug)
+  getPublicPortfolio(
+    tenantSlug?: string,
+    query?: { page?: number; pageSize?: number; industry?: string; lang?: string },
+  ): Promise<{ items: PublicPortfolioListItem[]; total: number; page: number; pageSize: number }>;
+  getPublicPortfolioItem(slug: string, tenantSlug?: string, lang?: string): Promise<PublicPortfolioDetail>;
+  getPublicPortfolioIndustries(tenantSlug?: string): Promise<PortfolioIndustryStat[]>;
 
   // ---- CRM 线索 (节点 7.2;ADMIN+,线索含买家 PII) ----
   listLeads(query?: LeadListQuery): Promise<LeadListResult>;

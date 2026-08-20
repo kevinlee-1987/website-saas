@@ -18,6 +18,7 @@ import { CustomTemplateModule } from './custom-template/custom-template.module';
 import { CacheModule } from './common/cache/cache.module';
 import { WriteInvalidateInterceptor } from './common/cache/write-invalidate.interceptor';
 import { CrmModule } from './crm/crm.module';
+import { PortfolioModule } from './portfolio/portfolio.module';
 import { FormModule } from './form/form.module';
 import { ComplianceModule } from './compliance/compliance.module';
 import { ResellerModule } from './reseller/reseller.module';
@@ -60,6 +61,7 @@ import { ContentRevisionModule } from './content-revision/content-revision.modul
     CustomTemplateModule,
     FormModule,
     CrmModule,
+    PortfolioModule,
     ComplianceModule,
     ResellerModule,
   ],

@@ -15,6 +15,13 @@ import type {
   MfaSetupResult,
   MfaEnableResult,
   AuditEventDto,
+  PortfolioItemDto,
+  PublicPortfolioListItem,
+  PublicPortfolioDetail,
+  UpsertPortfolioItemDto,
+  SetPortfolioStatusDto,
+  PortfolioListQuery,
+  PortfolioIndustryStat,
   LeadDto,
   LeadDetailDto,
   LeadListQuery,
@@ -528,6 +535,64 @@ export const realClient: ApiClient = {
     request<BackgroundJobDto>(`/platform/jobs/${encodeURIComponent(id)}/retry`, {
       method: "POST", platform: true,
     }),
+  // ---- 案例 / 工程业绩(EDITOR+;站点未启用 portfolio 模块时后台 403 / 前台 404) ----
+  listPortfolio: (query?: PortfolioListQuery) => {
+    const qs = new URLSearchParams();
+    if (query?.status) qs.set("status", query.status);
+    if (query?.industry) qs.set("industry", query.industry);
+    if (query?.q) qs.set("q", query.q);
+    if (query?.deleted) qs.set("deleted", "true");
+    if (query?.page !== undefined) qs.set("page", String(query.page));
+    if (query?.pageSize !== undefined) qs.set("pageSize", String(query.pageSize));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<{ items: PortfolioItemDto[]; total: number; page: number; pageSize: number }>(
+      `/admin/portfolio${suffix}`,
+    );
+  },
+  getPortfolioItem: (id: string) =>
+    request<PortfolioItemDto>(`/admin/portfolio/${encodeURIComponent(id)}`),
+  createPortfolioItem: (dto: UpsertPortfolioItemDto) =>
+    request<PortfolioItemDto>("/admin/portfolio", { method: "POST", body: dto }),
+  updatePortfolioItem: (id: string, dto: UpsertPortfolioItemDto) =>
+    request<PortfolioItemDto>(`/admin/portfolio/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: dto,
+    }),
+  setPortfolioStatus: (id: string, dto: SetPortfolioStatusDto) =>
+    request<PortfolioItemDto>(`/admin/portfolio/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: dto,
+    }),
+  deletePortfolioItem: (id: string) =>
+    request<{ deleted: true }>(`/admin/portfolio/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+  restorePortfolioItem: (id: string) =>
+    request<PortfolioItemDto>(`/admin/portfolio/${encodeURIComponent(id)}/restore`, {
+      method: "POST",
+    }),
+
+  getPublicPortfolio: (tenantSlug?: string, query = {}) => {
+    const qs = new URLSearchParams();
+    const q = query as { page?: number; pageSize?: number; industry?: string; lang?: string };
+    if (q.page !== undefined) qs.set("page", String(q.page));
+    if (q.pageSize !== undefined) qs.set("pageSize", String(q.pageSize));
+    if (q.industry) qs.set("industry", q.industry);
+    if (q.lang) qs.set("lang", q.lang);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return publicGet<{ items: PublicPortfolioListItem[]; total: number; page: number; pageSize: number }>(
+      `/site/portfolio${suffix}`,
+      tenantSlug,
+    );
+  },
+  getPublicPortfolioItem: (slug: string, tenantSlug?: string, lang?: string) =>
+    publicGet<PublicPortfolioDetail>(
+      `/site/portfolio/${encodeURIComponent(slug)}${langQuery(lang)}`,
+      tenantSlug,
+    ),
+  getPublicPortfolioIndustries: (tenantSlug?: string) =>
+    publicGet<PortfolioIndustryStat[]>("/site/portfolio/industries", tenantSlug),
+
   // ---- CRM 线索(ADMIN+;租户作用域由 X-Tenant-Slug 决定) ----
   listLeads: (query?: LeadListQuery) => {
     const qs = new URLSearchParams();

@@ -74,6 +74,7 @@ model Tenant {
   aiCreditTxns AiCreditTxn[]
   contentRevisions ContentRevision[]
   leads       Lead[]
+  portfolioItems PortfolioItem[]
   leadActivities LeadActivity[]
   subscription Subscription?
   reseller    Reseller?    @relation(fields: [resellerId], references: [id], onDelete: Restrict)
@@ -728,6 +729,7 @@ model SeoMeta {
   post    Post?
   product Product?
   page    Page?
+  portfolioItem PortfolioItem?
 
   @@index([tenantId])
 }
@@ -988,4 +990,46 @@ enum LeadActivityType {
   NOTE
   STAGE_CHANGE
   OWNER_CHANGE
+}
+
+// ============================================================
+// 案例 / 工程业绩 (portfolio 模块)
+// ============================================================
+
+// B2B 展示站的「我们做过哪些项目」。与 Post 的差别:案例是**业绩证明**,
+// 结构化字段(客户/行业/地区/年份/规模)本身就是筛选与说服力的来源,不只是正文。
+// 发布语义与 Page/Product/Post 一致:发布时冻结 publishedSnapshot + publishedSlug,
+// 发布后继续编辑不会改动线上,重新发布才替换。
+model PortfolioItem {
+  id          String   @id @default(cuid())
+  tenantId    String
+  title       String
+  slug        String
+  summary     String?                          // 一句话摘要(列表卡片 + OG 描述)
+  client      String?                          // 客户/业主名称(可留空:很多项目不便具名)
+  industry    String?                          // 所属行业(列表可按此筛选)
+  location    String?                          // 国家/地区
+  year        Int?                             // 交付年份
+  scale       String?                          // 规模描述(产能/数量/金额区间,自由文本)
+  coverImage  String?                          // 封面(列表缩略 + 详情头图 + OG)
+  images      Json?                            // 图集 URL 数组
+  content     String   @default("")            // 正文 markdown
+  status      PublishStatus @default(DRAFT)
+  seoMetaId   String?  @unique
+  translations Json?                           // 多语言覆盖:{ "en": {title,summary,content} }
+  publishedAt DateTime?
+  publishedSlug String?
+  publishedSnapshot Json?
+  sortOrder   Int      @default(0)             // 人工置顶/排序,越大越靠前
+  deletedAt   DateTime?                        // 软删除(回收站)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  seoMeta SeoMeta? @relation(fields: [seoMetaId], references: [id])
+
+  @@unique([tenantId, slug])
+  @@unique([tenantId, publishedSlug])
+  @@index([tenantId, status])
+  @@index([tenantId, deletedAt])
 }

@@ -9,7 +9,7 @@
 >
 > 矩阵与真实响应的一致性由 `apps/api/test/authz-matrix.e2e.ts` 断言(每类角色实打实发请求)。
 
-共 192 条路由。
+共 203 条路由。
 
 ## 元数据看不见的门控(人工维护)
 
@@ -20,7 +20,7 @@
 - 租户后台角色是**分级**的:守卫比较 membership 角色的 rank ≥ 装饰器要求的最低 rank,
   且 token 携带的 membership 必须命中当前解析出的 tenantId(跨租户的核心防线)。
 
-## 公开(无认证守卫;租户由 Host / X-Tenant-Slug 解析)(21)
+## 公开(无认证守卫;租户由 Host / X-Tenant-Slug 解析)(24)
 
 | 方法 | 路径 | 允许角色 | 模块门控 | 控制器 |
 | --- | --- | --- | --- | --- |
@@ -37,6 +37,9 @@
 | POST | `/site/forms/:slug/submit` | 任何人 | forms | SiteFormController |
 | GET | `/site/pages/:slug` | 任何人 | pages | SitePageController |
 | GET | `/site/pages/:slug/mode` | 任何人 | pages | SitePageController |
+| GET | `/site/portfolio` | 任何人 | portfolio | SitePortfolioController |
+| GET | `/site/portfolio/:slug` | 任何人 | portfolio | SitePortfolioController |
+| GET | `/site/portfolio/industries` | 任何人 | portfolio | SitePortfolioController |
 | GET | `/site/posts` | 任何人 | blog | SiteBlogController |
 | GET | `/site/posts/:slug` | 任何人 | blog | SiteBlogController |
 | GET | `/site/products` | 任何人 | products | SiteProductController |
@@ -67,7 +70,7 @@
 | POST | `/auth/mfa/setup` | 任何已认证身份 | — | AuthController |
 | GET | `/auth/mfa/status` | 任何已认证身份 | — | AuthController |
 
-## 租户后台(JwtAuthGuard + TenantRoleGuard)(119)
+## 租户后台(JwtAuthGuard + TenantRoleGuard)(127)
 
 | 方法 | 路径 | 允许角色 | 模块门控 | 控制器 |
 | --- | --- | --- | --- | --- |
@@ -149,6 +152,14 @@
 | PATCH | `/admin/pages/:id` | EDITOR / ADMIN / OWNER | pages | AdminPageController |
 | PATCH | `/admin/pages/:id/status` | EDITOR / ADMIN / OWNER | pages | AdminPageController |
 | PATCH | `/admin/pages/:id/translations` | EDITOR / ADMIN / OWNER | pages | AdminPageController |
+| GET | `/admin/portfolio` | EDITOR / ADMIN / OWNER | portfolio | AdminPortfolioController |
+| POST | `/admin/portfolio` | EDITOR / ADMIN / OWNER | portfolio | AdminPortfolioController |
+| DELETE | `/admin/portfolio/:id` | EDITOR / ADMIN / OWNER | portfolio | AdminPortfolioController |
+| GET | `/admin/portfolio/:id` | EDITOR / ADMIN / OWNER | portfolio | AdminPortfolioController |
+| PATCH | `/admin/portfolio/:id` | EDITOR / ADMIN / OWNER | portfolio | AdminPortfolioController |
+| POST | `/admin/portfolio/:id/restore` | EDITOR / ADMIN / OWNER | portfolio | AdminPortfolioController |
+| PATCH | `/admin/portfolio/:id/status` | EDITOR / ADMIN / OWNER | portfolio | AdminPortfolioController |
+| PATCH | `/admin/portfolio/:id/translations` | EDITOR / ADMIN / OWNER | portfolio | AdminPortfolioController |
 | GET | `/admin/post-categories` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminPostCategoryController |
 | POST | `/admin/post-categories` | EDITOR / ADMIN / OWNER | — | AdminPostCategoryController |
 | DELETE | `/admin/post-categories/:id` | EDITOR / ADMIN / OWNER | — | AdminPostCategoryController |

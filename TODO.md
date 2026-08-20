@@ -111,9 +111,14 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 ## 🟡 产品 / 功能缺口
 
 - [ ] **定价数字敲定** —— 营销页现为建议价(入门¥299/专业¥899/旗舰¥2999 + AI 资源包),`page.tsx` 的 `tiers`/`packs` 数组直接改。
-- [ ] **portfolio 模块无后台页** —— 枚举里有、前台能渲染、蓝图带它,但无 admin 管理页 + 无 API。补页或从蓝图暂摘除。
-- [ ] **AI 内容审核真实 API 未接** —— `ai/safety.ts` 的 `callRealModeration()` 恒返 null,生产仅启发式关键词兜底。
-- [ ] **营销页「客户分组多价目表 即将上线」是过期文案** —— 该功能其实已完整实现,应删「即将上线」。
+- [x] **portfolio 模块已补齐为「案例 / 工程业绩」** —— 原先只是个空枚举值(无实体/无 API/无前台)。
+  现为完整内容模块:结构化字段(客户/行业/地区/年份/规模)+ 后台 CRUD/发布状态机/回收站 + 公开列表(按行业筛选)
+  与详情 + 发布快照固定(与 page/product/post 同语义)+ sitemap/robots 收录 + 封面 srcset。
+  B2B 与博客蓝图带该模块,corp-clean 有意不带(保留精简官网定位)。专属 e2e 60/60。
+  **未接版本历史**:ContentRevision 是 page/product/post 三类的闭合联合,加第四类要改契约(按规矩需报 Commander)。
+- [ ] **AI 内容审核真实 API 未接(已评估,有意暂缓)** —— `callRealModeration()` 恒返 null,生产仅启发式兜底。
+  失效方向是**开放**(审核失败即放行),公开 AI 客服直接对匿名访客吐模型输出。缓解:可按租户关掉公开 AI + 日限额。
+  接 OpenAI `/v1/moderations` 约半小时(免费端点,无 key 自动回退启发式)。**有合规要求或放开给不可信流量前必须先接。**
 
 ## 🟢 技术债 / 测试（非阻塞）
 

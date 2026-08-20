@@ -328,7 +328,7 @@ function B2BFeatures() {
       <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <FeatureCard icon={<IconChat />} title="询价 → 报价工作流" desc="访客提交询价，后台报价回传，全程留痕。" />
         <FeatureCard icon={<IconGlobe />} title="Incoterms 国际贸易计价" desc="按贸易术语计价，贴合跨境报价习惯。" />
-        <FeatureCard icon={<IconTag />} title="客户分组 + 多价目表" desc="不同客户看不同价（批发价 / 会员价 / MOQ）。即将上线。" />
+        <FeatureCard icon={<IconTag />} title="客户分组 + 多价目表" desc="不同客户看不同价（批发价 / 会员价 / 阶梯 MOQ），后台按组维护。" />
         <FeatureCard icon={<IconUser />} title="B2B 采购门户" desc="客户登录查订单、管报价、快速复购。" />
       </div>
     </Section>

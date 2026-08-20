@@ -72,6 +72,8 @@ model Tenant {
   aiUsages    AiUsage[]
   aiCreditTxns AiCreditTxn[]
   contentRevisions ContentRevision[]
+  leads       Lead[]
+  leadActivities LeadActivity[]
   subscription Subscription?
   reseller    Reseller?    @relation(fields: [resellerId], references: [id], onDelete: Restrict)
 
@@ -150,6 +152,8 @@ model User {
 
   memberships Membership[]
   resellerMemberships ResellerMembership[]
+  ownedLeads  Lead[]         @relation("LeadOwner")
+  leadActivities LeadActivity[] @relation("LeadActor")
 }
 
 model MfaRecoveryCode {
@@ -602,6 +606,7 @@ model Quote {
   customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
   items  QuoteItem[]
   order  Order?
+  lead   Lead?
 
   @@index([tenantId, status])
   @@index([customerId, createdAt])
@@ -816,6 +821,7 @@ model FormSubmission {
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   form   Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
+  lead   Lead?
 
   @@index([tenantId, formId])
 }
@@ -857,4 +863,89 @@ model MediaAsset {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
+}
+
+// ============================================================
+// CRM:线索跟进与转化漏斗 (节点 7.2)
+// ============================================================
+
+// 统一线索:把「表单询盘」与「询价单」两条来源归一到一张跟进表,
+// 后台据此分配负责人 / 推进阶段 / 留操作记录,并按阶段算转化漏斗。
+// 与来源单据 1:1(quoteId / formSubmissionId 唯一),重复捕获天然幂等。
+model Lead {
+  id               String  @id @default(cuid())
+  tenantId         String
+  source           LeadSource
+  quoteId          String? @unique
+  formSubmissionId String? @unique
+
+  buyerName    String
+  buyerEmail   String
+  buyerCompany String?
+  buyerPhone   String?
+
+  stage       LeadStage @default(NEW)
+  ownerUserId String?                            // 负责人(必须是本租户成员)
+  value       Decimal?  @db.Decimal(12, 2)       // 预计/成交金额
+  currency    String    @default("USD")
+  lostReason  String?
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  stageChangedAt DateTime  @default(now())
+  lastActivityAt DateTime  @default(now())
+  closedAt       DateTime?                       // 进入 WON/LOST 的时刻
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quote          Quote?          @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  formSubmission FormSubmission? @relation(fields: [formSubmissionId], references: [id], onDelete: SetNull)
+  owner          User?           @relation("LeadOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  activities     LeadActivity[]
+
+  @@index([tenantId, stage])
+  @@index([tenantId, ownerUserId])
+  @@index([tenantId, createdAt])
+}
+
+// 线索来源。MANUAL = 后台手工建(电话/展会等线下来源)。
+enum LeadSource {
+  FORM
+  QUOTE
+  MANUAL
+}
+
+// 跟进阶段(漏斗顺序即枚举顺序)。WON/LOST 为终态。
+enum LeadStage {
+  NEW
+  CONTACTED
+  QUALIFIED
+  QUOTED
+  WON
+  LOST
+}
+
+// 操作记录:只追加,不可改删。阶段/负责人变更与人工备注共用一张流水。
+model LeadActivity {
+  id          String   @id @default(cuid())
+  tenantId    String
+  leadId      String
+  actorUserId String?                           // 系统自动捕获时为空
+  type        LeadActivityType
+  fromStage   LeadStage?
+  toStage     LeadStage?
+  body        String?                           // 备注正文 / 变更说明
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lead   Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor  User?  @relation("LeadActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, leadId, createdAt])
+}
+
+enum LeadActivityType {
+  CREATED
+  NOTE
+  STAGE_CHANGE
+  OWNER_CHANGE
 }

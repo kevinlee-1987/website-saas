@@ -14,6 +14,7 @@ import type { ResolvedTenant } from '../common/request.types';
 import { resolveModules } from '../theme/modules.util';
 import { PricingResolverService } from './pricing-resolver.service';
 import { priceQuote } from '../shop/pricing';
+import { CrmService } from '../crm/crm.service';
 import {
   CreateCustomerDto,
   CreatePortalQuoteDto,
@@ -40,6 +41,7 @@ export class B2bService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly pricing: PricingResolverService,
+    private readonly crm: CrmService,
   ) {}
 
   private isUniqueViolation(e: unknown): boolean {
@@ -796,6 +798,9 @@ export class B2bService {
       },
       include: { items: true, order: { select: { status: true } } },
     });
+
+    // 节点 7.2:买家门户下单 → CRM 线索(内部已吞异常,不阻断下单)。
+    await this.crm.captureFromQuote(payload.tenantId, created);
 
     const titles = await this.productTitleMap(
       payload.tenantId,

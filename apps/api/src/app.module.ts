@@ -15,6 +15,7 @@ import { AiModule } from './ai/ai.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PageModule } from './page/page.module';
 import { CustomTemplateModule } from './custom-template/custom-template.module';
+import { CrmModule } from './crm/crm.module';
 import { FormModule } from './form/form.module';
 import { ComplianceModule } from './compliance/compliance.module';
 import { ResellerModule } from './reseller/reseller.module';
@@ -55,6 +56,7 @@ import { ContentRevisionModule } from './content-revision/content-revision.modul
     PageModule,
     CustomTemplateModule,
     FormModule,
+    CrmModule,
     ComplianceModule,
     ResellerModule,
   ],

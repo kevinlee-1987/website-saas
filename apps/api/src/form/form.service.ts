@@ -16,6 +16,7 @@ import {
   UpsertFormDto,
 } from './dto';
 import { EntitlementService } from '../billing/entitlement.service';
+import { CrmService } from '../crm/crm.service';
 
 const P2002 = 'P2002';
 
@@ -49,6 +50,7 @@ export class FormService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementService,
+    private readonly crm: CrmService,
   ) {}
 
   // ---------- 管理:CRUD(tenantId 隔离) ----------
@@ -197,6 +199,14 @@ export class FormService {
         data: cleaned as unknown as Prisma.InputJsonValue,
       },
     });
+
+    // 节点 7.2:表单询盘 → CRM 线索(派生数据,内部已吞异常,不阻断提交)。
+    await this.crm.captureFromFormSubmission(
+      resolved.tenantId,
+      { id: created.id, data: cleaned },
+      form.name,
+    );
+
     return this.toSubmissionDto(created);
   }
 

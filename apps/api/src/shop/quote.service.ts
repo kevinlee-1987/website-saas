@@ -14,6 +14,7 @@ import { CreateQuoteDto, QuotePricingDto } from './dto';
 import { priceQuote } from './pricing';
 import type { OrderDto, QuoteDto } from './shop.types';
 import { isUniqueViolation, toOrderDto, toQuoteDto } from './shop.mappers';
+import { CrmService } from '../crm/crm.service';
 
 const Decimal = Prisma.Decimal;
 
@@ -24,6 +25,7 @@ export class QuoteService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
+    private readonly crm: CrmService,
   ) {}
 
   // 公开提交:tenant 作用域来自中间件解析的 resolvedTenant,绝不信任 body。
@@ -63,6 +65,9 @@ export class QuoteService {
       },
       include: { items: true },
     });
+
+    // 节点 7.2:公开询价 → CRM 线索(内部已吞异常,不阻断询价提交)。
+    await this.crm.captureFromQuote(resolved.tenantId, created);
 
     // 副作用:通知租户 OWNER 收到新询价(fire-and-forget,失败不影响业务返回)。
     this.notifyQuoteToOwners(resolved.tenantId, created).catch((e) =>
@@ -166,6 +171,10 @@ export class QuoteService {
         include: { items: true },
       });
     });
+
+    // 节点 7.2:出报价推进对应线索到 QUOTED(仅阶段变化时写流水)。
+    await this.crm.syncStageFromQuote(ctx.tenantId, id, 'QUOTED', ctx.userId);
+
     return toQuoteDto(updated);
   }
 
@@ -207,6 +216,9 @@ export class QuoteService {
         }
         return created;
       });
+      // 节点 7.2:转订单 = 赢单,推进线索到 WON。
+      await this.crm.syncStageFromQuote(ctx.tenantId, quote.id, 'ACCEPTED', ctx.userId);
+
       return toOrderDto(order);
     } catch (e) {
       if (isUniqueViolation(e)) {

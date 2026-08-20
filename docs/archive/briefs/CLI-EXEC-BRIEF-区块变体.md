@@ -1,3 +1,15 @@
+> **归档文档 · ✅ 已实施** ·  归档于 2026-08-20
+>
+> 区块变体系统已上线(见 `contracts/blocks.contract.ts` 的 `BLOCK_REGISTRY` 与各 variants)。保留作当时的设计取舍记录。
+>
+> 文档索引见 [`docs/README.md`](../../README.md)。
+>
+> 正文里提到的其它 `.md` 也已一并归档到 `docs/archive/` 下(briefs / specs / research / history),按文件名去对应子目录找即可。
+>
+> 以下为原文,未作改动。
+
+---
+
 # CLI 执行指令 — 区块变体系统 + AI 设计助手
 
 > 配套蓝图:`BLOCK-VARIANT-SYSTEM-方案.md`(读它拿变体目录、UX 细节、设计理念)。本文件是按 Phase 拆的可执行清单。

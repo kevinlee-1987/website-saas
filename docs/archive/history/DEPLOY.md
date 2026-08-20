@@ -1,3 +1,15 @@
+> **归档文档 · ⛔ 已被取代** ·  归档于 2026-08-20
+>
+> **这是早期的 VPS + PM2 + Caddy 子域名部署清单,不要按它上线。**现行部署以 `docs/operations/deploy-runbook.md` 为准(容器镜像 + `docker-compose.production.yml`+ migration 阻断 + readiness + 备份恢复演练),自定义域名也早已不是「后置功能」。保留本文件仅为回溯早期部署形态。
+>
+> 文档索引见 [`docs/README.md`](../../README.md)。
+>
+> 正文里提到的其它 `.md` 也已一并归档到 `docs/archive/` 下(briefs / specs / research / history),按文件名去对应子目录找即可。
+>
+> 以下为原文,未作改动。
+
+---
+
 # 部署清单 — Site-Builder SAAS(VPS + PM2 + Caddy)
 
 > 目标:子域名预览站上线(`{slug}.你的主域.com` 直接出客户站点)。线下付款、销售手动开通。

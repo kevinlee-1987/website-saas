@@ -1,3 +1,15 @@
+> **归档文档 · 📘 参考** ·  归档于 2026-08-20
+>
+> 20+ 竞品调研与差距分析。做产品方向决策时翻;技术现状以代码为准。
+>
+> 文档索引见 [`docs/README.md`](../../README.md)。
+>
+> 正文里提到的其它 `.md` 也已一并归档到 `docs/archive/` 下(briefs / specs / research / history),按文件名去对应子目录找即可。
+>
+> 以下为原文,未作改动。
+
+---
+
 # 主流 AI CMS 建站 SaaS 竞品调研 + 对你项目的建议
 
 > 调研时间：2026-06。覆盖四大类共 20+ 平台：国际 AI 建站（Wix / Squarespace / Framer / Hostinger Horizons / Durable / 10Web）、传统 CMS 与电商巨头（WordPress / Shopify / Webflow / Ghost）、B2B 外贸建站（SHOPLINE / Shoplazza / 阿里国际站 / Zoho / HubSpot / BigCommerce）、国内 AI 建站（阿里万小智 / 腾讯云 / 凡科 / 微企点 / 上线了 / 百度秒哒 / 字节火山）。

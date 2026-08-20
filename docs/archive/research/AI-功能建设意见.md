@@ -1,3 +1,15 @@
+> **归档文档 · 📘 参考(大部分已落地)** ·  归档于 2026-08-20
+>
+> AI 模块商用化评估与改进路线。顶部「实施状态」标注的 ①②③ 已大部分完成;**AI 内容审核真实 API 仍未接**(有意暂缓,风险与缓解见 `docs/operations/release-checklist.md`)。
+>
+> 文档索引见 [`docs/README.md`](../../README.md)。
+>
+> 正文里提到的其它 `.md` 也已一并归档到 `docs/archive/` 下(briefs / specs / research / history),按文件名去对应子目录找即可。
+>
+> 以下为原文,未作改动。
+
+---
+
 # AI 功能建设意见 — 现状评估与改进路线
 
 > 评估对象：本项目 `apps/api/src/ai/` 全套 AI 实现（8 大功能 + 多供应商网关 + credits 计量 + Agent + 报表）。

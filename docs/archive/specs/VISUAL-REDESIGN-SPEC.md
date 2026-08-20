@@ -1,3 +1,15 @@
+> **归档文档 · ✅ 已实施(Phase 0–4)** ·  归档于 2026-08-20
+>
+> Cobalt Studio 视觉改版方案,已全部落地(token 化、hero 变体、Admin/Platform chrome、移动端零溢出、Lighthouse a11y 100)。其中若干**已锁定的设计决策**(split hero 固定深色、pill 头部固定圆角、Demo 只公开只读站点)是有意为之,勿当 bug 改回。
+>
+> 文档索引见 [`docs/README.md`](../../README.md)。
+>
+> 正文里提到的其它 `.md` 也已一并归档到 `docs/archive/` 下(briefs / specs / research / history),按文件名去对应子目录找即可。
+>
+> 以下为原文,未作改动。
+
+---
+
 # Site-Builder SaaS 整体视觉改版方案
 
 > 目标：在不破坏现有主题安全边界、路由信息架构和前后台视觉分区的前提下，重做项目的整体视觉方案。

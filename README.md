@@ -38,7 +38,9 @@ B2B 建站 SAAS:多模板/主题系统 + B2B 商店(询价/报价/订单)+ 博�
 ├── packages/                           # 共享包 (seo / ui 等)
 ├── docker-compose.yml                  # PostgreSQL + Redis
 ├── .env.example
-└── PROGRESS.md                         # 12 项任务清单 (Commander 维护)
+├── TODO.md                             # 待办与现状的唯一事实来源
+└── docs/                               # 文档:活文档 + archive/(已归档,带时效标注)
+    └── README.md                       # 文档索引,从这里进
 ```
 
 ## 启动 (Phase 0 → T0.3)
@@ -60,12 +62,13 @@ npx prisma db seed            # 写入 1 平台管理员 + 2 模板 + demo 租�
 ```bash
 /workflows site-builder-saas
 ```
-Commander 会按 PROGRESS.md 先 fan-out 批次一 (A+C),验证主链路后再放批次二 (B+D)。
+Commander 会按 `docs/archive/history/PROGRESS.md`(MVP 阶段台账,已归档)先 fan-out 批次一 (A+C),验证主链路后再放批次二 (B+D)。
+当前待办以 `TODO.md` 为准。
 用 `claude agents` 打开 dashboard 监控各并行 session。
 注意 Max 5x 配额:批次内并行 2–3 session,勿一次全开。
 
 ### Claude Cowork (辅助)
-Cowork 适合:读 PROGRESS.md 跟进度、生成部署文档、处理跨文件零散任务、当"项目经理"看板。
+Cowork 适合:读 `TODO.md` 跟进度、生成部署文档、处理跨文件零散任务、当"项目经理"看板。
 但 Cowork 没有 CLI 的多 session fan-out 编排能力,实际并行建站仍走 CLI。
 两者共享同一套文件,Cowork 改的进度 CLI 能读到,反之亦然。
 

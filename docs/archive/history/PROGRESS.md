@@ -1,3 +1,15 @@
+> **归档文档 · 📘 历史记录** ·  归档于 2026-08-20
+>
+> MVP 阶段(Phase 0–2)的多 agent 编排进度台账。**当前待办的唯一事实来源是根目录 `TODO.md`**,商业化各节点的验收记录在 `docs/commercialization-workflow.md`。本文件只用于回溯当初怎么做的。
+>
+> 文档索引见 [`docs/README.md`](../../README.md)。
+>
+> 正文里提到的其它 `.md` 也已一并归档到 `docs/archive/` 下(briefs / specs / research / history),按文件名去对应子目录找即可。
+>
+> 以下为原文,未作改动。
+
+---
+
 # PROGRESS — Site-Builder SAAS MVP
 
 > Commander 维护。每完成一项打勾并记录提交。

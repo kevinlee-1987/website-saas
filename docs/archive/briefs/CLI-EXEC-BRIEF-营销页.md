@@ -1,3 +1,15 @@
+> **归档文档 · ✅ 已实施** ·  归档于 2026-08-20
+>
+> 营销页已落地根路径 `/`(`apps/web/src/app/page.tsx`)。**定价数字仍是建议价**,待敲定 —— 见 `TODO.md`。
+>
+> 文档索引见 [`docs/README.md`](../../README.md)。
+>
+> 正文里提到的其它 `.md` 也已一并归档到 `docs/archive/` 下(briefs / specs / research / history),按文件名去对应子目录找即可。
+>
+> 以下为原文,未作改动。
+
+---
+
 # CLI-EXEC-BRIEF — 产品营销页（Marketing Landing）
 
 > 目标：为这个 SaaS **产品自身**做一个对外营销/官网落地页（当前缺口：根路径 `/` 直接

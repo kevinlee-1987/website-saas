@@ -1,7 +1,8 @@
 # TODO / 现状快照
 
 > 单一事实来源的待办清单 + 项目现状交接。更新于 **2026-08-20**。
-> 详细设计/历史见 `VISUAL-REDESIGN-SPEC.md`、`DEPLOY.md`、`REVIEW.md`。
+> 文档索引见 `docs/README.md`;上线操作见 `docs/operations/deploy-runbook.md`;
+> 已完成方案与历史记录已归档到 `docs/archive/`(每份顶部有时效标注)。
 
 ---
 
@@ -75,7 +76,7 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 
 ## 🔵 进行中：自定义 HTML 模板 / 仿站能力
 
-方案 `CLI-EXEC-BRIEF-自定义HTML模板.md`;Commander 已批契约(有条件 GO)。
+方案 `docs/archive/briefs/CLI-EXEC-BRIEF-自定义HTML模板.md`(已归档);Commander 已批契约(有条件 GO)。
 - [x] **P0 已完成**(commit 3c3e76a 后端 + 81f9c2e 前端):Page.renderMode(blocks|custom)
   + customHtml/customCss;消毒器(16 攻击向量单测)+ 双消毒 + ADMIN+ 拦;整页接管渲染
   (隐藏 SiteShell 头尾);后台「自定义 HTML」编辑模式。端到端实测通过。
@@ -144,4 +145,11 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   有意保留的(审计日志、订单金额、历史备份)已在 Runbook「删除权处理」写明理由与后续义务。
   专属 e2e 51/51,每条断言成对:「目标没了」+「旁人/他租户还在」。
 - [ ] **god 文件拆分** —— `ai-features.service.ts`(1100)、`sections.tsx`(1145)、`products/page.tsx`(1239)、`mock.ts`(3407)。
-- [ ] **根目录文档归档** —— 17 个规划 .md 堆在根,部分过期;归 `docs/` 或标注时效。
+- [x] **根目录文档已归档** —— 根目录从 20 个 .md 收到 3 个活文档(README / TODO / CONTEXT);
+  其余 17 份按 briefs / specs / research / history 归入 `docs/archive/`,**每份顶部加时效标注**
+  (✅ 已实施 / 📘 参考 / ⛔ 已废弃或已被取代)—— 归档而不标时效等于把过期文档藏得更深。
+  新增 `docs/README.md` 作为文档索引(取代已过期的 README-CLI.md,并保留其仍有效的
+  「通用纪律」与本地跑全量 e2e 的五个前提)。**点名两处会误导的**:
+  `archive/history/DEPLOY.md`(早期 VPS+PM2+Caddy 部署,别按它上线)、
+  `archive/specs/UI-DESIGN-SPEC-给CLI.md`(那套设计语言从未落地)。
+  索引 14 条链接与 17 份归档 banner 的相对路径已实测全部可达。

@@ -1,3 +1,15 @@
+> **归档文档 · ✅ 已实施(有后续版本)** ·  归档于 2026-08-20
+>
+> 被 `CLI-EXEC-BRIEF-行业模板-v2.md` 取代;模块门控已上线(`Site.modules` + `ModuleGuard` + 蓝图 `apps/api/src/theme/blueprints.data.ts`)。
+>
+> 文档索引见 [`docs/README.md`](../../README.md)。
+>
+> 正文里提到的其它 `.md` 也已一并归档到 `docs/archive/` 下(briefs / specs / research / history),按文件名去对应子目录找即可。
+>
+> 以下为原文,未作改动。
+
+---
+
 # CLI 执行指令 — 3 套行业模板(刷新版 · 已核对最新代码 2026-06)
 
 > 配套蓝图:`行业模板-4种-方案.md`(模块/导航/页面定义)、`prisma/theme-packs.ts`(默认区块内容)。

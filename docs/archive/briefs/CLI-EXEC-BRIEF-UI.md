@@ -1,3 +1,15 @@
+> **归档文档 · ⛔ 已废弃** ·  归档于 2026-08-20
+>
+> 当初的 Cobalt 设计语言换肤方案,**未按此落地**。前台实际视觉系统是 `apps/web/src/app/globals.css` 的 `[data-skin-root]` + `SiteShell` + `BlockRenderer`(品牌色派生)。改前台视觉以现有代码为准,不要按本文件做。
+>
+> 文档索引见 [`docs/README.md`](../../README.md)。
+>
+> 正文里提到的其它 `.md` 也已一并归档到 `docs/archive/` 下(briefs / specs / research / history),按文件名去对应子目录找即可。
+>
+> 以下为原文,未作改动。
+
+---
+
 > ⚠️ **已废弃(2026-06)。** 本 brief 描述的"`@import` 引入 `packages/ui/tokens.css` + `site-themes.css`、前台改用 `--site-*`"方案**未执行**;那两个 css 已作为死文件删除。
 > 前台实际的高级感视觉升级走的是**真正渲染的系统**:`apps/web/src/app/globals.css` 的 `[data-skin-root]` 作用域 token + `SiteShell` + `BlockRenderer`(品牌色派生阴影/渐变、squircle、display 字体、滚动入场)。本文仅作历史记录。
 

@@ -1,3 +1,15 @@
+> **归档文档 · ⛔ 已废弃** ·  归档于 2026-08-20
+>
+> 同 `briefs/CLI-EXEC-BRIEF-UI.md`:这套 `--ui-*` / `--site-*` 设计语言**未落地**,按它改会与现有视觉系统冲突。
+>
+> 文档索引见 [`docs/README.md`](../../README.md)。
+>
+> 正文里提到的其它 `.md` 也已一并归档到 `docs/archive/` 下(briefs / specs / research / history),按文件名去对应子目录找即可。
+>
+> 以下为原文,未作改动。
+
+---
+
 > ⚠️ **部分废弃(2026-06)。** 本规范里的 `packages/ui/tokens.css`(Cobalt `--ui-*`)+ 五套 `site-themes.css`(`--site-*`)+ §8 后台组件重构 / 新 AI 组件清单**未按此落地**;`tokens.css`、`site-themes.css` 已作为死文件删除。
 > 前台对外站点的高级感升级实际在 `apps/web/src/app/globals.css` 的 `[data-skin-root]` + `SiteShell` + `BlockRenderer` 完成(品牌色派生)。后台仍为现有 `packages/ui` 组件。本文留作设计调研/方向参考。
 

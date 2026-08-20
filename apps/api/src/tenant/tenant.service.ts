@@ -444,8 +444,34 @@ export class TenantService {
         throw new BadRequestException('不能移除唯一的 OWNER');
       }
     }
-    await this.prisma.membership.delete({ where: { id: membershipId } });
-    return { membershipId, ok: true as const };
+    // 移除 membership 后,如果这个 User 在任何租户/渠道都没有归属了,就把 User 行本身删掉。
+    // 否则邮箱与口令哈希会永远留在库里:该用户已经无法登录任何工作区,却仍是一条可识别到
+    // 自然人的记录 —— 属于「超出目的必要的留存」。
+    //
+    // 安全性:User 的外键要么级联(Membership / ResellerMembership),要么置空
+    // (Lead.ownerUserId / LeadActivity.actorUserId),删除不会破坏业务数据的完整性,
+    // 只是历史归属显示为空。MfaRecoveryCode 没有外键(subjectType+subjectId),
+    // 必须显式清理,否则留下永远对不上人的孤儿哈希。
+    const orphanUserRemoved = await this.prisma.$transaction(async (tx) => {
+      await tx.membership.delete({ where: { id: membershipId } });
+
+      const [tenantMemberships, resellerMemberships] = await Promise.all([
+        tx.membership.count({ where: { userId: m.userId } }),
+        tx.resellerMembership.count({ where: { userId: m.userId } }),
+      ]);
+      if (tenantMemberships > 0 || resellerMemberships > 0) return false;
+
+      // subjectType 存的是 JWT 的 type(见 mfa.service:`subjectType: payload.type`),
+      // 租户侧用户即 'tenant' —— 不是 'user'。写错这里不会报错,只会静静留下孤儿哈希。
+      await tx.mfaRecoveryCode.deleteMany({
+        where: { subjectType: 'tenant', subjectId: m.userId },
+      });
+      await tx.user.delete({ where: { id: m.userId } });
+      return true;
+    });
+
+    // orphanUserRemoved 回传给调用方,便于后台提示「该成员已无其他工作区,账号已一并删除」。
+    return { membershipId, ok: true as const, orphanUserRemoved };
   }
 
   // ---------- 平台层:账号生命周期 (SUPER_ADMIN) ----------

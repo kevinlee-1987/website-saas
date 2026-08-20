@@ -9,7 +9,7 @@
 >
 > 矩阵与真实响应的一致性由 `apps/api/test/authz-matrix.e2e.ts` 断言(每类角色实打实发请求)。
 
-共 203 条路由。
+共 205 条路由。
 
 ## 元数据看不见的门控(人工维护)
 
@@ -70,7 +70,7 @@
 | POST | `/auth/mfa/setup` | 任何已认证身份 | — | AuthController |
 | GET | `/auth/mfa/status` | 任何已认证身份 | — | AuthController |
 
-## 租户后台(JwtAuthGuard + TenantRoleGuard)(127)
+## 租户后台(JwtAuthGuard + TenantRoleGuard)(129)
 
 | 方法 | 路径 | 允许角色 | 模块门控 | 控制器 |
 | --- | --- | --- | --- | --- |
@@ -107,6 +107,8 @@
 | POST | `/admin/categories` | EDITOR / ADMIN / OWNER | products | AdminCategoryController |
 | DELETE | `/admin/categories/:id` | EDITOR / ADMIN / OWNER | products | AdminCategoryController |
 | PATCH | `/admin/categories/:id` | EDITOR / ADMIN / OWNER | products | AdminCategoryController |
+| POST | `/admin/compliance/erase` | OWNER | — | ComplianceController |
+| GET | `/admin/compliance/erasure-preview` | OWNER | — | ComplianceController |
 | GET | `/admin/compliance/export` | OWNER | — | ComplianceController |
 | GET | `/admin/content-revisions/:type/:id` | VIEWER / EDITOR / ADMIN / OWNER | — | ContentRevisionController |
 | GET | `/admin/content-revisions/:type/:id/:version` | VIEWER / EDITOR / ADMIN / OWNER | — | ContentRevisionController |

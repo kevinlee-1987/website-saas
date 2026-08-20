@@ -137,7 +137,11 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   ② 区块渲染:脏/缺字段不炸页、危险协议不落 href、logoWall heading 回归(11 例);
   ③ 买家门户阶梯价:命中哪一档(含边界与跨档取更优)、未达起订量提示(7 例)。
   三组都做过**变异验证**(把源码改坏确认测试会红),不是摆设。web 单测 26 → 52 例。
-- [ ] **孤儿 User 清理** —— 移除末位 membership 后 User(邮箱/口令)仍留;GDPR 擦除待补。
-- [ ] **表单提交自由字段 PII 精细擦除** —— `FormSubmission.data` 是自由 JSON,当前删除权未覆盖。
+- [x] **合规删除已补齐** —— 新增按邮箱行使删除权(OWNER 专属,先 preview 再 erase,
+  confirmEmail 二次确认):跨**买家账号 / 公开询价 / 表单提交自由 JSON / CRM 线索 / 含该邮箱的流水**
+  五类数据一次处理完,返回条数报告可留档。表单 data 递归扫描所有字符串值(邮箱可能落在任何自定义键)。
+  孤儿 User:移除最后一个 membership 后,User 行与 MFA 恢复码一并删除(还有其他租户/渠道归属时不删)。
+  有意保留的(审计日志、订单金额、历史备份)已在 Runbook「删除权处理」写明理由与后续义务。
+  专属 e2e 51/51,每条断言成对:「目标没了」+「旁人/他租户还在」。
 - [ ] **god 文件拆分** —— `ai-features.service.ts`(1100)、`sections.tsx`(1145)、`products/page.tsx`(1239)、`mock.ts`(3407)。
 - [ ] **根目录文档归档** —— 17 个规划 .md 堆在根,部分过期;归 `docs/` 或标注时效。

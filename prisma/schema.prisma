@@ -819,7 +819,10 @@ model FormSubmission {
   id        String   @id @default(cuid())
   tenantId  String
   formId    String
-  data      Json                              // { fieldKey: value }
+  data      Json                              // { fieldKey: value };被擦除后为 {}
+  // 合规擦除时间。data 是自由 JSON,擦除即整体清空 —— 留这个字段才能把
+  // 「本来就没填」与「按删除权擦掉了」区分开,也便于事后审计"确实处理过该请求"。
+  erasedAt  DateTime?
   createdAt DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)

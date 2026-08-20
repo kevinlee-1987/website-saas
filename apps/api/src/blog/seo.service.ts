@@ -22,6 +22,11 @@ import {
 // P2-5:单个 sitemap 文件 URL 上限(协议上限 5 万)。MVP 各类型各封顶,超量记日志提示。
 const SITEMAP_TYPE_CAP = 25_000;
 
+// 前台 storefront 挂在 /site 下(canonical 也是 `https://{host}/site/...`)。
+// sitemap / robots 的路径必须带这个前缀 —— 否则条目全部指向 404,且与 canonical 不一致时
+// 会被 isIndexable 当成「canonical 指向他处」直接剔除。节点 7 验收发现并修复。
+const STOREFRONT_BASE = '/site';
+
 @Injectable()
 export class SeoService {
   private readonly logger = new Logger(SeoService.name);
@@ -118,47 +123,75 @@ export class SeoService {
   // ---------- GET /site/sitemap.xml ----------
   // 聚合「当前租户」全部 status=PUBLISHED 的 Post + Product。绝不跨租户。
   async buildSitemap(tenantId: string, baseUrl: string): Promise<string> {
-    const [posts, products] = await Promise.all([
+    const contentSelect = {
+      slug: true,
+      publishedSlug: true,
+      publishedAt: true,
+      seoMeta: {
+        select: { noIndex: true, canonicalUrl: true, hreflang: true },
+      },
+    } as const;
+
+    const [posts, products, pages] = await Promise.all([
       this.prisma.post.findMany({
         where: { tenantId, status: 'PUBLISHED' },
-        select: {
-          slug: true,
-          publishedSlug: true,
-          publishedAt: true,
-          seoMeta: {
-            select: { noIndex: true, canonicalUrl: true, hreflang: true },
-          },
-        },
+        select: contentSelect,
         orderBy: { publishedAt: 'desc' },
         take: SITEMAP_TYPE_CAP,
       }),
       // 只读共享 schema 查 product,不 import B 的 service
       this.prisma.product.findMany({
         where: { tenantId, status: 'PUBLISHED' },
-        select: {
-          slug: true,
-          publishedSlug: true,
-          publishedAt: true,
-          seoMeta: {
-            select: { noIndex: true, canonicalUrl: true, hreflang: true },
-          },
-        },
+        select: contentSelect,
+        orderBy: { publishedAt: 'desc' },
+        take: SITEMAP_TYPE_CAP,
+      }),
+      // 通用页(关于/服务/案例…)同属可收录内容,此前一直漏收 —— 节点 7 验收补上。
+      this.prisma.page.findMany({
+        where: { tenantId, status: 'PUBLISHED' },
+        select: contentSelect,
         orderBy: { publishedAt: 'desc' },
         take: SITEMAP_TYPE_CAP,
       }),
     ]);
 
     // P2-5:命中上限说明被截断,记日志提示(后续应上 sitemap index 分片)。
-    if (posts.length === SITEMAP_TYPE_CAP || products.length === SITEMAP_TYPE_CAP) {
+    if (
+      posts.length === SITEMAP_TYPE_CAP ||
+      products.length === SITEMAP_TYPE_CAP ||
+      pages.length === SITEMAP_TYPE_CAP
+    ) {
       this.logger.warn(
-        `sitemap 截断 (tenant=${tenantId}): posts=${posts.length} products=${products.length} 命中上限 ${SITEMAP_TYPE_CAP},需上 sitemap index 分片`,
+        `sitemap 截断 (tenant=${tenantId}): posts=${posts.length} products=${products.length} pages=${pages.length} 命中上限 ${SITEMAP_TYPE_CAP},需上 sitemap index 分片`,
       );
     }
 
     const entries: SitemapEntry[] = [
-      ...posts.map((p) => this.toEntry(`/blog/${p.publishedSlug ?? p.slug}`, p.publishedAt, p.seoMeta, 0.7)),
+      // 站点首页(此前 sitemap 里没有首页)。
+      { path: STOREFRONT_BASE, priority: 1.0 },
+      ...pages.map((p) =>
+        this.toEntry(
+          `${STOREFRONT_BASE}/pages/${p.publishedSlug ?? p.slug}`,
+          p.publishedAt,
+          p.seoMeta,
+          0.6,
+        ),
+      ),
+      ...posts.map((p) =>
+        this.toEntry(
+          `${STOREFRONT_BASE}/blog/${p.publishedSlug ?? p.slug}`,
+          p.publishedAt,
+          p.seoMeta,
+          0.7,
+        ),
+      ),
       ...products.map((p) =>
-        this.toEntry(`/products/${p.publishedSlug ?? p.slug}`, p.publishedAt, p.seoMeta, 0.8),
+        this.toEntry(
+          `${STOREFRONT_BASE}/products/${p.publishedSlug ?? p.slug}`,
+          p.publishedAt,
+          p.seoMeta,
+          0.8,
+        ),
       ),
     ];
 
@@ -177,27 +210,22 @@ export class SeoService {
 
     let disallowPaths: string[] = [];
     if (allowIndexing) {
-      const [posts, products] = await Promise.all([
-        this.prisma.post.findMany({
-          where: {
-            tenantId,
-            status: 'PUBLISHED',
-            seoMeta: { is: { noIndex: true } },
-          },
-          select: { slug: true, publishedSlug: true },
-        }),
-        this.prisma.product.findMany({
-          where: {
-            tenantId,
-            status: 'PUBLISHED',
-            seoMeta: { is: { noIndex: true } },
-          },
-          select: { slug: true, publishedSlug: true },
-        }),
+      const noIndexWhere = {
+        tenantId,
+        status: 'PUBLISHED' as const,
+        seoMeta: { is: { noIndex: true } },
+      };
+      const noIndexSelect = { slug: true, publishedSlug: true } as const;
+
+      const [posts, products, pages] = await Promise.all([
+        this.prisma.post.findMany({ where: noIndexWhere, select: noIndexSelect }),
+        this.prisma.product.findMany({ where: noIndexWhere, select: noIndexSelect }),
+        this.prisma.page.findMany({ where: noIndexWhere, select: noIndexSelect }),
       ]);
       disallowPaths = [
-        ...posts.map((p) => `/blog/${p.publishedSlug ?? p.slug}`),
-        ...products.map((p) => `/products/${p.publishedSlug ?? p.slug}`),
+        ...pages.map((p) => `${STOREFRONT_BASE}/pages/${p.publishedSlug ?? p.slug}`),
+        ...posts.map((p) => `${STOREFRONT_BASE}/blog/${p.publishedSlug ?? p.slug}`),
+        ...products.map((p) => `${STOREFRONT_BASE}/products/${p.publishedSlug ?? p.slug}`),
       ];
     }
 

@@ -203,12 +203,14 @@ async function main() {
         metaTitle: 'SEO Title',
         metaDesc: 'desc',
         ogImage: '/uploads/demo/og.png',
-        canonicalUrl: `/blog/${postSlug}`,
+        // 前台 storefront 挂在 /site 下,canonical 必须与真实页面 URL 同形,
+        // 否则 sitemap 会按「canonical 指向他处」把该页剔除(节点 7 验收修正)。
+        canonicalUrl: `/site/blog/${postSlug}`,
         noIndex: false,
         jsonLd: { '@context': 'https://schema.org', '@type': 'Article' },
         hreflang: [
-          { lang: 'en', url: `/en/blog/${postSlug}` },
-          { lang: 'x-default', url: `/blog/${postSlug}` },
+          { lang: 'en', url: `/site/blog/${postSlug}?lang=en` },
+          { lang: 'x-default', url: `/site/blog/${postSlug}` },
         ],
       },
     },
@@ -234,8 +236,8 @@ async function main() {
   check('sitemap 200', sitemap.status === 200, sitemap.status);
   check('sitemap 是 XML', sitemap.text.includes('<urlset'), sitemap.text.slice(0, 80));
   check(
-    'sitemap 含本文章 URL',
-    sitemap.text.includes('/blog/hello-' + uniq),
+    'sitemap 含本文章 URL(带 /site 前缀,与 canonical 同形)',
+    sitemap.text.includes('/site/blog/hello-' + uniq),
     sitemap.text,
   );
   check(

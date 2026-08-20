@@ -1,0 +1,90 @@
+# 商业发布候选版签署单
+
+> 节点 7 全量验收的收口清单。**打勾的前提是「已实际执行并留下可复现的证据」**,
+> 不是「代码里应该没问题」。自动化能覆盖的已标注对应命令/用例;标 👤 的必须人工执行,我做不了。
+>
+> 相关:`docs/operations/deploy-runbook.md`(操作步骤)、`docs/operations/authz-matrix.md`(权限矩阵)、
+> `docs/operations/perf-baseline.md`(性能基线)、`TODO.md`(上线前必办)。
+
+## 1. 代码门禁(每次发布候选都要全绿)
+
+- [x] API 全量 E2E:`cd apps/api && npm run test:e2e:all` → **39/39 套**
+  - 前提见 `TODO.md` 的「本地跑全量 e2e 的四个前提」,缺任一会大面积假失败。
+- [x] API 单测:`npm --prefix apps/api run test:unit`
+- [x] Web 单测:`npm --prefix apps/web run test`
+- [x] 两端 typecheck:`npx tsc --noEmit`(apps/api、apps/web 各一次)
+- [x] Web lint:`npm --prefix apps/web run lint` → 0 error
+- [x] 生产构建:`npm run build`(seo + api + web)
+- [x] Migration:`npx prisma migrate status` → No pending migrations
+  - [x] 新增迁移的**时间戳排在末尾**(见记忆/踩坑:排前面会让 fresh deploy 顺序错乱)
+
+## 2. 权限与租户隔离
+
+- [x] 权限矩阵已导出且与代码同源:`npx tsx scripts/authz-matrix.ts --out ../../docs/operations/authz-matrix.md`
+- [x] 矩阵与真实响应一致:`npx tsx test/authz-matrix.e2e.ts` → **269 断言**,覆盖全部 80 条 GET 路由 × 四种租户角色 + 平台/渠道/买家/匿名
+- [x] 跨租户:同一 token 换 slug 一律拒;按 id 直取他站资源 404
+- [x] 买家门户身份与后台身份不通用
+- [ ] 👤 **生产设 `METRICS_TOKEN`** —— `/metrics` 装饰器上无守卫,不设该变量则完全公开(矩阵脚注已列)
+- [ ] 👤 **轮换平台超管口令 `kevinlee`** —— 旧口令进过 git 历史
+
+## 3. 核心用户旅程
+
+- [x] 端到端旅程:`npx tsx test/journey.e2e.ts` → **62 断言**
+  开通租户 → OWNER 登录 → 配站 → 建/发布产品·页面·文章 → 访客可见性与 SEO 产物 →
+  访客询价 + 表单询盘 → 线索自动汇入 → 分配负责人/推进/跟进记录 → 出报价 → 转订单 → 自动赢单 →
+  漏斗数字 → 改内容重新发布即时可见 → 全程他站零可见。
+- [x] 草稿内容对访客 404;发布后才可见
+- [x] sitemap/robots 只暴露已发布内容,且每条 URL 都能真实打开(节点 7 验收修复,见下)
+
+## 4. 缓存、图片与 CDN
+
+- [x] 缓存与图片管线:`npx tsx test/cache-media.e2e.ts` → **60 断言**(Redis 与进程内回退两条路径各跑一遍)
+- [x] 发布即失效(不等 TTL);租户之间缓存互不串
+- [ ] 👤 **多实例必须配 `REDIS_URL`** —— 未配则发布失效只作用于单实例
+- [ ] 👤 **CDN 按 Host 分桶** —— 忽略 `Vary: Host` 会把 A 租户页面发给 B 租户域名
+- [ ] 👤 媒体公开 URL 配 `S3_PUBLIC_BASE`;对象存储**不得原地覆盖同名文件**(响应带 `immutable`)
+
+## 5. 数据与灾备
+
+- [x] 备份 → checksum → 临时库恢复 → 迁移/关键表/数据计数不变量:`scripts/ops/verify-local-backup.ps1`
+  - 最近一次:`restore_verification=passed`,自动识别到最新迁移 `20260820151000_add_media_derivatives`
+- [ ] 👤 托管 PostgreSQL 开启 **PITR**,配置异地备份调度
+- [ ] 👤 **每周恢复演练**并保存演练记录(RTO/RPO 达标)
+- [ ] 👤 回滚演练:随机抽一个旧 SHA 能重新拉起(见 Runbook「回滚」)
+
+## 6. 性能
+
+- [x] 性能基线已采样归档:`docs/operations/perf-baseline.md`
+  - 公开读热缓存 p50 ~3–6ms;冷缓存 p50 ~5–14ms;缓存收益 1.5–2.5×
+  - 前台 SSR(生产构建)首页 p50 ~19ms、产品列表 ~7ms
+- [ ] 👤 生产机型上重采一次作为真实基线(本机数字只用于相对比较)
+
+## 7. 运营与合规
+
+- [ ] 👤 法律页 `/legal/*` 填占位并经法务审定
+- [ ] 👤 生产构建确认 `USE_MOCK=false`(为真则全站假数据 = 变相公开后台)
+- [ ] 👤 反代限流设 `TRUST_PROXY=1`
+- [ ] 👤 告警接收人、升级路径、值班表落实(仓库里的规则文件 ≠ 告警已送达)
+- [ ] 👤 定价数字敲定(营销页当前为建议价)
+
+## 8. 已知缺口(不阻塞发布,但要知情)
+
+- **支付网关未接** —— 充值走人工审批,套餐限额未强制。属销售驱动模型的有意现状。
+- **Prisma `$extends` 结构化租户隔离未做** —— 138 处手写 `where tenantId`,当前无实际泄漏(已验证),属防未来。
+- **portfolio 模块无后台页** —— 枚举/前台/蓝图都有,缺 admin 页与 API。
+- **AI 内容审核真实 API 未接** —— 生产仅启发式关键词兜底。
+- **CDN purge 未接** —— 发布失效只作用于本层缓存,边缘靠短 `s-maxage` 自然过期。
+- **sitemap 未分片** —— 单类型上限 25000 条,超出会截断并打日志。
+
+## 签署
+
+| 项 | 状态 | 签署人 | 日期 |
+| --- | --- | --- | --- |
+| 代码门禁 | 通过 | 自动化 | 2026-08-20 |
+| 权限与隔离 | 通过(人工项待办) | | |
+| 核心旅程 | 通过 | 自动化 | 2026-08-20 |
+| 缓存/图片 | 通过(人工项待办) | | |
+| 灾备 | 仓库侧通过,生产侧待激活 | | |
+| 性能基线 | 本机基线已留档 | 自动化 | 2026-08-20 |
+| 运营合规 | 待办 | | |
+| **发布放行** | **待签** | 👤 Kevin | |

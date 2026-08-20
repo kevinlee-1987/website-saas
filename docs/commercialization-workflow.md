@@ -292,8 +292,100 @@
 - Web production/standalone build：通过，53 个页面完成生成。
 - Prisma migration deploy/status：31 migrations，No pending migrations。
 
-## 后续节点
+## 节点 7.2：CRM 与可验证转化分析
 
-7.2 CRM 与可验证转化分析。  
-7.3 租户安全缓存、发布失效、图片转码/缩略图、CDN 与失败重试。  
-7 全量验收与商业发布候选版。
+验收日期：2026-08-20  
+状态：通过
+
+### 已验收行为
+
+1. 表单询盘、询价单与手工录入三种来源归一到同一个 Lead 模型；线索与来源单据一对一（`quoteId` / `formSubmissionId` 唯一），重复捕获天然幂等，同一份提交不会产生第二条线索。
+2. 公开表单提交按字段 key 启发式提取买家姓名、邮箱、公司与电话；捕获失败只告警不阻断访客提交，线索是派生数据不得反向影响主流程。
+3. 后台出报价把对应线索推进到 QUOTED，转订单推进到 WON 并记录 `closedAt`；两者都写入只追加的操作流水，带操作人。
+4. 阶段变更、负责人变更与人工备注共用一张只追加流水表，不可改删；系统自动捕获的流水没有操作人，人工操作的有。
+5. 负责人必须是本租户成员：传入他站成员的 userId 返回 400，挡住跨租户 userId 注入。
+6. 线索全部端点要求 ADMIN 及以上，口径与「查看表单提交」一致，因为线索携带买家 PII；EDITOR 访问返回 403。
+7. 转化漏斗区分 `current`（当前停留）与 `reached`（曾到达）：reached 取流水到达过或当前阶段在阶梯上不早于该阶段，LOST 不在阶梯上，走到一半丢单不会被倒推成到达过更后阶段。
+8. 漏斗另出来源分组与负责人分组的赢单率，未分配归入 `unassigned` 并显示友好标签。
+9. 所有读写强制带 tenantId：第二租户既看不到本租户线索列表，也取不到详情（404），改写同样 404。
+
+### 数据库变更
+
+- `20260820150000_add_crm_leads`
+
+新增 Lead、LeadActivity 与三个枚举。原时间戳（07:22）排在同日既有迁移之前，会让 fresh deploy 在建表前执行 `ALTER TABLE "Subscription"`，已改名排到末尾并通过 shadow 库重放。
+
+### 节点专属验收
+
+- 线索捕获、阶段联动、流水、跨租户、RBAC 与漏斗数字：80/80 assertions。
+
+## 节点 7.3：租户安全缓存、发布失效与图片管线
+
+验收日期：2026-08-20  
+状态：通过
+
+### 已验收行为
+
+1. 公开读缓存键为 `sb:c1:{tenantId}:g{gen}:{指纹}`，租户段由唯一建键入口强制，代码路径上不存在不带租户的键；两个租户读同一 URL 各自命中自己的内容。
+2. 失效用每租户代际号自增，不扫键不删键；多实例共享同一个 Redis 代际号，因此 A 实例的发布对 B 实例立即生效。未配 `REDIS_URL` 时退化为进程内缓存，启动日志明确打印当前形态。
+3. 只缓存无身份的公开 GET：带 Authorization 或 Cookie、或未解析到租户的请求一律跳过，带身份的响应不会进入公共缓存。
+4. 指纹包含 path 与排序后的 query，参数顺序不同命中同一条，分页/语言不同各自独立。
+5. 任何成功的租户写请求在请求出口失效该租户缓存；跨租户的共享模板发布与没有请求出口的定时发布任务在各自 service 内显式失效受影响租户。
+6. 图片上传时服务端解码回填真实宽高，不再采信前端自报值；转码入后台任务队列，上传响应不等待。
+7. 派生图生成 320/800/1600 三档 WebP，不放大、按 EXIF 摆正；多帧 GIF 与超 5000 万像素图跳过；同一 (资源, 规格) upsert，重跑幂等。
+8. 转码失败走队列既有指数退避，重试耗尽标记 FAILED 并在后台可见，前台自动回退原图，可用性不受影响。
+9. 公开产品与文章回带与图片同下标的 srcset；外链图或转码未就绪的位置留空，前台回退原图而不是猜测地址。
+10. `/uploads/**` 响应带 `max-age=31536000, immutable`（文件名是 UUID，内容永不原地改写）；公开读响应带 `s-maxage`、`stale-while-revalidate` 与 `Vary: Host` 供边缘缓存。
+
+### 数据库变更
+
+- `20260820151000_add_media_derivatives`
+
+新增 MediaDerivative、DerivativeKind/DerivativeStatus 枚举，以及 MediaAsset 的 `storageKey` 与 `derivativeStatus`。
+
+### 节点专属验收
+
+- 缓存命中、租户不串、参数进键、带身份不入缓存、发布即时失效、三档尺寸与不放大、派生图长缓存头、非图片跳过、跨租户隔离、公开 srcset：60/60 assertions，Redis 与进程内回退两条路径各跑一遍。
+
+## 节点 7 全量验收与商业发布候选版
+
+验收日期：2026-08-20  
+状态：通过（仓库侧），生产侧人工项见 `docs/operations/release-checklist.md`
+
+### 验收方式
+
+不靠通读代码下结论，四项各自留下可复现的机器证据：
+
+1. **权限矩阵**：`apps/api/scripts/authz-matrix.ts` 从装饰器元数据导出 192 条路由的守卫、角色与模块门控（与运行时守卫读同一份数据，不是手写清单），归档为 `docs/operations/authz-matrix.md`；`test/authz-matrix.e2e.ts` 再把全部 80 条 GET 路由拿去用四种租户角色、平台、渠道、买家与匿名各打一次，断言真实响应与矩阵一致。判定口径是「401/403 = 拒、其他 = 放行」，因此可以用假 id 填路径参数而不造数据。模块门控只有在该站确实没启用该模块时才允许被拒，避免「模块没开」成为掩盖越权的万能借口。
+2. **核心用户旅程**：`test/journey.e2e.ts` 串起开通租户到跟进第一条询盘的完整链路，验证的是跨模块串联而非单模块行为。
+3. **性能基线**：`apps/api/scripts/perf-baseline.ts` 采样冷/热缓存、并发档与前台 SSR，归档为 `docs/operations/perf-baseline.md`。
+4. **灾备演练**：`scripts/ops/verify-local-backup.ps1` 实跑备份、checksum、临时库恢复与不变量校验。
+
+### 验收中发现并修复的缺陷
+
+1. **sitemap 全部条目指向 404（严重）**。前台 storefront 挂在 `/site` 下，canonical 也是 `https://{host}/site/...`，但 sitemap 生成的是 `/blog/{slug}`、`/products/{slug}`，缺少 `/site` 前缀。实测 `/site/blog/x` 返回 200、`/blog/x` 返回 404，即提交给搜索引擎的每一条 URL 都是死链。更隐蔽的是：sitemap 生成器会剔除「canonical 指向他处」的条目，于是凡是挂了 SeoMeta canonical 的内容会被静默排除在 sitemap 之外。已修正全部路径并补上首页条目。
+2. **通用页从未进入 sitemap 与 robots**。pages 是可门控的核心模块，租户发布的关于/服务/案例页此前对搜索引擎完全不可见。已补入 sitemap（含 noIndex 过滤）与 robots 的 disallow 计算。
+3. **既有 blog e2e 的夹具编码了错误的 URL 形态**。该用例把 `canonicalUrl` 写成 `/blog/{slug}`，与真实页面 URL 不一致；修正为 `/site/blog/{slug}` 后 45/45 通过。
+4. **灾备演练脚本的 `RequiredMigration` 写死且已过期**，仍指向 `add_content_revisions`。演练因此在校验一个早已不是最新的迁移，失去意义。改为自动取 `prisma/migrations` 下最新一个。
+5. **PowerShell 脚本编码陷阱**：给该脚本加中文注释后，Windows PowerShell 5.1 按 ANSI 读取无 BOM 文件导致 `param()` 解析失败。该文件恢复为纯英文注释并以 UTF-8 BOM 保存。
+
+回归防护：sitemap 的形态由 `journey.e2e.ts` 逐条解析 `<loc>` 断言每个路径都落在 `/site` 下，缺前缀会立刻失败。
+
+### 全量门禁结果
+
+- API 全量 E2E：**39/39 suites**，0 failed（新增 journey、authz-matrix、cache-media 三套）。
+- 权限矩阵一致性：269 assertions。
+- 核心用户旅程：62 assertions。
+- 缓存与图片管线：60 assertions（双路径各一遍）。
+- CRM：80 assertions。
+- API unit：30 assertions 全通过；Web Vitest：5 files / 26 tests 全通过。
+- typecheck：apps/api、apps/web 均 0 error；Web lint：0 error / 54 既有 warning。
+- 生产构建：seo + api + web 全部通过。
+- Migration：33 migrations，`No pending migrations`；shadow 库重放通过。
+- 灾备演练：`restore_verification=passed`，自动识别最新迁移 `20260820151000_add_media_derivatives`。
+- 性能基线：公开读热缓存 p50 3–6ms、冷缓存 5–14ms（收益 1.5–2.5×）；前台 SSR（生产构建）首页 p50 约 19ms。
+
+### 放行结论
+
+仓库侧节点 7 全部通过，可作为**商业发布候选版**。正式放行仍需签署 `docs/operations/release-checklist.md` 中标 👤 的人工项：轮换超管口令、设置 `METRICS_TOKEN`、多实例配 `REDIS_URL`、CDN 按 Host 分桶、生产开启 PITR 与每周恢复演练、法律页审定、`USE_MOCK=false`、`TRUST_PROXY=1`、告警接收人落实、定价敲定。
+

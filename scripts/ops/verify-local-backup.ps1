@@ -1,11 +1,26 @@
-param(
+﻿param(
   [string]$Container = "sitebuilder_db",
   [string]$SourceDatabase = "sitebuilder",
   [string]$DatabaseUser = "sitebuilder",
-  [string]$RequiredMigration = "20260820144500_add_content_revisions"
+  # Empty -> auto-detect the newest folder under prisma/migrations.
+  # A hard-coded name goes stale on every new migration, and the drill would then
+  # verify a migration that is no longer the latest, which defeats its purpose.
+  [string]$RequiredMigration = ""
 )
 
 $ErrorActionPreference = "Stop"
+
+if (-not $RequiredMigration) {
+  $migrationsDir = Join-Path $PSScriptRoot "..\..\prisma\migrations"
+  if (-not (Test-Path -LiteralPath $migrationsDir)) { throw "migrations directory not found: $migrationsDir" }
+  $latest = Get-ChildItem -LiteralPath $migrationsDir -Directory |
+    Where-Object { $_.Name -match '^[0-9]{14}_' } |
+    Sort-Object Name |
+    Select-Object -Last 1
+  if (-not $latest) { throw "no migrations found" }
+  $RequiredMigration = $latest.Name
+  Write-Output "required_migration_autodetected=$RequiredMigration"
+}
 if ($Container -notmatch '^[a-zA-Z0-9][a-zA-Z0-9_.-]+$') { throw "Unsafe container name" }
 if ($SourceDatabase -notmatch '^[a-zA-Z0-9_]+$') { throw "Unsafe source database name" }
 if ($DatabaseUser -notmatch '^[a-zA-Z0-9_]+$') { throw "Unsafe database user" }

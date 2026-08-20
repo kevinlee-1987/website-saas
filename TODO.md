@@ -27,7 +27,12 @@
   `/uploads` 长缓存 immutable + 公开读 `s-maxage`/SWR/`Vary: Host` 供 CDN。
   专属 e2e 60/60(Redis 与进程内回退两条路径各跑一遍)、API 全量 37/37 套通过。
   **上线注意**:多实例必须配 `REDIS_URL`,否则发布失效只作用于单实例;边缘缓存须按 Host 分桶。见 Runbook。
-- [ ] **节点 7 全量验收与商业发布候选版** —— 灾备演练、权限矩阵、核心用户旅程、性能基线和上线清单全部签署。
+- [x] **节点 7 全量验收(仓库侧)** —— 权限矩阵(192 路由自动导出 + 269 断言实测)、核心用户旅程(62 断言)、
+  性能基线(冷/热缓存 + 并发 + 生产构建 SSR)、灾备演练(备份→checksum→临时库恢复,自动认最新迁移)全部完成;
+  记录见 `docs/commercialization-workflow.md`、`docs/operations/{authz-matrix,perf-baseline,release-checklist}.md`。
+  **验收中发现并修复 2 个真缺陷**:sitemap 全部条目缺 `/site` 前缀(每条都是死链,且挂了 canonical 的内容被静默剔除)、
+  通用页从未进 sitemap/robots。
+- [ ] 👤 **商业发布放行签署** —— 仓库侧已通过,待签 `docs/operations/release-checklist.md` 里标 👤 的人工项。
 
 ## 现状快照（记忆 / 交接）
 
@@ -64,6 +69,7 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   进程内缓存,A 实例发布后 B 实例最长还会返回 `PUBLIC_CACHE_TTL`(默认 60s)的旧内容。启动日志会打印当前形态。
 - [ ] **CDN 必须按 Host 分桶** —— 公开读响应已带 `Vary: Host`,边缘配置若忽略它,会把 A 租户页面发给 B 租户域名。
 - [ ] **媒体公开 URL** 配 `S3_PUBLIC_BASE`（未配则媒体外链失效）。
+- [ ] **生产设 `METRICS_TOKEN`** —— `/metrics` 装饰器上无守卫,不设该变量则完全公开(请求量/状态码分布外泄)。
 - [ ] （可选）错误上报：`cd apps/api && npm i @sentry/node` + 填 `SENTRY_DSN`（留空则仅结构化日志）。
 - [ ] **生产环境激活灾备** —— 仓库侧 `pg_dump`、checksum、临时库恢复验证和 Runbook 已完成；待在托管 PostgreSQL 开启 PITR、异地备份调度与每周恢复演练，并保存演练记录。
 

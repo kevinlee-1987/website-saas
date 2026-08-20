@@ -1,9 +1,26 @@
 # TODO / 现状快照
 
-> 单一事实来源的待办清单 + 项目现状交接。更新于 **2026-07-10**。
+> 单一事实来源的待办清单 + 项目现状交接。更新于 **2026-08-20**。
 > 详细设计/历史见 `VISUAL-REDESIGN-SPEC.md`、`DEPLOY.md`、`REVIEW.md`。
 
 ---
+
+## 商业化推进路线（按验收 seam 顺序）
+
+- [x] **节点 1：多租户与会话安全** —— 共享账号密码接管、旧 JWT 撤权、公开 AI 开关/限额与并发计数均已验收。
+- [x] **节点 2：自定义域名、CORS 与 SEO** —— ACTIVE 域名路由、Host 转发、动态 CORS、canonical/robots/sitemap 均已验收。
+- [x] **节点 3：Account / Workspace / Reseller** —— 商业归属、渠道后台、角色边界和跨渠道隔离均已验收。
+- [x] **节点 4：Subscription / Entitlement** —— 订阅状态机、权益快照、幂等变更、并发限额与降级保数均已验收。
+- [x] **节点 5：生产 migration、备份、部署、监控与告警（仓库侧）** —— 三类生产镜像、migration 阻断、readiness、Prometheus、真实备份恢复演练和运维 Runbook 已通过；记录见 `docs/commercialization-workflow.md`。
+- [ ] **节点 5 上线激活（人工/供应商侧）** —— 开启托管 PostgreSQL PITR，调度异地备份和每周恢复演练，配置真实告警接收人、密钥管理与不可变镜像仓库；按 `docs/operations/deploy-runbook.md` 执行。
+- [x] **节点 6.1：MFA** —— 平台与 Workspace/Reseller Account 已支持启用、登录挑战、一次性恢复码、撤销及旧会话立即失效；TOTP 密钥使用独立密钥加密存储。
+- [x] **节点 6.2：审计日志** —— 已覆盖认证写请求的成功/失败事件，只追加且不记录请求正文；Workspace、Reseller、Platform 查询边界和后台查看页已验收。
+- [x] **节点 6.3：持久化异步任务** —— 已具备幂等键、指数退避、失败可见、人工重试、租户/渠道归属字段和多实例安全领取；邮件与定时发布已迁入任务队列。
+- [x] **节点 6 全量验收** —— MFA 15/15、审计 9/9、任务 7/7；API 全量 34/34 suites，unit、typecheck、lint、production build 和 30 个 migration 均通过。
+- [x] **节点 7.1：内容修订版本** —— 页面、产品、文章已支持原子版本历史、字段差异、恢复为新版本、跨 Workspace 隔离与发布快照固定；专属 E2E 17/17、API 全量 35/35 suites 通过。
+- [ ] **节点 7.2：CRM 与分析** —— 线索/询价跟进、负责人、阶段、操作记录及可验证的转化漏斗。
+- [ ] **节点 7.3：缓存与图片管线** —— 租户安全缓存键、发布失效、图片转码/缩略图、队列处理、CDN 与失败重试。
+- [ ] **节点 7 全量验收与商业发布候选版** —— 灾备演练、权限矩阵、核心用户旅程、性能基线和上线清单全部签署。
 
 ## 现状快照（记忆 / 交接）
 
@@ -33,7 +50,7 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 - [ ] **反代限流** 设 `TRUST_PROXY=1`（否则限流按反代 IP 计桶，合法流量互相打满）。
 - [ ] **媒体公开 URL** 配 `S3_PUBLIC_BASE`（未配则媒体外链失效）。
 - [ ] （可选）错误上报：`cd apps/api && npm i @sentry/node` + 填 `SENTRY_DSN`（留空则仅结构化日志）。
-- [ ] DB 备份策略落地：定时 `pg_dump` + `uploads/` 异地留存 + 恢复演练（DEPLOY.md 仅一行提及）。
+- [ ] **生产环境激活灾备** —— 仓库侧 `pg_dump`、checksum、临时库恢复验证和 Runbook 已完成；待在托管 PostgreSQL 开启 PITR、异地备份调度与每周恢复演练，并保存演练记录。
 
 ## 🔵 进行中：自定义 HTML 模板 / 仿站能力
 
@@ -55,7 +72,15 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   原生 <form> + web route handler `/site/forms/[slug]/submit-native`(form-encoded → 复用
   api.submitForm → PRG 303 回跳 ?sb_sent/?sb_err),无 JS 可提交。零后端契约改动;safeNext
   防开放重定向。活体验证通过。
-- [ ] **P2 可复用 CustomTemplate 模型**(assign 多站,仿站量产)—— 需再走一次 Commander 关卡。
+- [x] **P2 可复用 CustomTemplate 模型已完成**(assign 多站,仿站量产;Commander agent a31da77 批准规格):
+  - Prisma `CustomTemplate`(key 全局唯一 + `isPublished`)+ `Page.customTemplateId` FK(`onDelete: SetNull`),迁移 `add_custom_template` 已应用。
+  - 契约:`CustomTemplateDto`/`UpsertCustomTemplateDto`/`SetCustomTemplatePublishDto`/`PublishedCustomTemplateItem` + `UpsertPageDto/PageDto.customTemplateId`。
+  - API:`custom-template/` 模块 —— 平台 `/platform/custom-templates`(SUPER_ADMIN CRUD,写入即消毒)+ 租户 `/admin/custom-templates`(ADMIN+ picker,仅已发布、不带 html/css)。
+  - **生效解析在公开读路径**(`getPublicPageBySlug`):published templateId → 模板内容覆盖内联,否则回退内联;web 渲染层零改动。read-out 兜底再消毒覆盖生效内容。
+  - 前端:平台「自定义模板」库 CRUD 页(`/platform/custom-templates` + 侧栏)+ 租户页编辑器 custom 模式模板 picker(绑定/解绑);mock 客户端镜像读路径解析。
+  - e2e:`test/custom-template.e2e.ts` 27/27 通过(建/发布/唯一冲突 409/非超管 403/picker 过滤/assign/生效覆盖/下架回退/删除 SetNull)。
+  - **安全铁律**:模板只存 markup + `data-sb-*` 插槽,零租户数据;跨租户共享同一份不泄漏(html/css 与 tenantId 无关,结构上不可能带租户数据)。
+- [ ] **P2 上线前须跑 `/security-review`**(Commander 关卡条件;计费动作,需 Kevin 手动触发)—— 重点:共享模板 XSS、跨租户泄漏复核。
 
 ## 🟠 已搁置（需 Kevin 定方向后再动）
 

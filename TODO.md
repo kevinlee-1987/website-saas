@@ -130,7 +130,13 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   CustomerJwtPayload 的 authVersion 契约没写、QuotePricingDto 的 Incoterm 费用项契约没写;
   以及 **logoWall 区块少 heading —— 后台能填、保存时被消毒器静默丢弃(用户可见 bug)**。
   注意:改契约后要重新 `npm run build:contracts`,否则 API 侧读到的是旧的 dist。
-- [ ] **组件/集成测试**(jsdom + testing-library)—— 覆盖 SiteShell 移动导航、区块渲染、门户价格展示;当前仅纯函数单测。
+- [x] **组件/集成测试已接入**(jsdom + testing-library)—— vitest 默认仍是 node 环境跑纯函数,
+  组件测试用文件头 `// @vitest-environment jsdom` 单独切换;`vitest.setup.ts` 补 jsdom 缺的
+  IntersectionObserver/matchMedia 并每例后 cleanup。覆盖三处「改版最容易无声弄坏」的地方:
+  ① SiteShell 窄屏汉堡开合 + 模块门控隐藏入口 + 语言切换器(8 例);
+  ② 区块渲染:脏/缺字段不炸页、危险协议不落 href、logoWall heading 回归(11 例);
+  ③ 买家门户阶梯价:命中哪一档(含边界与跨档取更优)、未达起订量提示(7 例)。
+  三组都做过**变异验证**(把源码改坏确认测试会红),不是摆设。web 单测 26 → 52 例。
 - [ ] **孤儿 User 清理** —— 移除末位 membership 后 User(邮箱/口令)仍留;GDPR 擦除待补。
 - [ ] **表单提交自由字段 PII 精细擦除** —— `FormSubmission.data` 是自由 JSON,当前删除权未覆盖。
 - [ ] **god 文件拆分** —— `ai-features.service.ts`(1100)、`sections.tsx`(1145)、`products/page.tsx`(1239)、`mock.ts`(3407)。

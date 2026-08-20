@@ -1,0 +1,60 @@
+name: site-builder-production
+
+services:
+  migration:
+    image: site-builder-migration:${RELEASE_SHA:?set RELEASE_SHA}
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migration
+    env_file: ${ENV_FILE:-.env.production}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+    restart: "no"
+
+  api:
+    image: site-builder-api:${RELEASE_SHA:?set RELEASE_SHA}
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: production
+    env_file: ${ENV_FILE:-.env.production}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      RELEASE_SHA: ${RELEASE_SHA:?set RELEASE_SHA}
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:3001:3001"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/apps/web/.next/cache
+      - /app/uploads
+    security_opt:
+      - no-new-privileges:true
+
+  web:
+    image: site-builder-web:${RELEASE_SHA:?set RELEASE_SHA}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:?set NEXT_PUBLIC_API_BASE}
+    environment:
+      NODE_ENV: production
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3200:3200"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

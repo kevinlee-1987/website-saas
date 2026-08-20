@@ -1,0 +1,24 @@
+groups:
+  - name: site-builder-api
+    rules:
+      - alert: SiteBuilderApiDown
+        expr: up{job="site-builder-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Site Builder API cannot be scraped"
+      - alert: SiteBuilderElevated5xxRate
+        expr: sum(rate(http_requests_total{job="site-builder-api",status_class="5xx"}[5m])) / clamp_min(sum(rate(http_requests_total{job="site-builder-api"}[5m])), 0.001) > 0.02
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API 5xx rate is above 2%"
+      - alert: SiteBuilderHighAverageLatency
+        expr: sum(rate(http_request_duration_ms_sum{job="site-builder-api"}[5m])) / clamp_min(sum(rate(http_request_duration_ms_count{job="site-builder-api"}[5m])), 0.001) > 1000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API average response latency is above 1 second"

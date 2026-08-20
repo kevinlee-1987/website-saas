@@ -52,6 +52,7 @@ jobs:
       - name: Migrate + seed
         run: |
           npx prisma migrate deploy
+          npx prisma migrate status
           npx prisma db seed
 
       - name: Build (seo + api)
@@ -64,7 +65,7 @@ jobs:
           node apps/api/dist/main.js &
           echo $! > api.pid
           for i in $(seq 1 30); do
-            if curl -sf -o /dev/null http://localhost:3001/site/runtime-config -H 'X-Tenant-Slug: demo'; then
+            if curl -sf -o /dev/null http://localhost:3001/health/ready; then
               echo "API ready"; exit 0
             fi
             sleep 1
@@ -97,7 +98,38 @@ jobs:
         run: npx prisma generate
       - name: Typecheck
         run: npm --prefix apps/web run typecheck
+      - name: Lint
+        run: npm --prefix apps/web run lint
       - name: Unit tests (vitest)
         run: npm --prefix apps/web run test
       - name: Build
         run: npm run build:web
+
+  container-build:
+    name: Production container build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build API runtime image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: production
+          push: false
+      - name: Build migration image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: migration
+          push: false
+      - name: Build Web runtime image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          build-args: |
+            NEXT_PUBLIC_API_BASE=https://api.ci.invalid
+          push: false

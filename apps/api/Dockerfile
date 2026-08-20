@@ -11,6 +11,10 @@ RUN npm ci && npm ci --prefix apps/api
 
 FROM dependencies AS builder
 COPY prisma ./prisma
+# contracts 是前后端共享的单一事实来源;API 侧的类型与运行时值(BLOCK_REGISTRY、
+# LEAD_STAGES、TENANT_PLANS 等)都从 contracts/dist 再导出,build:api 的 prebuild
+# 会先编译它 —— 少 COPY 这一层,构建期就会失败。
+COPY contracts ./contracts
 COPY packages/seo ./packages/seo
 COPY apps/api ./apps/api
 RUN npx prisma generate && npm run build:api
@@ -33,6 +37,8 @@ RUN npm ci --omit=dev && npm ci --omit=dev --prefix apps/api && npm cache clean 
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/packages/seo/dist ./packages/seo/dist
+# 运行时真的会 require 它(契约里的运行时值),不是只在编译期用。
+COPY --from=builder /app/contracts/dist ./contracts/dist
 COPY prisma/schema.prisma ./prisma/schema.prisma
 USER node
 EXPOSE 3001

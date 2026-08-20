@@ -18,7 +18,9 @@
 - [x] **节点 6.3：持久化异步任务** —— 已具备幂等键、指数退避、失败可见、人工重试、租户/渠道归属字段和多实例安全领取；邮件与定时发布已迁入任务队列。
 - [x] **节点 6 全量验收** —— MFA 15/15、审计 9/9、任务 7/7；API 全量 34/34 suites，unit、typecheck、lint、production build 和 30 个 migration 均通过。
 - [x] **节点 7.1：内容修订版本** —— 页面、产品、文章已支持原子版本历史、字段差异、恢复为新版本、跨 Workspace 隔离与发布快照固定；专属 E2E 17/17、API 全量 35/35 suites 通过。
-- [ ] **节点 7.2：CRM 与分析** —— 线索/询价跟进、负责人、阶段、操作记录及可验证的转化漏斗。
+- [x] **节点 7.2：CRM 与分析** —— 统一 Lead 模型(表单询盘/询价单/手工三来源归一,与来源单据 1:1 幂等捕获)
+  + 负责人/阶段/只追加操作记录 + 转化漏斗(current/reached 双口径,来源与负责人分组赢单率);
+  后台 `/admin/leads` 工作台(ADMIN+,线索含买家 PII)。专属 e2e 80/80、API 全量 36/36 套通过。
 - [ ] **节点 7.3：缓存与图片管线** —— 租户安全缓存键、发布失效、图片转码/缩略图、队列处理、CDN 与失败重试。
 - [ ] **节点 7 全量验收与商业发布候选版** —— 灾备演练、权限矩阵、核心用户旅程、性能基线和上线清单全部签署。
 
@@ -37,6 +39,11 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   - `5f69398` 充值 reject 原子化（消除 approve/reject 竞态双发）
   - `938a7ff` 合规面 → 法律页 + 数据导出 + 买家 PII 删除
   - `62ad641` 前端接入 vitest（19 例，覆盖 CSS 注入白名单）
+
+**本地跑全量 e2e 的前提**(踩过):① 用 `node apps/api/dist/main.js` 起 API,不能用 tsx 直接跑 src
+(esbuild 不产 `emitDecoratorMetadata`,Nest DI 会 undefined);② 测试进程要带上根 `.env`
+(`PLATFORM_ADMIN_*` 不注入则超管登录 401,连带 32 套挂);③ AI 三套要清空真实 provider key 走 stub
+(本机 Gemini 400 → 成功路径 500);④ `commercial-domain` 需 web 起在 :3200。
 
 **已锁定设计决策**（勿当 bug 改回）：split hero 固定深色、pill 头部固定圆角、Demo 只公开只读站点。见 `apps/web` 内注释与记忆 `design-decisions-locked`。
 

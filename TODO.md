@@ -64,7 +64,11 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 
 - [ ] **轮换平台超管口令 `kevinlee`** —— 旧口令进过 git 历史（测试文件），代码已清、历史仍在。
 - [ ] **法律页 `/legal/*` 是模板草稿** —— 填占位 `[公司主体名称]/[联系邮箱]/[主体所在地]` + 法务审定后发布。
-- [ ] **生产构建 `USE_MOCK=false`** —— 为真时登录预填 demo 凭据且全站走假数据（变相公开后台）。
+- [x] **生产构建 mock 护栏已加** —— `NODE_ENV=production` + `NEXT_PUBLIC_USE_MOCK=1` 时构建直接失败
+  (逃生阀 `ALLOW_MOCK_BUILD=1` 会打印醒目警告)。此前这条纯靠人记,而 API 的生产 fail-fast 管不到 web 构建期变量。
+- [x] **生产 seed 已分层** —— 生产只灌超管 + 8 套模板,自动跳过 demo 示范站。
+  此前 seed 会无条件种下 `owner@demo.com / demo1234`(某租户的 OWNER)= 弱口令后门;
+  而模板又是新租户开通的前置依赖,不能简单地「生产别跑 seed」。
 - [ ] **反代限流** 设 `TRUST_PROXY=1`（否则限流按反代 IP 计桶，合法流量互相打满）。
 - [ ] **多实例必须配 `REDIS_URL`** —— 公开读缓存的发布失效靠 Redis 代际号跨实例一致;未配则退化为
   进程内缓存,A 实例发布后 B 实例最长还会返回 `PUBLIC_CACHE_TTL`(默认 60s)的旧内容。启动日志会打印当前形态。

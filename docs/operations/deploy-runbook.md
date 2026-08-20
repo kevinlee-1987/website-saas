@@ -18,6 +18,31 @@
 
 API 在 `NODE_ENV=production` 下会检查关键配置，缺少域名、HTTPS 来源、持久存储、Cloudflare、代理、监控 token 或发布 SHA 时拒绝启动。
 
+## 生产库的初始数据(seed 分层)
+
+生产**必须**灌平台级数据,否则新租户开通时没有模板可选:
+
+```bash
+NODE_ENV=production PLATFORM_ADMIN_PASSWORD='<强口令>' npx prisma db seed
+```
+
+`NODE_ENV=production` 时 seed 只灌 **平台超管 + 8 套模板**,并**自动跳过 demo 示范站**。
+跳过的原因:demo 站的 OWNER 是源码里写死的 `owner@demo.com / demo1234`,
+一旦进生产库就是一个人尽皆知的弱口令后门,且它是某租户的 OWNER(能改站点、看该租户买家 PII)。
+
+- 非生产环境(本地 / CI)照旧灌完整 demo 站,e2e 依赖它。
+- 要在生产给客户看演示,请正常开通一个租户并设强口令,**不要**复用 demo 账号。
+- 跑完确认:`SELECT count(*) FROM "User" WHERE email='owner@demo.com';` 应为 **0**。
+
+## 前端构建的 mock 护栏
+
+`NEXT_PUBLIC_USE_MOCK` 是 **构建期** 变量,会被编译进产物、运行时改不了。
+若误带 `1` 上线:登录页预填 demo 凭据、全站走内存假数据 —— 等同于公开后台,
+而且页面看起来一切正常,冒烟测试很难发现。API 侧的生产 fail-fast 管不到 web 构建期变量,
+因此护栏放在 `apps/web/next.config.mjs`:**生产构建时检测到 `=1` 直接构建失败**。
+
+确需构建离线演示版时显式设 `ALLOW_MOCK_BUILD=1`(构建日志会打印醒目警告)。
+
 ## 标准发布
 
 以下命令在仓库根目录执行；Compose 的变量插值文件要显式传入：

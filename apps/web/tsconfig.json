@@ -57,7 +57,9 @@
     ".next-build-verify/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     ".next-citest/types/**/*.ts",
-    ".next-citest/dev/types/**/*.ts"
+    ".next-citest/dev/types/**/*.ts",
+    ".next-guardtest/types/**/*.ts",
+    ".next-guardtest/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

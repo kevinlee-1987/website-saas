@@ -176,6 +176,25 @@ async function main() {
     createdTemplates.push(tpl);
   }
 
+  // ---- 生产守卫:到此为止 ----
+  //
+  // 下面全是 **demo 示范站**的内容,其 OWNER 是固定口令的 owner@demo.com / demo1234。
+  // 这个口令写死在源码里、也印在 seed 的输出里 —— 一旦进了生产库,就是一个人尽皆知的
+  // 弱口令后门账号(而且它是某个租户的 OWNER,能改站点、看该租户的买家 PII)。
+  //
+  // 但「生产干脆别跑 seed」不成立:上面第 2 步的**模板蓝本是新租户开通的前置依赖**,
+  // 没有它就没有模板可选、templateId 关联不上。所以正确做法是 seed 分层 ——
+  // 生产只灌平台级数据(超管 + 模板),示范站内容只在非生产环境建。
+  //
+  // 真要在生产给客户看演示,应当正常开通一个租户并设强口令,而不是复用 demo 账号。
+  if (process.env.NODE_ENV === 'production') {
+    console.log(
+      '✅ Seed done (production): 1 platform admin, 8 templates.\n' +
+        '   已跳过 demo 示范站(含固定口令账号 owner@demo.com)—— 生产库不种弱口令后门。',
+    );
+    return;
+  }
+
   // 3) 示例租户 + OWNER 用户 + 默认站点 + 默认主题
   const owner = await prisma.user.upsert({
     where: { email: 'owner@demo.com' },
@@ -664,8 +683,9 @@ async function main() {
   });
 
   console.log(
-    '✅ Seed done: 1 platform admin, 8 templates, 1 tenant (demo, owner@demo.com/demo1234), ' +
-      '2 categories + 2 published products + 1 published post + 3 pages + 1 form',
+    '✅ Seed done (dev): 1 platform admin, 8 templates, 1 tenant (demo, owner@demo.com/demo1234), ' +
+      '2 categories + 2 published products + 1 published post + 3 pages + 1 form\n' +
+      '   注意:demo 账号是固定弱口令,仅供本地/CI;生产环境(NODE_ENV=production)会自动跳过这一段。',
   );
 }
 

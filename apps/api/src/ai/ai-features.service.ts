@@ -378,7 +378,19 @@ export class AiFeaturesService {
     let productsCreated = 0;
     for (let i = 0; i < Math.min(rawProducts.length, productCount); i++) {
       const p = rawProducts[i] ?? {};
-      const slug = normalizeSlug(p.slug ?? p.title, `ai-product-${randomUUID().slice(0, 8)}`);
+      const baseSlug = normalizeSlug(
+        p.slug ?? p.title,
+        `ai-product-${randomUUID().slice(0, 8)}`,
+      );
+      const productSlugExists = await this.prisma.product.findUnique({
+        where: {
+          tenantId_slug: { tenantId: ctx.tenantId, slug: baseSlug },
+        },
+        select: { id: true },
+      });
+      const slug = productSlugExists
+        ? `${baseSlug.slice(0, 71)}-${randomUUID().slice(0, 8)}`
+        : baseSlug;
       const rawVariants = Array.isArray(p.variants) ? p.variants : [];
       // attrs 不在此预清洗:CatalogService.createProduct 内部统一走 sanitizeAttrs(复用其校验)。
       const variants = (rawVariants.length ? rawVariants : [{}]).map(
@@ -417,7 +429,19 @@ export class AiFeaturesService {
     let postsCreated = 0;
     for (let i = 0; i < Math.min(rawPosts.length, postCount); i++) {
       const post = rawPosts[i] ?? {};
-      const slug = normalizeSlug(post.slug ?? post.title, `ai-post-${randomUUID().slice(0, 8)}`);
+      const baseSlug = normalizeSlug(
+        post.slug ?? post.title,
+        `ai-post-${randomUUID().slice(0, 8)}`,
+      );
+      const postSlugExists = await this.prisma.post.findUnique({
+        where: {
+          tenantId_slug: { tenantId: ctx.tenantId, slug: baseSlug },
+        },
+        select: { id: true },
+      });
+      const slug = postSlugExists
+        ? `${baseSlug.slice(0, 71)}-${randomUUID().slice(0, 8)}`
+        : baseSlug;
       try {
         await this.blog.createPost(ctx, {
           title:

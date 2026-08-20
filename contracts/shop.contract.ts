@@ -63,6 +63,9 @@ export interface ProductDto {
   seoMetaId?: string;            // 关联 SeoMeta,由 Sub-agent D 的 SEO 面板维护
   translations?: Record<string, Record<string, string>>; // 多语言覆盖 { locale: {title,description} }
   publishedAt?: string;
+  revisionVersion?: number;
+  publishedRevisionVersion?: number;
+  hasUnpublishedChanges?: boolean;
 }
 
 export interface UpsertProductDto {

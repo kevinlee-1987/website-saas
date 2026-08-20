@@ -9,12 +9,14 @@ import { AppModule } from './app.module';
 import { UPLOADS_ROOT, UPLOADS_ROUTE } from './media/uploads.config';
 import { AllExceptionsFilter } from './common/observability/all-exceptions.filter';
 import { initSentry } from './common/observability/sentry';
+import { PrismaService } from './prisma/prisma.service';
 
 async function bootstrap() {
   // 错误上报(env 门控):设了 SENTRY_DSN 且装了 @sentry/node 才生效,否则 no-op。
   await initSentry();
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.enableShutdownHooks();
 
   // 全局异常过滤器:5xx 记堆栈 + 上报,杜绝生产 500 静默丢失(响应体不变)。
   app.useGlobalFilters(new AllExceptionsFilter());
@@ -41,8 +43,46 @@ async function bootstrap() {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
+  const configuredOrigins = new Set(corsOrigins);
+  const rootDomain = (process.env.ROOT_DOMAIN ?? 'localhost').toLowerCase();
+  const prisma = app.get(PrismaService);
+
+  const isAllowedOrigin = async (origin: string): Promise<boolean> => {
+    if (configuredOrigins.has(origin)) return true;
+    let parsed: URL;
+    try {
+      parsed = new URL(origin);
+    } catch {
+      return false;
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const hostname = parsed.hostname.toLowerCase();
+    if (
+      hostname === rootDomain ||
+      hostname === `www.${rootDomain}` ||
+      hostname.endsWith(`.${rootDomain}`)
+    ) {
+      return true;
+    }
+    const domain = await prisma.domain.findFirst({
+      where: {
+        hostname,
+        status: 'ACTIVE',
+        tenant: { status: { notIn: ['SUSPENDED', 'CANCELLED'] } },
+      },
+      select: { id: true },
+    });
+    return Boolean(domain);
+  };
+
   app.enableCors({
-    origin: corsOrigins,
+    origin: (origin, callback) => {
+      // Server-to-server and same-origin requests do not carry Origin.
+      if (!origin) return callback(null, true);
+      void isAllowedOrigin(origin)
+        .then((allowed) => callback(null, allowed))
+        .catch(() => callback(null, false));
+    },
     credentials: true,
   });
 
@@ -71,9 +111,10 @@ async function bootstrap() {
   });
 
   const port = Number(process.env.PORT ?? 3001);
-  await app.listen(port);
+  const host = process.env.HOST ?? '0.0.0.0';
+  await app.listen(port, host);
   // eslint-disable-next-line no-console
-  console.log(`API listening on http://localhost:${port}`);
+  console.log(`API listening on http://${host}:${port}`);
 }
 
 bootstrap();

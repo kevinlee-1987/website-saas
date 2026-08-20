@@ -76,10 +76,20 @@ export async function GET(
     err: sp.get("sb_err") ?? undefined,
   });
 
+  const cfg = await api.getRuntimeConfig(tenantSlug).catch(() => null);
+  const primary = cfg?.site.primaryDomain?.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  const requestHost = req.headers.get("host") ?? "localhost:3200";
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(requestHost);
+  const origin = primary
+    ? `https://${primary}`
+    : `${local ? "http" : "https"}://${requestHost}`;
+  const canonical = `${origin}/site/pages/${encodeURIComponent(slug)}`;
+
   const doc =
     "<!doctype html><html lang=\"zh\"><head><meta charset=\"utf-8\">" +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     `<title>${escapeHtml(page.title)}</title>` +
+    `<link rel="canonical" href="${escapeHtml(canonical)}">` +
     `<style>${SLOT_CSS}${page.customCss ?? ""}</style></head>` +
     `<body>${body}</body></html>`;
 

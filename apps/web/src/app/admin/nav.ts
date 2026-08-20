@@ -96,7 +96,12 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "设置",
-    items: [{ href: "/admin/members", label: "成员", icon: "users", minRoles: ["OWNER"], enabled: true }],
+    items: [
+      { href: "/admin/billing", label: "套餐与权益", icon: "billing", minRoles: ["OWNER"], enabled: true },
+      { href: "/admin/members", label: "成员", icon: "users", minRoles: ["OWNER"], enabled: true },
+      { href: "/admin/security", label: "账号安全", icon: "security", minRoles: ALL, enabled: true },
+      { href: "/admin/audit", label: "审计日志", icon: "audit", minRoles: MANAGE, enabled: true },
+    ],
   },
 ];
 
@@ -115,6 +120,9 @@ export const ICONS: Record<string, string> = {
   image: "M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6",
   invoice: "M6 2h9l5 5v15H6zM15 2v5h5M9 13h6M9 17h6M9 9h2",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11",
+  security: "M12 3l8 4v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V7zM9 12l2 2 4-5",
+  audit: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h4",
+  billing: "M4 5h16v14H4zM4 9h16M8 15h3M15 15h1",
   globe: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z",
   page: "M4 3h11l5 5v13H4zM15 3v5h5M8 13h8M8 17h8",
   form: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h3",

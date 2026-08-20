@@ -18,11 +18,15 @@ export interface PageDto {
   content: string;          // markdown/html(区块未用时回退)
   blocks?: BlockNode[];      // 可视化区块(优先于 content 渲染)
   renderMode: PageRenderMode; // 必返;旧数据/新建缺省 'blocks'
-  customHtml?: string;       // 仅 custom 模式;已消毒后的整页 body HTML
+  customHtml?: string;       // 仅 custom 模式;已消毒后的整页 body HTML(绑定模板时为模板生效内容)
   customCss?: string;        // 仅 custom 模式;已消毒后的 CSS
+  customTemplateId?: string | null; // 当前绑定的可复用模板 id(供编辑器 picker 回显)
   status: PublishStatus;
   translations?: Record<string, Record<string, string>>; // { locale: {title,content} }
   publishedAt?: string;
+  revisionVersion?: number;
+  publishedRevisionVersion?: number;
+  hasUnpublishedChanges?: boolean;
 }
 export interface UpsertPageDto {
   title: string;
@@ -32,10 +36,60 @@ export interface UpsertPageDto {
   renderMode?: PageRenderMode; // 可选;缺省保持原值,新建缺省 'blocks'
   customHtml?: string;       // 可选;传则覆盖(写入前后端双消毒);ADMIN+ 方可写
   customCss?: string;        // 可选;传则覆盖(写入前后端双消毒);ADMIN+ 方可写
+  customTemplateId?: string | null; // 可选;assign 可复用模板(published);null=解绑回退内联;ADMIN+ 方可写
+}
+
+// ---------- 可复用自定义模板(平台级共享;运营方建一份 assign 多租户,仿站量产) ----------
+// 安全铁律:模板只存**纯 markup + data-sb-* 插槽占位,零租户数据**。租户数据一律经插槽在
+// 渲染时按消费方租户注入 → 跨租户共享同一模板不泄漏任何东西。CRUD 限平台 SUPER_ADMIN,写入强制消毒。
+export interface CustomTemplateDto {
+  id: string;
+  key: string;              // ^[a-z0-9-]{1,80}$ 稳定引用键
+  name: string;
+  customHtml: string;       // 已消毒的整页 body HTML(含 data-sb-* 插槽)
+  customCss: string;        // 已消毒的 CSS
+  isPublished: boolean;     // 平台上下架;未发布不可被 assign/渲染
+  updatedAt: string;
+}
+export interface UpsertCustomTemplateDto {
+  key: string;              // ^[a-z0-9-]{1,80}$
+  name: string;
+  customHtml: string;       // 写入前后端双消毒
+  customCss: string;
+}
+export interface SetCustomTemplatePublishDto {
+  isPublished: boolean;
+}
+// 租户端 picker 项(仅已发布模板;不含 html/css,零租户数据、精简传输)。
+export interface PublishedCustomTemplateItem {
+  id: string;
+  key: string;
+  name: string;
+  updatedAt: string;
 }
 export interface SetPageStatusDto {
   status: PublishStatus;
   publishAt?: string;       // SCHEDULED 用
+}
+
+export type RevisionEntityType = 'page' | 'product' | 'post';
+export interface ContentRevisionDto {
+  id: string;
+  entityType: RevisionEntityType;
+  entityId: string;
+  version: number;
+  action: 'CREATE' | 'EDIT' | 'TRANSLATION' | 'BASELINE' | 'RESTORE';
+  actorId?: string;
+  restoredFromVersion?: number;
+  snapshot?: Record<string, unknown>;
+  createdAt: string;
+}
+export interface ContentRevisionDiffDto {
+  from: number;
+  to: number;
+  changedFields: string[];
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
 }
 
 // ---------- 表单构建器 ----------

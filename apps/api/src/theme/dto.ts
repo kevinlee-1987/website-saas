@@ -5,6 +5,9 @@ import {
   IsOptional,
   IsString,
   IsNotEmpty,
+  IsInt,
+  Max,
+  Min,
   ArrayMaxSize,
   MaxLength,
   Matches,
@@ -114,6 +117,16 @@ export class UpdateThemeConfigDto {
 }
 
 export class UpdateSiteDto {
+  @IsOptional()
+  @IsBoolean()
+  publicAiEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  publicAiDailyRequestLimit?: number;
+
   @IsOptional()
   @IsString()
   @IsNotEmpty()

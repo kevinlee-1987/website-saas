@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { resolvePublicTenantSlug } from "@/lib/api/public-tenant";
+import {
+  publicTenantHeaders,
+  resolvePublicTenantSlug,
+} from "@/lib/api/public-tenant";
 
 // custom 页路由分流:/site/pages/[slug] 若为 custom 渲染模式 → rewrite 到无 JS 独立渲染
 // 路径 /site/render/[slug](URL 不变,由 route handler 返回带严格 CSP 的独立文档)。非 custom
@@ -16,7 +19,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   try {
     const res = await fetch(
       `${apiBase}/site/pages/${encodeURIComponent(slug)}/mode`,
-      { headers: { "x-tenant-slug": tenantSlug }, cache: "no-store" },
+      { headers: publicTenantHeaders(tenantSlug), cache: "no-store" },
     );
     if (res.ok) {
       const data = (await res.json()) as { renderMode?: string };

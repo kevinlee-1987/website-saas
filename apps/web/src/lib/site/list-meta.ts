@@ -14,10 +14,27 @@ export function langParam(searchParams?: LangSearchParams): string | undefined {
 // searchParams 为 Next 15+ 的异步 searchParams(Promise),调用方直接透传。
 export async function siteMetaContext(
   searchParams?: Promise<LangSearchParams | undefined>,
-): Promise<{ lang: string; name: string }> {
-  const slug = resolvePublicTenantSlug((await headers()).get("host"));
+): Promise<{ lang: string; name: string; canonicalBase: string }> {
+  const requestHeaders = await headers();
+  const rawHost = requestHeaders.get("host") ?? "localhost:3200";
+  const slug = resolvePublicTenantSlug(rawHost);
   const cfg = await api.getRuntimeConfig(slug).catch(() => null);
   const lang = langParam(await searchParams) ?? cfg?.site.defaultLocale ?? "en";
   const name = cfg?.site.name ?? "Site";
-  return { lang, name };
+  const primary = cfg?.site.primaryDomain?.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  const protoHeader = requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawHost);
+  const protocol = protoHeader === "http" || protoHeader === "https"
+    ? protoHeader
+    : local
+      ? "http"
+      : "https";
+  const canonicalBase = primary ? `https://${primary}` : `${protocol}://${rawHost}`;
+  return { lang, name, canonicalBase };
+}
+
+export async function siteCanonical(path: string): Promise<string> {
+  const { canonicalBase } = await siteMetaContext();
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${canonicalBase}${normalizedPath}`;
 }

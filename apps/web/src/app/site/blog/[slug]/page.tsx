@@ -11,7 +11,7 @@ import { Markdown } from "@/components/site/Markdown";
 import { BlockRenderer } from "@/components/site/blocks/BlockRenderer";
 import { resolveLayout } from "@/lib/theme/layout";
 import { st } from "@/lib/site/i18n";
-import { langParam, type LangSearchParams } from "@/lib/site/list-meta";
+import { langParam, siteCanonical, type LangSearchParams } from "@/lib/site/list-meta";
 
 // lang 来自 ?lang= 查询串(前台切换器同步过来),命中译文时后端覆盖标题/摘要/正文。
 async function fetchPost(slug: string, lang?: string): Promise<PublicPostDetail | null> {
@@ -36,7 +36,11 @@ export async function generateMetadata({
   const resolvedSearchParams = await searchParams;
   const post = await fetchPost(slug, langParam(resolvedSearchParams));
   if (!post) return { title: "文章未找到" };
-  return metadataFromSeo(post.seo, { title: post.title, description: post.excerpt });
+  return metadataFromSeo(post.seo, {
+    title: post.title,
+    description: post.excerpt,
+    canonicalUrl: await siteCanonical(`/site/blog/${slug}`),
+  });
 }
 
 export default async function BlogDetailPage({

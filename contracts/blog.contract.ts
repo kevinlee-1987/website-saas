@@ -23,6 +23,9 @@ export interface PostDto {
   translations?: Record<string, Record<string, string>>; // 多语言覆盖 { locale: {title,excerpt,content} }
   publishedAt?: string;
   deletedAt?: string;          // 软删除时间(在回收站时非空)
+  revisionVersion?: number;
+  publishedRevisionVersion?: number;
+  hasUnpublishedChanges?: boolean;
 }
 
 // 后台文章列表查询(筛选/搜索/排序/分页/回收站)。

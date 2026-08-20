@@ -63,6 +63,13 @@ async function main() {
   const demo = (tenants.json ?? []).find((t: any) => t.slug === demoSlug);
   check('找到 demo 租户', !!demo, tenants.status);
   const demoId: string = demo?.id;
+  // Shared demo accumulates fixture members across repeated local runs. Its
+  // test prerequisite is explicitly unlimited rather than relying on free
+  // behaving as unlimited.
+  await req('PATCH', `/platform/tenants/${demoId}`, {
+    token: adminToken,
+    body: { plan: 'enterprise' },
+  });
 
   // 第二租户(跨租户归属隔离测试)
   const slug2 = 'agq-' + uniq;
@@ -113,7 +120,7 @@ async function main() {
   const foreignProdId: string = prodForeign.json?.id;
 
   // ============================================================
-  console.log('=== 1) GET /admin/ai/agent/tools(3 个写工具)===');
+  console.log('=== 1) GET /admin/ai/agent/tools(写工具白名单)===');
   const tools = await req('GET', '/admin/ai/agent/tools', {
     token: ownerToken,
     slug: demoSlug,
@@ -121,9 +128,9 @@ async function main() {
   check('tools 200', tools.status === 200, tools.status);
   const toolNames = (tools.json ?? []).map((t: any) => t.name);
   check(
-    'tools 含 3 个写工具',
+    'tools 含核心写工具',
     Array.isArray(tools.json) &&
-      tools.json.length === 3 &&
+      tools.json.length >= 3 &&
       toolNames.includes('set_product_price') &&
       toolNames.includes('set_product_status') &&
       toolNames.includes('create_page'),

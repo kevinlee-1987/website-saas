@@ -1,11 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { JobQueueService } from '../jobs/job-queue.service';
+import type { SendEmailInput } from './email.transport';
 
-export interface SendEmailInput {
-  to: string;
-  subject: string;
-  html: string;
-  text?: string;
-}
+export type { SendEmailInput } from './email.transport';
 
 // 事务邮件发送。
 // RESEND_API_KEY 为空 → stub(仅打日志,不真发,本地/CI 可跑)。
@@ -14,50 +12,20 @@ export interface SendEmailInput {
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
-  private readonly apiKey = (process.env.RESEND_API_KEY ?? '').trim();
-  private readonly from = (
-    process.env.EMAIL_FROM ?? 'noreply@example.com'
-  ).trim();
   private readonly baseUrl = (
     process.env.APP_PUBLIC_BASE ?? 'http://localhost:4200'
   ).replace(/\/+$/, '');
 
-  // 唯一对外发送入口。await 它不会抛(内部已 catch),也可 fire-and-forget。
+  constructor(private readonly jobs: JobQueueService) {}
+
+  // 唯一对外发送入口。业务请求只负责落库，实际投递由后台 worker 完成。
   async send(input: SendEmailInput): Promise<void> {
-    const { to, subject, html, text } = input;
-
-    if (!this.apiKey) {
-      this.logger.log(`[EMAIL stub] to=${to} subject=${subject}`);
-      return;
-    }
-
-    try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          authorization: `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify({
-          from: this.from,
-          to,
-          subject,
-          html,
-          ...(text ? { text } : {}),
-        }),
-      });
-      if (!res.ok) {
-        const body = await res.text().catch(() => '');
-        this.logger.warn(
-          `Resend 发送失败 to=${to} status=${res.status} body=${body.slice(0, 200)}`,
-        );
-        return;
-      }
-      this.logger.log(`邮件已发送 to=${to} subject=${subject}`);
-    } catch (e) {
-      // 不泄漏 key;只记错误类型/消息。绝不向上抛。
-      this.logger.warn(`Resend 发送异常 to=${to}: ${String(e)}`);
-    }
+    await this.jobs.enqueue({
+      type: 'notification.email',
+      payload: { ...input } as Prisma.InputJsonObject,
+      maxAttempts: 5,
+    });
+    this.logger.debug(`email queued to=${input.to}`);
   }
 
   // ---------- 模板方法(简单中文 html) ----------

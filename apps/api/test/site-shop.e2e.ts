@@ -318,6 +318,11 @@ async function main() {
   check('非白名单键被忽略', setTrIgnore.json?.translations?.ja?.evilKey === undefined, setTrIgnore.json?.translations?.ja);
   check('多语言覆盖式保留 en', setTrIgnore.json?.translations?.en?.title === 'EN Widget', setTrIgnore.json?.translations);
 
+  const republishTranslation = await req('PATCH', `/admin/products/${prodId}/status`, {
+    token: ownerToken, slug: 'demo', body: { status: 'PUBLISHED' },
+  });
+  check('译文重新发布后才进入公开快照', republishTranslation.status === 200, republishTranslation.status);
+
   console.log('=== 多语言:公开读按 lang 叠加 ===');
   // 列表 ?lang=en → title 被 en 译文覆盖
   const listEn = await req('GET', '/site/products?lang=en', { slug: 'demo' });

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   ForbiddenException,
+  HttpException,
   HttpCode,
   Post,
   Req,
@@ -13,19 +14,26 @@ import type { AppRequest } from '../common/request.types';
 import { AiFeaturesService } from './ai-features.service';
 import { AiChatDto } from './dto';
 import { openSse, sseEvent, sseError, abortOnClose } from './sse.util';
+import { PrismaService } from '../prisma/prisma.service';
+import { EntitlementService } from '../billing/entitlement.service';
 
 // 公开询价 AI 客服:按子域名 / X-Tenant-Slug 解析租户,无需登录(不挂租户守卫)。
 // 防滥用:① @Throttle 收紧(10 次/分钟/IP);② message 长度上限 + history 服务端只取最近 6 轮(DTO/service);
 //        ③ 额度不足返友好 reply 不调用模型/不扣费;④ 经 gateway 计量烧租户额度。
 @Controller('site')
 export class SiteChatController {
-  constructor(private readonly features: AiFeaturesService) {}
+  constructor(
+    private readonly features: AiFeaturesService,
+    private readonly prisma: PrismaService,
+    private readonly entitlements: EntitlementService,
+  ) {}
 
   @Post('ai-chat')
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  chat(@Req() req: AppRequest, @Body() dto: AiChatDto) {
+  async chat(@Req() req: AppRequest, @Body() dto: AiChatDto) {
     const resolved = this.resolve(req);
+    await this.assertPublicAiEnabled(resolved.tenantId);
     return this.features.chat(resolved, dto);
   }
 
@@ -42,6 +50,7 @@ export class SiteChatController {
     @Res() res: Response,
   ) {
     const resolved = this.resolve(req);
+    await this.assertPublicAiEnabled(resolved.tenantId);
     openSse(res);
     const ac = new AbortController();
     abortOnClose(req, ac);
@@ -79,5 +88,37 @@ export class SiteChatController {
       throw new ForbiddenException('租户已停用');
     }
     return resolved;
+  }
+
+  private async assertPublicAiEnabled(tenantId: string): Promise<void> {
+    await this.entitlements.assertFeature(tenantId, 'publicAi');
+    const site = await this.prisma.site.findFirst({
+      where: { tenantId },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        publicAiEnabled: true,
+        publicAiDailyRequestLimit: true,
+      },
+    });
+    if (!site?.publicAiEnabled) {
+      throw new ForbiddenException('站点 AI 客服未启用');
+    }
+
+    const now = new Date();
+    const utcDay = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
+    const accepted = await this.prisma.$queryRaw<{ requestCount: number }[]>`
+      INSERT INTO "PublicAiDailyUsage" ("siteId", "day", "requestCount")
+      VALUES (${site.id}, ${utcDay}, 1)
+      ON CONFLICT ("siteId", "day") DO UPDATE
+      SET "requestCount" = "PublicAiDailyUsage"."requestCount" + 1
+      WHERE "PublicAiDailyUsage"."requestCount" < ${site.publicAiDailyRequestLimit}
+      RETURNING "requestCount"
+    `;
+    if (accepted.length === 0) {
+      throw new HttpException('站点 AI 已达今日调用上限', 429);
+    }
   }
 }

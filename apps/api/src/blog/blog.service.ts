@@ -18,6 +18,7 @@ import {
   UpsertTagDto,
 } from './dto';
 import { sanitizeBlocks } from '../page/blocks.sanitizer';
+import { ContentRevisionService } from '../content-revision/content-revision.service';
 
 // Prisma 唯一约束冲突码
 const P2002 = 'P2002';
@@ -58,7 +59,10 @@ type TranslatableField = keyof typeof TRANSLATABLE_FIELDS;
 
 @Injectable()
 export class BlogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly revisions: ContentRevisionService,
+  ) {}
 
   // ---------- 文章 CRUD ----------
   // 后台文章列表:筛选(状态/分类)+ 搜索(标题/slug)+ 排序 + 分页 + 回收站。
@@ -117,8 +121,8 @@ export class BlogService {
     const blocks = sanitizeBlocks(dto.blocks);
 
     try {
-      const post = await this.prisma.post.create({
-        data: {
+      const post = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.post.create({ data: {
           tenantId: ctx.tenantId,
           title: dto.title,
           slug: dto.slug,
@@ -140,8 +144,14 @@ export class BlogService {
           tags: dto.tagIds?.length
             ? { connect: dto.tagIds.map((tid) => ({ id: tid })) }
             : undefined,
+          revisionVersion: 1,
         },
         include: { categories: { select: { id: true } }, tags: { select: { id: true } } },
+        });
+        await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'post',
+          entityId: created.id, version: 1, actorId: ctx.userId, action: 'CREATE',
+          snapshot: this.revisions.snapshot('post', created) });
+        return created;
       });
       return this.toPostDto(post);
     } catch (e) {
@@ -164,9 +174,8 @@ export class BlogService {
     const blocks = sanitizeBlocks(dto.blocks);
 
     try {
-      const post = await this.prisma.post.update({
-        where: { id },
-        data: {
+      const post = await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.post.update({ where: { id }, data: {
           title: dto.title,
           slug: dto.slug,
           excerpt: dto.excerpt ?? null,
@@ -189,8 +198,14 @@ export class BlogService {
             dto.tagIds !== undefined
               ? { set: dto.tagIds.map((tid) => ({ id: tid })) }
               : undefined,
+          revisionVersion: { increment: 1 },
         },
         include: { categories: { select: { id: true } }, tags: { select: { id: true } } },
+        });
+        await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'post', entityId: id,
+          version: updated.revisionVersion, actorId: ctx.userId, action: 'EDIT',
+          snapshot: this.revisions.snapshot('post', updated) });
+        return updated;
       });
       return this.toPostDto(post);
     } catch (e) {
@@ -202,6 +217,7 @@ export class BlogService {
   async setPostStatus(ctx: TenantContext, id: string, dto: SetPostStatusDto) {
     const post = await this.prisma.post.findFirst({
       where: { id, tenantId: ctx.tenantId },
+      include: { categories: { select: { id: true } }, tags: { select: { id: true } } },
     });
     if (!post) throw new NotFoundException('文章不存在');
 
@@ -226,13 +242,31 @@ export class BlogService {
     } else if (dto.status === 'DRAFT' || dto.status === 'ARCHIVED') {
       // 回到草稿 / 归档:清空发布时间
       data.publishedAt = null;
+      data.publishedSlug = null;
+      data.publishedSnapshot = Prisma.DbNull;
+      data.publishedRevisionVersion = null;
     }
 
-    const updated = await this.prisma.post.update({
-      where: { id },
-      data,
-      include: { categories: { select: { id: true } }, tags: { select: { id: true } } },
-    });
+    let updated;
+    if (dto.status === 'PUBLISHED') {
+      const snapshot = this.revisions.snapshot('post', post);
+      updated = await this.prisma.$transaction(async (tx) => {
+        let version = post.revisionVersion;
+        if (version === 0) {
+          const bumped = await tx.post.update({ where: { id }, data: { revisionVersion: { increment: 1 } },
+            include: { categories: { select: { id: true } }, tags: { select: { id: true } } } });
+          version = bumped.revisionVersion;
+          await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'post', entityId: id,
+            version, actorId: ctx.userId, action: 'BASELINE', snapshot });
+        }
+        return tx.post.update({ where: { id }, data: { ...data, publishedSlug: post.slug,
+          publishedSnapshot: snapshot, publishedRevisionVersion: version },
+          include: { categories: { select: { id: true } }, tags: { select: { id: true } } } });
+      });
+    } else {
+      updated = await this.prisma.post.update({ where: { id }, data,
+        include: { categories: { select: { id: true } }, tags: { select: { id: true } } } });
+    }
     return this.toPostDto(updated);
   }
 
@@ -302,10 +336,14 @@ export class BlogService {
     const merged: Record<string, Record<string, string>> = { ...current };
     merged[dto.locale] = { ...(current[dto.locale] ?? {}), ...incoming };
 
-    const updated = await this.prisma.post.update({
-      where: { id },
-      data: { translations: merged as Prisma.InputJsonValue },
-      include: { categories: { select: { id: true } }, tags: { select: { id: true } } },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const changed = await tx.post.update({ where: { id },
+        data: { translations: merged as Prisma.InputJsonValue, revisionVersion: { increment: 1 } },
+        include: { categories: { select: { id: true } }, tags: { select: { id: true } } } });
+      await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'post', entityId: id,
+        version: changed.revisionVersion, actorId: ctx.userId, action: 'TRANSLATION',
+        snapshot: this.revisions.snapshot('post', changed) });
+      return changed;
     });
     return this.toPostDto(updated);
   }
@@ -343,7 +381,7 @@ export class BlogService {
     ]);
 
     return {
-      items: rows.map((p) => this.toPostListItem(p, opts.lang)),
+      items: rows.map((p) => this.toPostListItem(this.publishedEntity(p), opts.lang)),
       total,
       page,
       pageSize,
@@ -354,7 +392,7 @@ export class BlogService {
     const post = await this.prisma.post.findFirst({
       where: {
         tenantId: resolved.tenantId,
-        slug,
+        publishedSlug: slug,
         status: 'PUBLISHED',
         deletedAt: null,
       },
@@ -367,7 +405,8 @@ export class BlogService {
     if (!post) throw new NotFoundException('文章不存在');
 
     // 详情按 lang 叠加 title/excerpt/content(无 translations[lang] 则返回基础)
-    const dto = this.applyLang(this.toPostDto(post), post.translations, lang, true);
+    const effective = this.publishedEntity(post);
+    const dto = this.applyLang(this.toPostDto(effective), effective.translations, lang, true);
     return {
       ...dto,
       seo: post.seoMeta ? this.toSeoDto(post.seoMeta) : undefined,
@@ -494,6 +533,9 @@ export class BlogService {
       translations: this.normalizeTranslations(p.translations),
       publishedAt: p.publishedAt ? p.publishedAt.toISOString() : undefined,
       deletedAt: p.deletedAt ? p.deletedAt.toISOString() : undefined,
+      revisionVersion: p.revisionVersion ?? 0,
+      publishedRevisionVersion: p.publishedRevisionVersion ?? undefined,
+      hasUnpublishedChanges: (p.revisionVersion ?? 0) > (p.publishedRevisionVersion ?? 0),
     };
   }
 
@@ -515,6 +557,21 @@ export class BlogService {
       publishedAt: p.publishedAt ? p.publishedAt.toISOString() : undefined,
     };
     return this.applyLang(base, p.translations, lang, false);
+  }
+
+  private publishedEntity<T extends { publishedSnapshot?: unknown }>(entity: T): T {
+    if (!entity.publishedSnapshot) return entity;
+    const snapshot = entity.publishedSnapshot as Record<string, any>;
+    return {
+      ...entity,
+      ...snapshot,
+      categories: Array.isArray(snapshot.categoryIds)
+        ? snapshot.categoryIds.map((id: string) => ({ id }))
+        : (entity as any).categories,
+      tags: Array.isArray(snapshot.tagIds)
+        ? snapshot.tagIds.map((id: string) => ({ id }))
+        : (entity as any).tags,
+    };
   }
 
   // 把 DB 里的 translations Json 归一化为 { locale: { field: string } }(防御非法形态)

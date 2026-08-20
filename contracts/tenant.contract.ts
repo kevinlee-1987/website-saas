@@ -6,6 +6,88 @@
 export type TenantRole = 'OWNER' | 'ADMIN' | 'EDITOR' | 'VIEWER';
 export type TenantStatus = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
 export type PlatformRole = 'SUPER_ADMIN' | 'BILLING' | 'SUPPORT' | 'SALES';
+export type ResellerRole = 'OWNER' | 'ADMIN' | 'VIEWER';
+export type ResellerStatus = 'ACTIVE' | 'SUSPENDED';
+export type SubscriptionStatus = 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELED' | 'EXPIRED';
+
+export interface EntitlementSnapshot {
+  members: number;
+  customDomains: number;
+  products: number;
+  pages: number;
+  forms: number;
+  publicAi: boolean;
+}
+
+export interface SubscriptionUsage {
+  members: number;
+  customDomains: number;
+  products: number;
+  pages: number;
+  forms: number;
+}
+
+export interface SubscriptionDto {
+  id: string;
+  tenantId: string;
+  planKey: TenantPlan;
+  status: SubscriptionStatus;
+  entitlements: EntitlementSnapshot;
+  usage: SubscriptionUsage;
+  overLimit: string[];
+  trialEndsAt?: string;
+  currentPeriodStart: string;
+  currentPeriodEnd?: string;
+  graceEndsAt?: string;
+  cancelAtPeriodEnd: boolean;
+  version: number;
+  updatedAt: string;
+}
+
+export interface UpdateSubscriptionDto {
+  planKey?: TenantPlan;
+  status?: SubscriptionStatus;
+  idempotencyKey: string;
+}
+
+export interface PlanDefinitionDto {
+  key: TenantPlan;
+  name: string;
+  currency: 'USD';
+  monthlyPriceCents: number | null;
+  entitlements: EntitlementSnapshot;
+}
+
+export interface PlatformSubscriptionDto extends SubscriptionDto {
+  tenant: { id: string; slug: string; name: string };
+}
+
+export interface ResellerMembershipInfo {
+  resellerId: string;
+  slug: string;
+  role: ResellerRole;
+}
+
+export interface ResellerDto {
+  id: string;
+  slug: string;
+  name: string;
+  status: ResellerStatus;
+  createdAt: string;
+  memberCount: number;
+  workspaceCount: number;
+}
+
+export interface CreateResellerDto {
+  slug: string;
+  name: string;
+  ownerEmail: string;
+  ownerPassword: string;
+}
+
+export interface UpdateResellerStatusDto {
+  status: ResellerStatus;
+}
 
 // ---------- 租户上下文 (中间件注入,所有受保护请求都带) ----------
 export interface TenantContext {
@@ -53,6 +135,7 @@ export interface TenantListItem {
   createdAt: string;
   memberCount: number;
   siteCount: number;
+  reseller?: Pick<ResellerDto, 'id' | 'slug' | 'name'>;
 }
 
 // 租户账户明细(平台详情视图):基本资料 + 联系方式 + OWNER 账号 + AI 余额
@@ -75,6 +158,7 @@ export interface TenantDetailDto {
   memberCount: number;
   siteCount: number;
   owners: TenantOwnerInfo[];  // OWNER/ADMIN 成员账号(邮箱/姓名/角色)
+  reseller?: Pick<ResellerDto, 'id' | 'slug' | 'name'>;
 }
 
 // ---------- 平台层:员工账号管理 (SUPER_ADMIN 调用) ----------
@@ -154,6 +238,48 @@ export interface AuthResult {
   user: { id: string; email: string; name?: string };
   memberships: { tenantId: string; slug: string; role: TenantRole }[];
   platformRole?: PlatformRole; // 平台管理员登录时带;租户用户为 undefined
+  resellerMemberships?: ResellerMembershipInfo[];
+}
+export interface MfaChallengeResult {
+  mfaRequired: true;
+  challengeToken: string;
+}
+export interface MfaStatusDto { enabled: boolean; }
+export interface MfaSetupResult { secret: string; otpauthUri: string; }
+export interface MfaEnableResult { enabled: true; recoveryCodes: string[]; }
+
+export interface AuditEventDto {
+  id: string;
+  tenantId?: string;
+  resellerId?: string;
+  actorType: string;
+  actorId: string;
+  actorEmail?: string;
+  method: string;
+  path: string;
+  statusCode: number;
+  requestId?: string;
+  ip?: string;
+  createdAt: string;
+}
+
+export type BackgroundJobStatus = 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+export interface BackgroundJobDto {
+  id: string;
+  tenantId?: string;
+  resellerId?: string;
+  type: string;
+  status: BackgroundJobStatus;
+  idempotencyKey?: string;
+  attempts: number;
+  maxAttempts: number;
+  runAt: string;
+  lockedAt?: string;
+  lockedBy?: string;
+  lastError?: string;
+  completedAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ---------- 路由约定 ----------

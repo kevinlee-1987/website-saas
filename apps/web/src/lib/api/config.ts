@@ -26,6 +26,8 @@ export const PLATFORM_ROLE_KEY = "sb.prole";
 // Tenant membership role of the active slug (OWNER/ADMIN/EDITOR/VIEWER); persisted
 // so a page reload restores the REAL role instead of defaulting to OWNER (RoleGate).
 export const TENANT_ROLE_KEY = "sb.trole";
+export const RESELLER_SLUG_KEY = "sb.reseller";
+export const RESELLER_ROLE_KEY = "sb.rrole";
 
 // 第三身份: 买家门户会话 (/site/portal/**). 与租户/平台 token 完全分开,
 // 互不串。买家门户请求带 Authorization: Bearer <这里的 token> + X-Tenant-Slug。

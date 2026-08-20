@@ -10,10 +10,11 @@ export async function generateMetadata({
 }: {
   searchParams?: Promise<{ lang?: string | string[] }>;
 }): Promise<Metadata> {
-  const { lang, name } = await siteMetaContext(searchParams);
+  const { lang, name, canonicalBase } = await siteMetaContext(searchParams);
   return {
     title: `${st(lang, "blog.title")} · ${name}`,
     description: st(lang, "blog.subtitle"),
+    alternates: { canonical: `${canonicalBase}/site/blog` },
   };
 }
 

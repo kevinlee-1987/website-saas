@@ -79,6 +79,9 @@ export interface ProductDto {
   seoMetaId?: string;
   translations?: TranslationsMap;
   publishedAt?: string;
+  revisionVersion: number;
+  publishedRevisionVersion?: number;
+  hasUnpublishedChanges: boolean;
 }
 
 // 与 contracts/i18n.contract.ts 对齐:{ [locale]: { 字段名: 译文 } }

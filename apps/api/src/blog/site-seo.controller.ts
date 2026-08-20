@@ -57,7 +57,7 @@ export class SiteSeoController {
   // P2-3:Host / X-Forwarded-Proto 可伪造,退化路径必须校验,防 sitemap <loc> 被投毒指向攻击者域名。
   private async resolveBaseUrl(
     req: AppRequest,
-    resolved: { tenantId: string; slug: string },
+    resolved: { tenantId: string; slug: string; hostname?: string },
   ): Promise<string> {
     const site = await this.prisma.site.findFirst({
       where: { tenantId: resolved.tenantId },
@@ -65,10 +65,25 @@ export class SiteSeoController {
       select: { primaryDomain: true },
     });
     if (site?.primaryDomain) {
-      const d = site.primaryDomain.trim();
-      const withScheme = /^https?:\/\//i.test(d) ? d : `https://${d}`;
-      return withScheme.replace(/\/+$/, '');
+      const primary = site.primaryDomain
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//i, '')
+        .replace(/\/+$/, '');
+      const verified = await this.prisma.domain.findFirst({
+        where: {
+          tenantId: resolved.tenantId,
+          hostname: primary,
+          status: 'ACTIVE',
+        },
+        select: { hostname: true },
+      });
+      if (verified) return `https://${verified.hostname}`;
     }
+
+    // Middleware records a hostname only after resolving a platform subdomain
+    // or an ACTIVE custom domain, so it is safe to emit as a canonical origin.
+    if (resolved.hostname) return `https://${resolved.hostname}`;
 
     // 退化:proto 仅接受 http/https;host 仅接受 localhost 或 ROOT_DOMAIN 的子域名,
     // 否则用「规范子域名」({slug}.{ROOT_DOMAIN})兜底,绝不回显任意 Host。

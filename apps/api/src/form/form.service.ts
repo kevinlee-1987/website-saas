@@ -15,6 +15,7 @@ import {
   SubmitFormDto,
   UpsertFormDto,
 } from './dto';
+import { EntitlementService } from '../billing/entitlement.service';
 
 const P2002 = 'P2002';
 
@@ -45,7 +46,10 @@ interface NormalizedField {
 
 @Injectable()
 export class FormService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly entitlements: EntitlementService,
+  ) {}
 
   // ---------- 管理:CRUD(tenantId 隔离) ----------
   async listForms(ctx: TenantContext) {
@@ -67,14 +71,18 @@ export class FormService {
   async createForm(ctx: TenantContext, dto: UpsertFormDto) {
     const fields = this.validateFields(dto.fields);
     try {
-      const form = await this.prisma.form.create({
-        data: {
+      const form = await this.entitlements.withCreatePermit(
+        ctx.tenantId,
+        'forms',
+        (tx) => tx.form.create({
+          data: {
           tenantId: ctx.tenantId,
           name: dto.name,
           slug: dto.slug,
           fields: fields as unknown as Prisma.InputJsonValue,
-        },
-      });
+          },
+        }),
+      );
       return this.toFormDto(form);
     } catch (e) {
       this.handleUnique(e, 'slug 已存在(租户内唯一)');

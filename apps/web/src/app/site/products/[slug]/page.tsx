@@ -13,7 +13,7 @@ import { BlockRenderer } from "@/components/site/blocks/BlockRenderer";
 import { ProductGallery } from "@/components/site/ProductGallery";
 import { resolveLayout } from "@/lib/theme/layout";
 import { st } from "@/lib/site/i18n";
-import { langParam, type LangSearchParams } from "@/lib/site/list-meta";
+import { langParam, siteCanonical, type LangSearchParams } from "@/lib/site/list-meta";
 
 // 把变体属性拼成可读规格名(无属性时退回 SKU)
 function variantLabel(v: { sku: string; attrs: Record<string, string> }): string {
@@ -50,6 +50,7 @@ export async function generateMetadata({
   return metadataFromSeo(product.seo, {
     title: product.title,
     description: product.description,
+    canonicalUrl: await siteCanonical(`/site/products/${slug}`),
   });
 }
 

@@ -4,6 +4,60 @@
 export type TenantRole = 'OWNER' | 'ADMIN' | 'EDITOR' | 'VIEWER';
 export type TenantStatus = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
 export type PlatformRole = 'SUPER_ADMIN' | 'BILLING' | 'SUPPORT' | 'SALES';
+export type ResellerRole = 'OWNER' | 'ADMIN' | 'VIEWER';
+export type ResellerStatus = 'ACTIVE' | 'SUSPENDED';
+export type SubscriptionStatus =
+  | 'TRIALING'
+  | 'ACTIVE'
+  | 'PAST_DUE'
+  | 'SUSPENDED'
+  | 'CANCELED'
+  | 'EXPIRED';
+
+export interface EntitlementSnapshot {
+  members: number;
+  customDomains: number;
+  products: number;
+  pages: number;
+  forms: number;
+  publicAi: boolean;
+}
+
+export interface SubscriptionUsage {
+  members: number;
+  customDomains: number;
+  products: number;
+  pages: number;
+  forms: number;
+}
+
+export interface SubscriptionDto {
+  id: string;
+  tenantId: string;
+  planKey: TenantPlan;
+  status: SubscriptionStatus;
+  entitlements: EntitlementSnapshot;
+  usage: SubscriptionUsage;
+  overLimit: string[];
+  trialEndsAt?: string;
+  currentPeriodStart: string;
+  currentPeriodEnd?: string;
+  graceEndsAt?: string;
+  cancelAtPeriodEnd: boolean;
+  version: number;
+  updatedAt: string;
+}
+
+export interface PlatformSubscriptionDto extends SubscriptionDto {
+  tenant: { id: string; slug: string; name: string };
+}
+
+export interface ResellerContext {
+  resellerId: string;
+  slug: string;
+  userId: string;
+  role: ResellerRole;
+}
 
 export interface TenantContext {
   tenantId: string;
@@ -21,6 +75,7 @@ export interface TenantListItem {
   createdAt: string;
   memberCount: number;
   siteCount: number;
+  reseller?: { id: string; slug: string; name: string };
 }
 
 // 套餐枚举(线下销售开通,套餐决定档位/权益;值可后续扩展)
@@ -47,6 +102,7 @@ export interface TenantDetailDto {
   memberCount: number;
   siteCount: number;
   owners: TenantOwnerInfo[]; // OWNER/ADMIN 成员账号(邮箱/姓名/角色)
+  reseller?: { id: string; slug: string; name: string };
 }
 
 export interface AuthResult {
@@ -54,6 +110,16 @@ export interface AuthResult {
   user: { id: string; email: string; name?: string };
   memberships: { tenantId: string; slug: string; role: TenantRole }[];
   platformRole?: PlatformRole; // 平台管理员登录时带;租户用户为 undefined
+  resellerMemberships?: {
+    resellerId: string;
+    slug: string;
+    role: ResellerRole;
+  }[];
+}
+
+export interface MfaChallengeResult {
+  mfaRequired: true;
+  challengeToken: string;
 }
 
 // ---- theme ----
@@ -108,6 +174,8 @@ export interface ThemeConfigDto {
 export interface SiteDto {
   id: string;
   name: string;
+  publicAiEnabled?: boolean;
+  publicAiDailyRequestLimit?: number;
   primaryDomain?: string;
   templateId: string;
   activeThemeId?: string;
@@ -138,6 +206,7 @@ export interface PlatformJwtPayload {
   sub: string; // PlatformAdmin.id
   email: string;
   role: PlatformRole;
+  authVersion: number;
 }
 
 export interface TenantJwtPayload {
@@ -145,6 +214,7 @@ export interface TenantJwtPayload {
   sub: string; // User.id
   email: string;
   memberships: { tenantId: string; slug: string; role: TenantRole }[];
+  authVersion: number;
 }
 
 export type JwtPayload = PlatformJwtPayload | TenantJwtPayload;

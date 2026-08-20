@@ -148,11 +148,27 @@ async function main() {
   // 保证下面的「默认 tokens」断言对脏 DB 也成立。
   await resetToDefaultTheme(ownerToken, 'demo');
 
+  const defaultThemes = await req('GET', '/admin/themes', {
+    token: ownerToken,
+    slug: 'demo',
+  });
+  const expectedDefaultTheme = (defaultThemes.json ?? []).find(
+    (theme: any) => theme.isDefault,
+  );
+
   // runtime-config 默认 tokens
   const rc1 = await req('GET', '/site/runtime-config', { slug: 'demo' });
   check('runtime-config 200', rc1.status === 200, rc1.status);
-  check('默认 primary=#2A4FDD', rc1.json?.theme?.tokens?.primary === '#2A4FDD', rc1.json?.theme?.tokens);
-  check('默认 bg=#0F172A', rc1.json?.theme?.tokens?.bg === '#0F172A', rc1.json?.theme?.tokens);
+  check(
+    '运行时 primary 与当前默认主题一致',
+    rc1.json?.theme?.tokens?.primary === expectedDefaultTheme?.tokens?.primary,
+    rc1.json?.theme?.tokens,
+  );
+  check(
+    '运行时 bg 与当前默认主题一致',
+    rc1.json?.theme?.tokens?.bg === expectedDefaultTheme?.tokens?.bg,
+    rc1.json?.theme?.tokens,
+  );
   check('template.key=b2b-classic', rc1.json?.template?.key === 'b2b-classic', rc1.json?.template);
 
   // 列主题
@@ -209,7 +225,11 @@ async function main() {
 
   // 验证恢复生效:runtime-config 的 primary 已回到默认 #2A4FDD
   const rcRestore = await req('GET', '/site/runtime-config', { slug: 'demo' });
-  check('切回默认后 primary=#2A4FDD', rcRestore.json?.theme?.tokens?.primary === '#2A4FDD', rcRestore.json?.theme?.tokens);
+  check(
+    '切回默认后 primary 恢复',
+    rcRestore.json?.theme?.tokens?.primary === expectedDefaultTheme?.tokens?.primary,
+    rcRestore.json?.theme?.tokens,
+  );
 
   console.log('=== Phase3 / 站点语言配置 (A) ===');
   // PATCH locales + defaultLocale

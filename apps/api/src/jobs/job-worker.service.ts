@@ -1,0 +1,136 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Interval } from '@nestjs/schedule';
+import type { BackgroundJob, Prisma } from '@prisma/client';
+import { hostname } from 'node:os';
+import { PrismaService } from '../prisma/prisma.service';
+import { deliverEmail, type SendEmailInput } from '../notifications/email.transport';
+import { ContentRevisionService, type RevisionEntityType } from '../content-revision/content-revision.service';
+import { CustomTemplateService } from '../custom-template/custom-template.service';
+
+@Injectable()
+export class JobWorkerService {
+  private busy = false;
+  private readonly worker = `${hostname()}:${process.pid}`;
+  private readonly logger = new Logger(JobWorkerService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly revisions: ContentRevisionService,
+    private readonly customTemplates: CustomTemplateService,
+  ) {}
+
+  @Interval(500)
+  async tick(): Promise<void> {
+    if (this.busy || process.env.JOB_WORKER_DISABLED === '1') return;
+    this.busy = true;
+    try {
+      const job = await this.claim();
+      if (job) await this.run(job);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private claim(): Promise<BackgroundJob | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "BackgroundJob"
+        WHERE (("status" = 'PENDING' AND "runAt" <= NOW())
+          OR ("status" = 'RUNNING' AND "lockedAt" < NOW() - INTERVAL '5 minutes'))
+        ORDER BY "runAt", "createdAt"
+        FOR UPDATE SKIP LOCKED LIMIT 1
+      `;
+      if (!rows[0]) return null;
+      return tx.backgroundJob.update({
+        where: { id: rows[0].id },
+        data: { status: 'RUNNING', lockedAt: new Date(), lockedBy: this.worker, attempts: { increment: 1 } },
+      });
+    });
+  }
+
+  private async run(job: BackgroundJob): Promise<void> {
+    try {
+      await this.execute(job);
+      await this.prisma.backgroundJob.update({
+        where: { id: job.id },
+        data: { status: 'SUCCEEDED', completedAt: new Date(), lockedAt: null, lockedBy: null, lastError: null },
+      });
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      const terminal = job.attempts >= job.maxAttempts;
+      const delayMs = Math.min(60, 2 ** Math.max(0, job.attempts - 1)) * 1_000;
+      await this.prisma.backgroundJob.update({
+        where: { id: job.id },
+        data: {
+          status: terminal ? 'FAILED' : 'PENDING', lastError: message.slice(0, 1_000),
+          runAt: terminal ? job.runAt : new Date(Date.now() + delayMs), lockedAt: null, lockedBy: null,
+        },
+      });
+      if (terminal) this.logger.error(`job failed id=${job.id}: ${message}`);
+    }
+  }
+
+  private async execute(job: BackgroundJob): Promise<void> {
+    if (job.type === 'maintenance.noop') return;
+    if (job.type === 'maintenance.fail') throw new Error('controlled maintenance failure');
+    if (job.type === 'notification.email') {
+      await deliverEmail(job.payload as unknown as SendEmailInput);
+      return;
+    }
+    if (job.type === 'publish.scheduled') {
+      const payload = job.payload as Prisma.JsonObject;
+      const dueAt = new Date(String(payload.dueAt));
+      if (Number.isNaN(dueAt.getTime())) throw new Error('invalid scheduled publish dueAt');
+      await this.publishScheduled(dueAt);
+      return;
+    }
+    throw new Error(`unsupported job type: ${job.type}`);
+  }
+
+  private async publishScheduled(dueAt: Date): Promise<void> {
+    const where = { status: 'SCHEDULED' as const, publishedAt: { lte: dueAt } };
+    const [pages, products, posts] = await Promise.all([
+      this.prisma.page.findMany({ where }),
+      this.prisma.product.findMany({ where, include: { variants: true } }),
+      this.prisma.post.findMany({ where, include: {
+        categories: { select: { id: true } }, tags: { select: { id: true } },
+      } }),
+    ]);
+    for (const page of pages) {
+      let published: any = page;
+      if (page.renderMode === 'custom' && page.customTemplateId) {
+        const template = await this.customTemplates.resolveEffective(page.customTemplateId);
+        if (template) published = { ...page, customHtml: template.customHtml,
+          customCss: template.customCss, customTemplateId: null };
+      }
+      await this.freeze('page', page, this.revisions.snapshot('page', published));
+    }
+    for (const product of products) {
+      await this.freeze('product', product, this.revisions.snapshot('product', product));
+    }
+    for (const post of posts) {
+      await this.freeze('post', post, this.revisions.snapshot('post', post));
+    }
+  }
+
+  private async freeze(type: RevisionEntityType, entity: any, snapshot: Prisma.InputJsonValue) {
+    await this.prisma.$transaction(async (tx) => {
+      let version = entity.revisionVersion as number;
+      if (version === 0) {
+        const bumped = type === 'page'
+          ? await tx.page.update({ where: { id: entity.id }, data: { revisionVersion: { increment: 1 } } })
+          : type === 'product'
+            ? await tx.product.update({ where: { id: entity.id }, data: { revisionVersion: { increment: 1 } } })
+            : await tx.post.update({ where: { id: entity.id }, data: { revisionVersion: { increment: 1 } } });
+        version = bumped.revisionVersion;
+        await this.revisions.record(tx, { tenantId: entity.tenantId, entityType: type,
+          entityId: entity.id, version, action: 'BASELINE', snapshot });
+      }
+      const data = { status: 'PUBLISHED' as const, publishedSlug: entity.slug,
+        publishedSnapshot: snapshot, publishedRevisionVersion: version };
+      if (type === 'page') await tx.page.update({ where: { id: entity.id }, data });
+      else if (type === 'product') await tx.product.update({ where: { id: entity.id }, data });
+      else await tx.post.update({ where: { id: entity.id }, data });
+    });
+  }
+}

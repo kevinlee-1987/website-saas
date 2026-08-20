@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, Matches, MinLength } from 'class-validator';
 
 export class LoginDto {
   @IsEmail()
@@ -19,4 +19,28 @@ export class ChangePasswordDto {
   @IsString()
   @MinLength(10)
   newPassword!: string;
+}
+
+export class MfaSetupDto {
+  @IsString()
+  @MinLength(1)
+  password!: string;
+}
+
+export class MfaCodeDto {
+  @IsString()
+  @Matches(/^(?:\d{6}|[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})$/i)
+  code!: string;
+}
+
+export class MfaDisableDto extends MfaCodeDto {
+  @IsString()
+  @MinLength(1)
+  password!: string;
+}
+
+export class MfaVerifyDto extends MfaCodeDto {
+  @IsString()
+  @MinLength(20)
+  challengeToken!: string;
 }

@@ -27,6 +27,7 @@ import { streamContentInto } from "@/lib/ai-stream-content";
 import { isMultiLocale } from "@/lib/site/locales";
 import { PUBLISH_LABEL, PUBLISH_TONE, PUBLISH_TRANSITIONS } from "@/components/admin/status";
 import { BlockEditor } from "@/components/admin/blocks/BlockEditor";
+import { RevisionHistoryPanel } from "@/components/admin/RevisionHistoryPanel";
 import { RichTextArea } from "@/components/admin/RichTextArea";
 import { CoverImageInput } from "@/components/admin/CoverImageInput";
 import type { AiTopicResult, BlockNode } from "@/lib/api";
@@ -620,6 +621,9 @@ export default function PostsPage() {
               onError={(m) => flash(m, "err")}
             />
           )}
+          {editing && <RevisionHistoryPanel type="post" entityId={editing.id} onRestored={() => {
+            reload.current?.(); setEditorOpen(false); flash("已恢复为新的工作副本；重新发布后访客才会看到变更");
+          }} />}
         </div>
       </Modal>
 

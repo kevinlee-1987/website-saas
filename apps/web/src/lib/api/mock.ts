@@ -3,6 +3,14 @@ import { NotFoundError, InsufficientCreditsError } from "./real";
 import { getUser } from "./session";
 import type {
   AuthResult,
+  MfaStatusDto,
+  MfaSetupResult,
+  MfaEnableResult,
+  AuditEventDto,
+  BackgroundJobDto,
+  RevisionEntityType,
+  ContentRevisionDto,
+  ContentRevisionDiffDto,
   LoginDto,
   SiteDto,
   UpdateSiteDto,
@@ -19,6 +27,13 @@ import type {
   TenantDetailDto,
   TenantOwnerInfo,
   TenantStatus,
+  ResellerDto,
+  CreateResellerDto,
+  ResellerStatus,
+  SubscriptionDto,
+  PlatformSubscriptionDto,
+  PlanDefinitionDto,
+  UpdateSubscriptionDto,
   PlatformAdminDto,
   CreatePlatformAdminDto,
   MemberDto,
@@ -56,6 +71,10 @@ import type {
   PageDto,
   UpsertPageDto,
   SetPageStatusDto,
+  CustomTemplateDto,
+  UpsertCustomTemplateDto,
+  SetCustomTemplatePublishDto,
+  PublishedCustomTemplateItem,
   FormDto,
   UpsertFormDto,
   SubmitFormDto,
@@ -282,6 +301,7 @@ interface BizState {
   pages: PageDto[];
   forms: FormDto[];
   submissions: FormSubmissionDto[];
+  customTemplates: CustomTemplateDto[];
 }
 
 function seedBiz(): BizState {
@@ -438,6 +458,7 @@ function seedBiz(): BizState {
     pages: [pageAbout, pageContact],
     forms: [formContact],
     submissions: [submissionSeed],
+    customTemplates: [],
   };
 }
 
@@ -625,6 +646,31 @@ function loadStaff(): PlatformAdminDto[] {
 }
 
 let staff: PlatformAdminDto[] = loadStaff();
+let resellers: ResellerDto[] = [];
+const mockPlans: PlanDefinitionDto[] = [
+  { key: "free", name: "Free", currency: "USD", monthlyPriceCents: 0, entitlements: { members: 1, customDomains: 0, products: 25, pages: 10, forms: 1, publicAi: false } },
+  { key: "pro", name: "Pro", currency: "USD", monthlyPriceCents: 9900, entitlements: { members: 10, customDomains: 3, products: 1000, pages: 100, forms: 20, publicAi: true } },
+  { key: "enterprise", name: "Enterprise", currency: "USD", monthlyPriceCents: null, entitlements: { members: -1, customDomains: -1, products: -1, pages: -1, forms: -1, publicAi: true } },
+];
+const mockSubscriptionState = new Map<string, { status: SubscriptionDto["status"]; version: number }>();
+
+function mockSubscription(tenant: TenantListItem): SubscriptionDto {
+  const plan = mockPlans.find((item) => item.key === tenant.plan) ?? mockPlans[0];
+  const state = mockSubscriptionState.get(tenant.id) ?? { status: "ACTIVE" as const, version: 1 };
+  return {
+    id: `sub-${tenant.id}`,
+    tenantId: tenant.id,
+    planKey: plan.key,
+    status: state.status,
+    entitlements: { ...plan.entitlements },
+    usage: { members: tenant.memberCount, customDomains: 0, products: 0, pages: 0, forms: 0 },
+    overLimit: tenant.memberCount > plan.entitlements.members && plan.entitlements.members >= 0 ? ["members"] : [],
+    currentPeriodStart: tenant.createdAt,
+    cancelAtPeriodEnd: false,
+    version: state.version,
+    updatedAt: now(),
+  };
+}
 
 function saveStaff() {
   if (typeof window === "undefined") return;
@@ -1422,6 +1468,26 @@ export const mockClient: ApiClient = {
     };
   },
 
+  async verifyMfa(): Promise<AuthResult> {
+    await delay();
+    return {
+      token: "mock.jwt.platform.mfa",
+      user: { id: "padmin_root", email: PLATFORM_EMAIL, name: "Platform Admin" },
+      memberships: [],
+      platformRole: "SUPER_ADMIN",
+    };
+  },
+  async getMfaStatus(): Promise<MfaStatusDto> { await delay(); return { enabled: false }; },
+  async setupMfa(): Promise<MfaSetupResult> {
+    await delay();
+    return { secret: "JBSWY3DPEHPK3PXP", otpauthUri: "otpauth://totp/Site%20Builder:demo" };
+  },
+  async enableMfa(): Promise<MfaEnableResult> {
+    await delay();
+    return { enabled: true, recoveryCodes: ["DEMO-0000-0001", "DEMO-0000-0002"] };
+  },
+  async disableMfa(): Promise<MfaStatusDto> { await delay(); return { enabled: false }; },
+
   // ---- platform super-admin ----
   async listTenants(): Promise<TenantListItem[]> {
     await delay(140);
@@ -1602,6 +1668,110 @@ export const mockClient: ApiClient = {
     }
     staff = staff.filter((s) => s.id !== id);
     saveStaff();
+  },
+
+  // ---- reseller ownership boundary ----
+  async listResellers(): Promise<ResellerDto[]> {
+    await delay(120);
+    return resellers.map((reseller) => ({ ...reseller }));
+  },
+
+  async createReseller(dto: CreateResellerDto): Promise<ResellerDto> {
+    await delay(180);
+    if (resellers.some((reseller) => reseller.slug === dto.slug)) {
+      throw new Error("Reseller slug is already in use");
+    }
+    const created: ResellerDto = {
+      id: rid("reseller"),
+      slug: dto.slug,
+      name: dto.name,
+      status: "ACTIVE",
+      createdAt: now(),
+      memberCount: 1,
+      workspaceCount: 0,
+    };
+    resellers = [created, ...resellers];
+    return { ...created };
+  },
+
+  async updateResellerStatus(id: string, status: ResellerStatus): Promise<ResellerDto> {
+    await delay(140);
+    const index = resellers.findIndex((reseller) => reseller.id === id);
+    if (index < 0) throw new NotFoundError("Reseller not found");
+    resellers[index] = { ...resellers[index], status };
+    return { ...resellers[index] };
+  },
+
+  async deleteReseller(id: string): Promise<void> {
+    await delay(140);
+    const reseller = resellers.find((item) => item.id === id);
+    if (!reseller) throw new NotFoundError("Reseller not found");
+    if (reseller.workspaceCount > 0) throw new Error("Reseller still owns workspaces");
+    resellers = resellers.filter((item) => item.id !== id);
+  },
+
+  async listResellerWorkspaces(): Promise<TenantListItem[]> {
+    await delay(120);
+    return tenants.map((tenant) => ({ ...tenant }));
+  },
+
+  async getResellerWorkspace(id: string): Promise<TenantDetailDto> {
+    return this.getTenantDetail(id);
+  },
+
+  async createResellerWorkspace(dto: CreateTenantDto): Promise<TenantListItem> {
+    return this.createTenant(dto);
+  },
+
+  async getSubscription(): Promise<SubscriptionDto> {
+    await delay(100);
+    return mockSubscription(tenants[0]);
+  },
+
+  async listPlans(): Promise<PlanDefinitionDto[]> {
+    await delay(80);
+    return mockPlans.map((plan) => ({ ...plan, entitlements: { ...plan.entitlements } }));
+  },
+
+  async listPlatformSubscriptions(): Promise<PlatformSubscriptionDto[]> {
+    await delay(100);
+    return tenants.map((tenant) => ({
+      ...mockSubscription(tenant),
+      tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name },
+    }));
+  },
+  async listAdminAuditEvents(): Promise<AuditEventDto[]> { await delay(); return []; },
+  async listPlatformAuditEvents(): Promise<AuditEventDto[]> { await delay(); return []; },
+  async listResellerAuditEvents(): Promise<AuditEventDto[]> { await delay(); return []; },
+  async listPlatformJobs(): Promise<BackgroundJobDto[]> { await delay(); return []; },
+  async retryPlatformJob(): Promise<BackgroundJobDto> { throw new Error("任务不存在"); },
+  async listContentRevisions(): Promise<ContentRevisionDto[]> { await delay(); return []; },
+  async diffContentRevisions(_type: RevisionEntityType, _id: string, from: number, to: number): Promise<ContentRevisionDiffDto> {
+    await delay(); return { from, to, changedFields: [], before: {}, after: {} };
+  },
+  async restoreContentRevision(_type: RevisionEntityType, _id: string, version: number) {
+    await delay(); return { version: version + 1, restoredFromVersion: version };
+  },
+
+  async getPlatformSubscription(tenantId: string): Promise<SubscriptionDto> {
+    const tenant = tenants.find((item) => item.id === tenantId);
+    if (!tenant) throw new NotFoundError("Workspace not found");
+    return mockSubscription(tenant);
+  },
+
+  async updatePlatformSubscription(
+    tenantId: string,
+    dto: UpdateSubscriptionDto,
+  ): Promise<SubscriptionDto> {
+    const index = tenants.findIndex((item) => item.id === tenantId);
+    if (index < 0) throw new NotFoundError("Workspace not found");
+    if (dto.planKey) tenants[index] = { ...tenants[index], plan: dto.planKey };
+    const state = mockSubscriptionState.get(tenantId) ?? { status: "ACTIVE" as const, version: 1 };
+    mockSubscriptionState.set(tenantId, {
+      status: dto.status ?? state.status,
+      version: state.version + 1,
+    });
+    return mockSubscription(tenants[index]);
   },
 
   // ---- tenant member management (OWNER) ----
@@ -2355,6 +2525,83 @@ export const mockClient: ApiClient = {
     return { ...updated };
   },
 
+  // ---- 可复用自定义模板 · 平台库 (SUPER_ADMIN) ----
+  async getPlatformCustomTemplates(): Promise<CustomTemplateDto[]> {
+    await delay(120);
+    return biz.customTemplates.map((t) => ({ ...t }));
+  },
+
+  async getPlatformCustomTemplate(id: string): Promise<CustomTemplateDto> {
+    await delay(100);
+    const t = biz.customTemplates.find((x) => x.id === id);
+    if (!t) throw new NotFoundError("模板不存在");
+    return { ...t };
+  },
+
+  async createPlatformCustomTemplate(dto: UpsertCustomTemplateDto): Promise<CustomTemplateDto> {
+    await delay(160);
+    if (biz.customTemplates.some((t) => t.key === dto.key)) throw new Error("key 已存在(全局唯一)");
+    const created: CustomTemplateDto = {
+      id: rid("ctpl"),
+      key: dto.key,
+      name: dto.name,
+      customHtml: dto.customHtml,
+      customCss: dto.customCss,
+      isPublished: false,
+      updatedAt: now(),
+    };
+    biz.customTemplates = [created, ...biz.customTemplates];
+    saveBiz();
+    return { ...created };
+  },
+
+  async updatePlatformCustomTemplate(id: string, dto: UpsertCustomTemplateDto): Promise<CustomTemplateDto> {
+    await delay(160);
+    if (biz.customTemplates.some((t) => t.key === dto.key && t.id !== id)) throw new Error("key 已存在(全局唯一)");
+    let updated: CustomTemplateDto | undefined;
+    biz.customTemplates = biz.customTemplates.map((t) => {
+      if (t.id !== id) return t;
+      updated = { ...t, key: dto.key, name: dto.name, customHtml: dto.customHtml, customCss: dto.customCss, updatedAt: now() };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("模板不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  async setPlatformCustomTemplatePublish(id: string, dto: SetCustomTemplatePublishDto): Promise<CustomTemplateDto> {
+    await delay(120);
+    let updated: CustomTemplateDto | undefined;
+    biz.customTemplates = biz.customTemplates.map((t) => {
+      if (t.id !== id) return t;
+      updated = { ...t, isPublished: dto.isPublished, updatedAt: now() };
+      return updated;
+    });
+    if (!updated) throw new NotFoundError("模板不存在");
+    saveBiz();
+    return { ...updated };
+  },
+
+  async deletePlatformCustomTemplate(id: string): Promise<void> {
+    await delay(120);
+    const before = biz.customTemplates.length;
+    biz.customTemplates = biz.customTemplates.filter((t) => t.id !== id);
+    if (biz.customTemplates.length === before) throw new NotFoundError("模板不存在");
+    // onDelete SetNull:解绑引用页(回退内联)。
+    biz.pages = biz.pages.map((p) =>
+      p.customTemplateId === id ? { ...p, customTemplateId: null } : p,
+    );
+    saveBiz();
+  },
+
+  // ---- 租户 picker (ADMIN+): 仅已发布 ----
+  async getCustomTemplates(): Promise<PublishedCustomTemplateItem[]> {
+    await delay(100);
+    return biz.customTemplates
+      .filter((t) => t.isPublished)
+      .map((t) => ({ id: t.id, key: t.key, name: t.name, updatedAt: t.updatedAt }));
+  },
+
   // ---- forms (content.contract) ----
   async getForms(): Promise<FormDto[]> {
     await delay(120);
@@ -2490,7 +2737,13 @@ export const mockClient: ApiClient = {
     await delay(120);
     const p = biz.pages.find((x) => x.slug === slug && x.status === "PUBLISHED");
     if (!p) throw new NotFoundError("页面不存在或未发布");
-    return overlayTranslations({ ...p }, lang, ["title", "content"]);
+    // 生效解析(镜像后端读路径):custom 页绑定已发布模板 → 用模板内容覆盖内联。
+    let eff = { ...p };
+    if (p.renderMode === "custom" && p.customTemplateId) {
+      const tpl = biz.customTemplates.find((t) => t.id === p.customTemplateId && t.isPublished);
+      if (tpl) eff = { ...eff, customHtml: tpl.customHtml, customCss: tpl.customCss };
+    }
+    return overlayTranslations(eff, lang, ["title", "content"]);
   },
 
   // 公开表单定义读 (任意已建表单都可对外渲染)

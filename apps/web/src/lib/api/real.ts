@@ -1,9 +1,24 @@
 import { API_BASE } from "./config";
-import { getToken, getTenantSlug, getCustomerToken, clearSession } from "./session";
-import { getPublicTenantSlug } from "./public-tenant";
+import {
+  getToken,
+  getTenantSlug,
+  getResellerSlug,
+  getCustomerToken,
+  clearSession,
+} from "./session";
+import { publicTenantHeaders } from "./public-tenant";
 import type { ApiClient, PublicListQuery } from "./client.types";
 import type {
   AuthResult,
+  MfaChallengeResult,
+  MfaStatusDto,
+  MfaSetupResult,
+  MfaEnableResult,
+  AuditEventDto,
+  BackgroundJobDto,
+  RevisionEntityType,
+  ContentRevisionDto,
+  ContentRevisionDiffDto,
   LoginDto,
   SiteDto,
   UpdateSiteDto,
@@ -19,6 +34,13 @@ import type {
   TenantListItem,
   TenantDetailDto,
   TenantStatus,
+  ResellerDto,
+  CreateResellerDto,
+  ResellerStatus,
+  SubscriptionDto,
+  PlatformSubscriptionDto,
+  PlanDefinitionDto,
+  UpdateSubscriptionDto,
   PlatformAdminDto,
   CreatePlatformAdminDto,
   MemberDto,
@@ -57,6 +79,10 @@ import type {
   PageDto,
   UpsertPageDto,
   SetPageStatusDto,
+  CustomTemplateDto,
+  UpsertCustomTemplateDto,
+  SetCustomTemplatePublishDto,
+  PublishedCustomTemplateItem,
   FormDto,
   UpsertFormDto,
   SubmitFormDto,
@@ -181,13 +207,17 @@ function authHeaders(
   auth: boolean,
   tenantSlug?: string,
   platform = false,
+  reseller = false,
 ): Record<string, string> {
   const headers: Record<string, string> = {};
   if (auth) {
     const token = getToken();
     if (token) headers["Authorization"] = `Bearer ${token}`;
   }
-  if (!platform) {
+  if (reseller) {
+    const slug = getResellerSlug();
+    if (slug) headers["X-Reseller-Slug"] = slug;
+  } else if (!platform) {
     const slug = tenantSlug ?? getTenantSlug();
     if (slug) headers["X-Tenant-Slug"] = slug;
   }
@@ -217,7 +247,23 @@ async function unwrap<T>(res: Response): Promise<T> {
 async function publicGet<T>(path: string, tenantSlug?: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: "GET",
-    headers: { "X-Tenant-Slug": tenantSlug ?? getPublicTenantSlug() },
+    headers: publicTenantHeaders(tenantSlug),
+    cache: "no-store",
+  });
+  return unwrap<T>(res);
+}
+
+async function publicRequest<T>(
+  path: string,
+  options: { method?: string; body?: unknown; tenantSlug?: string } = {},
+): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: options.method ?? "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...publicTenantHeaders(options.tenantSlug),
+    },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
     cache: "no-store",
   });
   return unwrap<T>(res);
@@ -257,12 +303,13 @@ async function request<T>(
     tenantSlug?: string;
     auth?: boolean;
     platform?: boolean;
+    reseller?: boolean;
   } = {},
 ): Promise<T> {
-  const { method = "GET", body, auth = true, platform = false } = opts;
+  const { method = "GET", body, auth = true, platform = false, reseller = false } = opts;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    ...authHeaders(auth, opts.tenantSlug, platform),
+    ...authHeaders(auth, opts.tenantSlug, platform, reseller),
   };
 
   const res = await fetch(`${API_BASE}${path}`, {
@@ -285,12 +332,13 @@ async function requestVoid(
     tenantSlug?: string;
     auth?: boolean;
     platform?: boolean;
+    reseller?: boolean;
   } = {},
 ): Promise<void> {
-  const { method = "GET", body, auth = true, platform = false } = opts;
+  const { method = "GET", body, auth = true, platform = false, reseller = false } = opts;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    ...authHeaders(auth, opts.tenantSlug, platform),
+    ...authHeaders(auth, opts.tenantSlug, platform, reseller),
   };
   const res = await fetch(`${API_BASE}${path}`, {
     method,
@@ -323,7 +371,7 @@ async function customerRequest<T>(
   const { method = "GET", body, auth = true, tenantSlug } = opts;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    "X-Tenant-Slug": tenantSlug ?? getPublicTenantSlug(),
+    ...publicTenantHeaders(tenantSlug),
   };
   if (auth) {
     const token = getCustomerToken();
@@ -351,7 +399,18 @@ async function upload<T>(path: string, form: FormData): Promise<T> {
 
 export const realClient: ApiClient = {
   login: (dto: LoginDto) =>
-    request<AuthResult>("/auth/login", { method: "POST", body: dto, auth: false }),
+    request<AuthResult | MfaChallengeResult>("/auth/login", { method: "POST", body: dto, auth: false }),
+  verifyMfa: (challengeToken: string, code: string) =>
+    request<AuthResult>("/auth/mfa/verify", {
+      method: "POST", body: { challengeToken, code }, auth: false,
+    }),
+  getMfaStatus: () => request<MfaStatusDto>("/auth/mfa/status"),
+  setupMfa: (password: string) =>
+    request<MfaSetupResult>("/auth/mfa/setup", { method: "POST", body: { password } }),
+  enableMfa: (code: string) =>
+    request<MfaEnableResult>("/auth/mfa/enable", { method: "POST", body: { code } }),
+  disableMfa: (password: string, code: string) =>
+    request<MfaStatusDto>("/auth/mfa/disable", { method: "POST", body: { password, code } }),
 
   // ---- platform super-admin (platform token, no X-Tenant-Slug) ----
   listTenants: () =>
@@ -413,6 +472,69 @@ export const realClient: ApiClient = {
     }),
   deletePlatformAdmin: (id: string) =>
     requestVoid(`/platform/admins/${id}`, { method: "DELETE", platform: true }),
+
+  // ---- reseller ownership boundary ----
+  listResellers: () =>
+    request<ResellerDto[]>("/platform/resellers", { platform: true }),
+  createReseller: (dto: CreateResellerDto) =>
+    request<ResellerDto>("/platform/resellers", {
+      method: "POST",
+      body: dto,
+      platform: true,
+    }),
+  updateResellerStatus: (id: string, status: ResellerStatus) =>
+    request<ResellerDto>(`/platform/resellers/${id}/status`, {
+      method: "PATCH",
+      body: { status },
+      platform: true,
+    }),
+  deleteReseller: (id: string) =>
+    requestVoid(`/platform/resellers/${id}`, { method: "DELETE", platform: true }),
+  listResellerWorkspaces: () =>
+    request<TenantListItem[]>("/reseller/workspaces", { reseller: true }),
+  getResellerWorkspace: (id: string) =>
+    request<TenantDetailDto>(`/reseller/workspaces/${id}`, { reseller: true }),
+  createResellerWorkspace: (dto: CreateTenantDto) =>
+    request<TenantListItem>("/reseller/workspaces", {
+      method: "POST",
+      body: dto,
+      reseller: true,
+    }),
+
+  // ---- subscription and entitlements ----
+  getSubscription: () =>
+    request<SubscriptionDto>("/admin/billing/subscription"),
+  listPlans: () =>
+    request<PlanDefinitionDto[]>("/admin/billing/plans"),
+  listPlatformSubscriptions: () =>
+    request<PlatformSubscriptionDto[]>("/platform/subscriptions", { platform: true }),
+  listAdminAuditEvents: async () =>
+    (await request<{ items: AuditEventDto[] }>("/admin/audit-events")).items,
+  listPlatformAuditEvents: async () =>
+    (await request<{ items: AuditEventDto[] }>("/platform/audit-events", { platform: true })).items,
+  listResellerAuditEvents: async () =>
+    (await request<{ items: AuditEventDto[] }>("/reseller/audit-events", { reseller: true })).items,
+  listPlatformJobs: async () =>
+    (await request<{ items: BackgroundJobDto[] }>("/platform/jobs", { platform: true })).items,
+  retryPlatformJob: (id: string) =>
+    request<BackgroundJobDto>(`/platform/jobs/${encodeURIComponent(id)}/retry`, {
+      method: "POST", platform: true,
+    }),
+  listContentRevisions: async (type: RevisionEntityType, id: string) =>
+    (await request<{ items: ContentRevisionDto[] }>(`/admin/content-revisions/${type}/${encodeURIComponent(id)}`)).items,
+  diffContentRevisions: (type: RevisionEntityType, id: string, from: number, to: number) =>
+    request<ContentRevisionDiffDto>(`/admin/content-revisions/${type}/${encodeURIComponent(id)}/diff?from=${from}&to=${to}`),
+  restoreContentRevision: (type: RevisionEntityType, id: string, version: number) =>
+    request<{ version: number; restoredFromVersion: number }>(
+      `/admin/content-revisions/${type}/${encodeURIComponent(id)}/${version}/restore`, { method: "POST" }),
+  getPlatformSubscription: (tenantId: string) =>
+    request<SubscriptionDto>(`/platform/subscriptions/${tenantId}`, { platform: true }),
+  updatePlatformSubscription: (tenantId: string, dto: UpdateSubscriptionDto) =>
+    request<SubscriptionDto>(`/platform/subscriptions/${tenantId}`, {
+      method: "PATCH",
+      body: dto,
+      platform: true,
+    }),
 
   // ---- tenant member management (OWNER, Bearer + X-Tenant-Slug) ----
   listMembers: () => request<MemberDto[]>("/admin/members"),
@@ -477,7 +599,7 @@ export const realClient: ApiClient = {
   getTemplates: () => request<TemplateDto[]>("/admin/templates"),
 
   getRuntimeConfig: (tenantSlug?: string) =>
-    request<SiteRuntimeConfig>("/site/runtime-config", { auth: false, tenantSlug }),
+    publicGet<SiteRuntimeConfig>("/site/runtime-config", tenantSlug),
 
   // ---- products ----
   // 便捷:取数组(取首页 100 条,供仪表盘/选择器等;列表 UI 用 listProducts 带筛选分页)。
@@ -572,6 +694,23 @@ export const realClient: ApiClient = {
   setPageTranslations: (id: string, dto: SetTranslationsDto) =>
     request<PageDto>(`/admin/pages/${id}/translations`, { method: "PATCH", body: dto }),
 
+  // ---- 可复用自定义模板 · 平台库 (SUPER_ADMIN; platform token) ----
+  getPlatformCustomTemplates: () =>
+    request<CustomTemplateDto[]>("/platform/custom-templates", { platform: true }),
+  getPlatformCustomTemplate: (id: string) =>
+    request<CustomTemplateDto>(`/platform/custom-templates/${id}`, { platform: true }),
+  createPlatformCustomTemplate: (dto: UpsertCustomTemplateDto) =>
+    request<CustomTemplateDto>("/platform/custom-templates", { method: "POST", body: dto, platform: true }),
+  updatePlatformCustomTemplate: (id: string, dto: UpsertCustomTemplateDto) =>
+    request<CustomTemplateDto>(`/platform/custom-templates/${id}`, { method: "PATCH", body: dto, platform: true }),
+  setPlatformCustomTemplatePublish: (id: string, dto: SetCustomTemplatePublishDto) =>
+    request<CustomTemplateDto>(`/platform/custom-templates/${id}/publish`, { method: "PATCH", body: dto, platform: true }),
+  deletePlatformCustomTemplate: (id: string) =>
+    requestVoid(`/platform/custom-templates/${id}`, { method: "DELETE", platform: true }),
+  // ---- 租户 picker (ADMIN+, X-Tenant-Slug): 仅已发布 ----
+  getCustomTemplates: () =>
+    request<PublishedCustomTemplateItem[]>("/admin/custom-templates"),
+
   // ---- forms (content.contract) ----
   getForms: () => request<FormDto[]>("/admin/forms"),
   getForm: (id: string) => request<FormDto>(`/admin/forms/${id}`),
@@ -626,19 +765,17 @@ export const realClient: ApiClient = {
     publicGet<FormDto>(`/site/forms/${encodeURIComponent(slug)}`, tenantSlug),
   // 公开表单提交 (匿名 + X-Tenant-Slug; mirror createQuote)
   submitForm: (slug: string, dto: SubmitFormDto, tenantSlug?: string) =>
-    request<FormSubmissionDto>(`/site/forms/${encodeURIComponent(slug)}/submit`, {
+    publicRequest<FormSubmissionDto>(`/site/forms/${encodeURIComponent(slug)}/submit`, {
       method: "POST",
       body: dto,
-      auth: false,
-      tenantSlug: tenantSlug ?? getPublicTenantSlug(),
+      tenantSlug,
     }),
 
   createQuote: (dto: CreateQuoteDto, tenantSlug?: string) =>
-    request<QuoteDto>("/site/quotes", {
+    publicRequest<QuoteDto>("/site/quotes", {
       method: "POST",
       body: dto,
-      auth: false,
-      tenantSlug: tenantSlug ?? getPublicTenantSlug(),
+      tenantSlug,
     }),
 
   // ---- AI (EDITOR+, Bearer + X-Tenant-Slug; 402 -> InsufficientCreditsError) ----
@@ -669,11 +806,10 @@ export const realClient: ApiClient = {
     request<AiComposeFieldResult>("/admin/ai/design/field", { method: "POST", body: dto }),
   // 公开访客聊天: 无 Authorization, 仅 X-Tenant-Slug (mirror createQuote/publicGet)。
   aiChat: (dto: AiChatDto, tenantSlug?: string) =>
-    request<AiChatResult>("/site/ai-chat", {
+    publicRequest<AiChatResult>("/site/ai-chat", {
       method: "POST",
       body: dto,
-      auth: false,
-      tenantSlug: tenantSlug ?? getPublicTenantSlug(),
+      tenantSlug,
     }),
   aiBalance: () => request<AiBalanceDto>("/admin/ai/balance"),
   aiUsage: () => request<AiUsageDto[]>("/admin/ai/usage"),

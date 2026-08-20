@@ -1,43 +1,44 @@
-// Public storefront tenant resolution.
+// Public storefront routing key.
 //
-// The public site (/site/**) is consumed by anonymous visitors (no login, no
-// localStorage token). In production each tenant is reached on its own subdomain
-// (acme.example.com -> slug "acme"); the host header carries the scope. Locally
-// there are no subdomains, so we fall back to a fixed slug from env (default
-// "demo"), mirroring how the admin runtime-config preview resolves its tenant.
-//
-// Works on both server (generateMetadata / RSC fetch) and client. Subdomain
-// parsing is wired here so production only needs the env removed + a real host.
+// Local development has no tenant hostname, so it uses an explicit tenant slug.
+// Every non-local request preserves the complete browser hostname. The API then
+// distinguishes platform subdomains from verified custom domains. Treating the
+// first label of an arbitrary hostname as a slug would misroute shop.acme.com to
+// tenant "shop" and makes www.acme.com fall back to the demo tenant.
 
-const DEFAULT_SLUG = "demo";
+const DEFAULT_SLUG = 'demo';
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '']);
 
-// Hosts that are NOT a tenant subdomain (apex / dev). Extend in prod as needed.
-const BARE_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", ""]);
-
-function slugFromHost(host: string | null | undefined): string | null {
+function normalizeHost(host: string | null | undefined): string | null {
   if (!host) return null;
-  const name = host.split(":")[0].toLowerCase(); // strip port
-  if (BARE_HOSTS.has(name)) return null;
-  const parts = name.split(".");
-  // need at least sub.domain.tld to treat the first label as a tenant slug
-  if (parts.length < 3) return null;
-  const [first] = parts;
-  if (!first || first === "www") return null;
-  return first;
+  const first = host.split(',')[0]?.trim().toLowerCase() ?? '';
+  if (!/^[a-z0-9.-]+(?::\d{1,5})?$/.test(first)) return null;
+  return first.split(':')[0].replace(/\.$/, '');
 }
 
-// Server-side: pass the request Host header (from next/headers) to resolve the
-// tenant; falls back to the env / default when there is no usable subdomain.
+/**
+ * Backward-compatible name: the value is now a public routing key. It is a
+ * slug only on local/dev hosts; in production it is the complete hostname.
+ */
 export function resolvePublicTenantSlug(host?: string | null): string {
-  return (
-    slugFromHost(host) ??
-    process.env.NEXT_PUBLIC_SITE_TENANT_SLUG ??
-    DEFAULT_SLUG
-  );
+  const hostname = normalizeHost(host);
+  if (hostname && !LOCAL_HOSTS.has(hostname)) return hostname;
+  return process.env.NEXT_PUBLIC_SITE_TENANT_SLUG ?? DEFAULT_SLUG;
 }
 
-// Client-side convenience: read the current browser host (no header access).
 export function getPublicTenantSlug(): string {
-  const host = typeof window !== "undefined" ? window.location.host : null;
+  const host = typeof window !== 'undefined' ? window.location.host : null;
   return resolvePublicTenantSlug(host);
+}
+
+/** Build the only supported tenant-scope headers for anonymous storefront IO. */
+export function publicTenantHeaders(
+  routingKey?: string,
+): Record<string, string> {
+  const key = routingKey ?? getPublicTenantSlug();
+  // Tenant slugs are DNS labels and cannot contain dots. A dotted key is the
+  // preserved hostname and must be resolved against ACTIVE Domain rows by API.
+  return key.includes('.')
+    ? { 'X-Site-Host': key }
+    : { 'X-Tenant-Slug': key };
 }

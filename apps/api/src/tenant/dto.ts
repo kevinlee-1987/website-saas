@@ -11,6 +11,7 @@ import type {
   PlatformRole,
   TenantRole,
   TenantStatus,
+  TenantPlan,
 } from '../common/contract.types';
 import { TENANT_PLANS } from '../common/contract.types';
 
@@ -50,7 +51,7 @@ export class CreateTenantDto {
 
   @IsOptional()
   @IsString()
-  plan?: string;
+  plan?: TenantPlan;
 
   @IsOptional()
   @IsString()
@@ -74,7 +75,7 @@ export class UpdateTenantDto {
 
   @IsOptional()
   @IsIn(TENANT_PLANS)
-  plan?: string;
+  plan?: TenantPlan;
 
   @IsOptional()
   @IsString()

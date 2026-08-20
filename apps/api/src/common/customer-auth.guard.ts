@@ -8,6 +8,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import type { AppRequest } from './request.types';
 import type { CustomerJwtPayload } from '../b2b/b2b.contract.types';
+import { PrismaService } from '../prisma/prisma.service';
 
 // 第三身份守卫(买家门户 /site/customer/*,login 除外):
 //   1) Bearer token 必须存在且合法
@@ -18,9 +19,12 @@ import type { CustomerJwtPayload } from '../b2b/b2b.contract.types';
 // 注入 req.customer 供 service 强制 tenantId + customerId 隔离。
 @Injectable()
 export class CustomerAuthGuard implements CanActivate {
-  constructor(private readonly jwt: JwtService) {}
+  constructor(
+    private readonly jwt: JwtService,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  canActivate(ctx: ExecutionContext): boolean {
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<AppRequest>();
 
     const resolved = req.resolvedTenant;
@@ -50,6 +54,18 @@ export class CustomerAuthGuard implements CanActivate {
     if (payload.tenantId !== resolved.tenantId) {
       // 别租户买家 token 不能访问当前租户门户。
       throw new ForbiddenException('无权访问该租户');
+    }
+
+    const customer = await this.prisma.customer.findFirst({
+      where: {
+        id: payload.sub,
+        tenantId: resolved.tenantId,
+        status: 'ACTIVE',
+      },
+      select: { authVersion: true },
+    });
+    if (!customer || customer.authVersion !== payload.authVersion) {
+      throw new UnauthorizedException('token 已失效');
     }
 
     req.customer = payload;

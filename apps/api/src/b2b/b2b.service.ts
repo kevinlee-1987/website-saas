@@ -462,6 +462,7 @@ export class B2bService {
       tenantId: resolved.tenantId,
       email: customer.email,
       groupId: customer.groupId ?? undefined,
+      authVersion: customer.authVersion,
     };
     return {
       token: this.jwt.sign(payload),

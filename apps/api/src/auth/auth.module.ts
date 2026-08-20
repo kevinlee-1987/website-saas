@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import type { SignOptions } from 'jsonwebtoken';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { MfaService } from './mfa.service';
 
 const jwtExpiresIn = (process.env.JWT_EXPIRES_IN ?? '7d') as SignOptions['expiresIn'];
 
@@ -15,7 +16,7 @@ const jwtExpiresIn = (process.env.JWT_EXPIRES_IN ?? '7d') as SignOptions['expire
       signOptions: { expiresIn: jwtExpiresIn },
     }),
   ],
-  providers: [AuthService],
+  providers: [AuthService, MfaService],
   controllers: [AuthController],
   exports: [JwtModule],
 })

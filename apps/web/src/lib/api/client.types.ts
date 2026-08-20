@@ -1,5 +1,14 @@
 import type {
   AuthResult,
+  MfaChallengeResult,
+  MfaStatusDto,
+  MfaSetupResult,
+  MfaEnableResult,
+  AuditEventDto,
+  BackgroundJobDto,
+  RevisionEntityType,
+  ContentRevisionDto,
+  ContentRevisionDiffDto,
   LoginDto,
   SiteDto,
   UpdateSiteDto,
@@ -16,6 +25,13 @@ import type {
   TenantListItem,
   TenantDetailDto,
   TenantStatus,
+  ResellerDto,
+  CreateResellerDto,
+  ResellerStatus,
+  SubscriptionDto,
+  PlatformSubscriptionDto,
+  PlanDefinitionDto,
+  UpdateSubscriptionDto,
   PlatformAdminDto,
   CreatePlatformAdminDto,
   // account lifecycle
@@ -60,6 +76,10 @@ import type {
   PageDto,
   UpsertPageDto,
   SetPageStatusDto,
+  CustomTemplateDto,
+  UpsertCustomTemplateDto,
+  SetCustomTemplatePublishDto,
+  PublishedCustomTemplateItem,
   FormDto,
   UpsertFormDto,
   SubmitFormDto,
@@ -143,7 +163,12 @@ export interface PublicListQuery {
 // identically, so swapping NEXT_PUBLIC_USE_MOCK never touches component code.
 export interface ApiClient {
   // ---- auth ----
-  login(dto: LoginDto): Promise<AuthResult>;
+  login(dto: LoginDto): Promise<AuthResult | MfaChallengeResult>;
+  verifyMfa(challengeToken: string, code: string): Promise<AuthResult>;
+  getMfaStatus(): Promise<MfaStatusDto>;
+  setupMfa(password: string): Promise<MfaSetupResult>;
+  enableMfa(code: string): Promise<MfaEnableResult>;
+  disableMfa(password: string, code: string): Promise<MfaStatusDto>;
 
   // ---- platform super-admin (platform token, NO X-Tenant-Slug) ----
   // Guarded server-side by PlatformRole; tenant tokens get 403 here.
@@ -166,6 +191,33 @@ export interface ApiClient {
   resetPlatformAdminPassword(id: string, dto: ResetPlatformAdminPasswordDto): Promise<void>;
   // platform: delete a staff account (backend blocks self / last super-admin)
   deletePlatformAdmin(id: string): Promise<void>;
+
+  // ---- reseller ownership boundary ----
+  listResellers(): Promise<ResellerDto[]>;
+  createReseller(dto: CreateResellerDto): Promise<ResellerDto>;
+  updateResellerStatus(id: string, status: ResellerStatus): Promise<ResellerDto>;
+  deleteReseller(id: string): Promise<void>;
+  listResellerWorkspaces(): Promise<TenantListItem[]>;
+  getResellerWorkspace(id: string): Promise<TenantDetailDto>;
+  createResellerWorkspace(dto: CreateTenantDto): Promise<TenantListItem>;
+
+  // ---- subscription and entitlements ----
+  getSubscription(): Promise<SubscriptionDto>;
+  listPlans(): Promise<PlanDefinitionDto[]>;
+  listPlatformSubscriptions(): Promise<PlatformSubscriptionDto[]>;
+  getPlatformSubscription(tenantId: string): Promise<SubscriptionDto>;
+  updatePlatformSubscription(
+    tenantId: string,
+    dto: UpdateSubscriptionDto,
+  ): Promise<SubscriptionDto>;
+  listAdminAuditEvents(): Promise<AuditEventDto[]>;
+  listPlatformAuditEvents(): Promise<AuditEventDto[]>;
+  listResellerAuditEvents(): Promise<AuditEventDto[]>;
+  listPlatformJobs(): Promise<BackgroundJobDto[]>;
+  retryPlatformJob(id: string): Promise<BackgroundJobDto>;
+  listContentRevisions(type: RevisionEntityType, id: string): Promise<ContentRevisionDto[]>;
+  diffContentRevisions(type: RevisionEntityType, id: string, from: number, to: number): Promise<ContentRevisionDiffDto>;
+  restoreContentRevision(type: RevisionEntityType, id: string, version: number): Promise<{ version: number; restoredFromVersion: number }>;
 
   // ---- tenant member management (OWNER; scoped by X-Tenant-Slug) ----
   listMembers(): Promise<MemberDto[]>;
@@ -268,6 +320,17 @@ export interface ApiClient {
   setPageStatus(id: string, dto: SetPageStatusDto): Promise<PageDto>;
   // 页面多语言译文 (EDITOR+): 覆盖式存某语言的 title/content
   setPageTranslations(id: string, dto: SetTranslationsDto): Promise<PageDto>;
+
+  // ---- 可复用自定义模板 · 平台库 (SUPER_ADMIN; platform token, no slug) ----
+  // 运营方建一份 assign 多租户(仿站量产)。模板零租户数据;写入强制消毒。
+  getPlatformCustomTemplates(): Promise<CustomTemplateDto[]>;
+  getPlatformCustomTemplate(id: string): Promise<CustomTemplateDto>;
+  createPlatformCustomTemplate(dto: UpsertCustomTemplateDto): Promise<CustomTemplateDto>;
+  updatePlatformCustomTemplate(id: string, dto: UpsertCustomTemplateDto): Promise<CustomTemplateDto>;
+  setPlatformCustomTemplatePublish(id: string, dto: SetCustomTemplatePublishDto): Promise<CustomTemplateDto>;
+  deletePlatformCustomTemplate(id: string): Promise<void>;
+  // ---- 可复用自定义模板 · 租户 picker (ADMIN+, X-Tenant-Slug): 仅已发布 ----
+  getCustomTemplates(): Promise<PublishedCustomTemplateItem[]>;
 
   // ---- forms (content.contract; EDITOR+ 管, ADMIN+ 看提交) ----
   getForms(): Promise<FormDto[]>;

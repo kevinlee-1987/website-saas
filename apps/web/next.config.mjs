@@ -7,6 +7,8 @@ const root = path.resolve(__dirname, "..", "..");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  output: "standalone",
+  outputFileTracingRoot: root,
   // 关闭开发模式左下角的 Next.js dev 指示器(N 悬浮球);仅影响开发调试 UI。
   devIndicators: false,
   // Allow an isolated build dir (e.g. CI / verify build) so it never clobbers a

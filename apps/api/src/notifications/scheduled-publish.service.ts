@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
+import { JobQueueService } from '../jobs/job-queue.service';
 
 // 定时发布:全局任务(跨租户),按 publishedAt 触发。
 // 每分钟把所有 status='SCHEDULED' 且 publishedAt <= now 的 Post / Product / Page
@@ -9,11 +10,21 @@ import { PrismaService } from '../prisma/prisma.service';
 @Injectable()
 export class ScheduledPublishService {
   private readonly logger = new Logger(ScheduledPublishService.name);
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jobs: JobQueueService,
+  ) {}
 
   @Cron(CronExpression.EVERY_MINUTE)
   async handleCron(): Promise<void> {
-    await this.publishDue();
+    const minute = new Date();
+    minute.setSeconds(0, 0);
+    await this.jobs.enqueue({
+      type: 'publish.scheduled',
+      payload: { dueAt: minute.toISOString() },
+      idempotencyKey: `publish.scheduled:${minute.toISOString()}`,
+      maxAttempts: 5,
+    });
   }
 
   // 可手动触发的纯逻辑方法(便于测试/手动跑),返回本次发布条数。

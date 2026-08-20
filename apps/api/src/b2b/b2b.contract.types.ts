@@ -8,6 +8,7 @@ export interface CustomerJwtPayload {
   tenantId: string;
   email: string;
   groupId?: string;
+  authVersion: number;
 }
 
 // ---- 客户分组(租户后台,ADMIN+) ----

@@ -7,6 +7,8 @@ import {
   SESSION_KIND_KEY,
   PLATFORM_ROLE_KEY,
   TENANT_ROLE_KEY,
+  RESELLER_SLUG_KEY,
+  RESELLER_ROLE_KEY,
   CUSTOMER_TOKEN_KEY,
   CUSTOMER_KEY,
 } from "./config";
@@ -14,6 +16,7 @@ import type {
   AuthResult,
   PlatformRole,
   TenantRole,
+  ResellerRole,
   CustomerSessionDto,
 } from "./types";
 
@@ -23,7 +26,7 @@ type StoredCustomer = CustomerSessionDto["customer"];
 // tenant slug is the multi-tenant scope sent as X-Tenant-Slug on every request.
 // A platform super-admin session has NO tenant slug (kind="platform").
 type StoredUser = AuthResult["user"];
-export type SessionKind = "tenant" | "platform";
+export type SessionKind = "tenant" | "platform" | "reseller";
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -38,9 +41,18 @@ export function getTenantSlug(): string | null {
 
 export function getSessionKind(): SessionKind {
   if (typeof window === "undefined") return "tenant";
-  return window.localStorage.getItem(SESSION_KIND_KEY) === "platform"
-    ? "platform"
-    : "tenant";
+  const kind = window.localStorage.getItem(SESSION_KIND_KEY);
+  return kind === "platform" || kind === "reseller" ? kind : "tenant";
+}
+
+export function getResellerSlug(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(RESELLER_SLUG_KEY) || null;
+}
+
+export function getResellerRole(): ResellerRole | null {
+  if (typeof window === "undefined") return null;
+  return (window.localStorage.getItem(RESELLER_ROLE_KEY) as ResellerRole | null) || null;
 }
 
 export function getUser(): StoredUser | null {
@@ -66,13 +78,21 @@ export function setSession(auth: AuthResult, tenantSlug: string | null, kind: Se
   window.localStorage.setItem(TOKEN_KEY, auth.token);
   window.localStorage.setItem(USER_KEY, JSON.stringify(auth.user));
   window.localStorage.setItem(SESSION_KIND_KEY, kind);
-  if (tenantSlug) window.localStorage.setItem(TENANT_SLUG_KEY, tenantSlug);
+  if (kind === "tenant" && tenantSlug) window.localStorage.setItem(TENANT_SLUG_KEY, tenantSlug);
   else window.localStorage.removeItem(TENANT_SLUG_KEY);
+  if (kind === "reseller" && tenantSlug) {
+    window.localStorage.setItem(RESELLER_SLUG_KEY, tenantSlug);
+    const role = auth.resellerMemberships?.find((m) => m.slug === tenantSlug)?.role;
+    if (role) window.localStorage.setItem(RESELLER_ROLE_KEY, role);
+  } else {
+    window.localStorage.removeItem(RESELLER_SLUG_KEY);
+    window.localStorage.removeItem(RESELLER_ROLE_KEY);
+  }
   if (auth.platformRole) window.localStorage.setItem(PLATFORM_ROLE_KEY, auth.platformRole);
   else window.localStorage.removeItem(PLATFORM_ROLE_KEY);
   // Persist the REAL tenant role of the active slug so reload doesn't default to OWNER.
   const tenantRole =
-    kind === "platform"
+    kind !== "tenant"
       ? null
       : (auth.memberships.find((m) => m.slug === tenantSlug)?.role ??
         auth.memberships[0]?.role ??
@@ -89,6 +109,8 @@ export function clearSession() {
   window.localStorage.removeItem(SESSION_KIND_KEY);
   window.localStorage.removeItem(PLATFORM_ROLE_KEY);
   window.localStorage.removeItem(TENANT_ROLE_KEY);
+  window.localStorage.removeItem(RESELLER_SLUG_KEY);
+  window.localStorage.removeItem(RESELLER_ROLE_KEY);
 }
 
 // ---- 第三身份: 买家门户会话 (独立 storage; 与上面租户/平台 token 互不影响) ----

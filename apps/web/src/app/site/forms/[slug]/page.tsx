@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { api, NotFoundError, resolvePublicTenantSlug } from "@/lib/api";
 import type { FormDto } from "@/lib/api";
 import { PublicForm } from "@/components/site/PublicForm";
+import { siteCanonical } from "@/lib/site/list-meta";
 
 // 对外表单页(server component): 拿字段定义 → 交给客户端组件渲染 + 提交。
 async function fetchForm(slug: string): Promise<FormDto | null> {
@@ -25,7 +26,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const form = await fetchForm(slug);
   if (!form) return { title: "表单未找到" };
-  return { title: form.name };
+  return {
+    title: form.name,
+    alternates: { canonical: await siteCanonical(`/site/forms/${slug}`) },
+  };
 }
 
 export default async function SiteFormPage({ params }: { params: Promise<{ slug: string }> }) {

@@ -9,6 +9,7 @@ import { Reflector } from '@nestjs/core';
 import type { AppRequest } from './request.types';
 import type { TenantRole } from './contract.types';
 import { TENANT_ROLES_KEY } from './decorators';
+import { PrismaService } from '../prisma/prisma.service';
 
 // 角色层级:数值越大权限越高
 const ROLE_RANK: Record<TenantRole, number> = {
@@ -26,9 +27,12 @@ const ROLE_RANK: Record<TenantRole, number> = {
 // 注入 req.tenant (TenantContext),供 service 强制 tenantId 隔离。
 @Injectable()
 export class TenantRoleGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  canActivate(ctx: ExecutionContext): boolean {
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<AppRequest>();
 
     const resolved = req.resolvedTenant;
@@ -48,9 +52,24 @@ export class TenantRoleGuard implements CanActivate {
     // 核心:token 携带的 membership 必须命中当前解析出的 tenantId。
     // 即便攻击者用 demo 的 token,只要换一个 X-Tenant-Slug/子域名,
     // 这里就找不到对应 membership → 拒绝。
-    const membership = payload.memberships.find(
+    const tokenMembership = payload.memberships.find(
       (m) => m.tenantId === resolved.tenantId,
     );
+    if (!tokenMembership) {
+      throw new ForbiddenException('无权访问该租户');
+    }
+
+    // Memberships and roles are authorization state, not immutable token claims.
+    // Re-read the current row so removals and downgrades take effect immediately.
+    const membership = await this.prisma.membership.findUnique({
+      where: {
+        tenantId_userId: {
+          tenantId: resolved.tenantId,
+          userId: payload.sub,
+        },
+      },
+      select: { role: true },
+    });
     if (!membership) {
       throw new ForbiddenException('无权访问该租户');
     }

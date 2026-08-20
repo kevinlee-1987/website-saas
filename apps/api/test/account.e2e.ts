@@ -60,7 +60,7 @@ async function main() {
   const ownerPass0 = 'ownerpass1234';
   const createT = await req('POST', '/platform/tenants', {
     token: adminToken,
-    body: { slug, name: 'Account E2E', ownerEmail, ownerPassword: ownerPass0 },
+    body: { slug, name: 'Account E2E', ownerEmail, ownerPassword: ownerPass0, plan: 'enterprise' },
   });
   check('平台建测试租户 201', createT.status === 201, createT.status);
   const tenantId = createT.json?.id;
@@ -144,7 +144,7 @@ async function main() {
   const memberLogin0 = await login(memberEmail, memberPass0);
   check('被邀成员初始密码可登', memberLogin0.status === 200, memberLogin0.status);
 
-  console.log('=== OWNER 重置成员密码 ===');
+  console.log('=== OWNER 不得代设成员密码 ===');
 
   const memberPass1 = 'memberreset1234';
   const resetMember = await req('PATCH', '/admin/members/password', {
@@ -152,9 +152,7 @@ async function main() {
     slug,
     body: { membershipId: memberMembershipId, newPassword: memberPass1 },
   });
-  check('OWNER 重置成员密码 200', resetMember.status === 200, resetMember.status);
-  const memberLogin1 = await login(memberEmail, memberPass1);
-  check('成员新密码可登', memberLogin1.status === 200, memberLogin1.status);
+  check('OWNER 代设成员密码被拒绝 403', resetMember.status === 403, resetMember.status);
 
   // 重置一个不属于本租户的 membershipId → 404(越权防护)
   const resetForeign = await req('PATCH', '/admin/members/password', {
@@ -162,7 +160,7 @@ async function main() {
     slug,
     body: { membershipId: 'nonexistent-id', newPassword: 'whatever12345' },
   });
-  check('重置非本租户成员 → 404', resetForeign.status === 404, resetForeign.status);
+  check('代设任意成员密码均被拒绝 → 403', resetForeign.status === 403, resetForeign.status);
 
   console.log('=== 移除成员 ===');
 
@@ -191,7 +189,7 @@ async function main() {
     slug,
     body: { membershipId: memberMembershipId, newPassword: 'afterremove123' },
   });
-  check('移除后该 membership 不可重置 → 404', resetAfterRemove.status === 404, resetAfterRemove.status);
+  check('移除后代设密码仍被拒绝 → 403', resetAfterRemove.status === 403, resetAfterRemove.status);
 
   // 不能移除最后一个 OWNER:邀请第二个 OWNER 再删第一个会破坏 owner 登录态,
   // 改为直接验证守卫——为该租户再建一个 OWNER 成员,然后删它前先确认 owner 数>1 路径,

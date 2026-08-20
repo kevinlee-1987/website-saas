@@ -35,6 +35,7 @@ import { ProductImagesInput } from "@/components/admin/products/ProductImagesInp
 import { LocalUploadButton } from "@/components/admin/LocalUploadButton";
 import { DocumentUploadInput } from "@/components/admin/DocumentUploadInput";
 import { BlockEditor } from "@/components/admin/blocks/BlockEditor";
+import { RevisionHistoryPanel } from "@/components/admin/RevisionHistoryPanel";
 import { ProductPreview } from "@/components/admin/products/ProductPreview";
 
 // 给草稿行一个稳定 key:删中间行时 React 按行身份(而非数组下标)复用 DOM,
@@ -1063,6 +1064,9 @@ export default function ProductsPage() {
           )}
           </div>
           )}
+          {editing && <RevisionHistoryPanel type="product" entityId={editing.id} onRestored={() => {
+            reload.current?.(); setEditorOpen(false); flash("已恢复为新的工作副本；重新发布后访客才会看到变更");
+          }} />}
         </div>
       </Modal>
 

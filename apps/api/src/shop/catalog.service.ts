@@ -36,11 +36,17 @@ import {
   toProductDto,
   toSeoMetaDto,
 } from './shop.mappers';
+import { EntitlementService } from '../billing/entitlement.service';
+import { ContentRevisionService } from '../content-revision/content-revision.service';
 
 // Catalog 子域:分类 + 产品 + 变体 + 发布状态机 + 译文 + 公开前台读。
 @Injectable()
 export class CatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly entitlements: EntitlementService,
+    private readonly revisions: ContentRevisionService,
+  ) {}
 
   // ============================================================
   // 分类
@@ -204,8 +210,11 @@ export class CatalogService {
       dto.documents !== undefined ? sanitizeDocuments(dto.documents) : undefined;
 
     try {
-      const created = await this.prisma.product.create({
-        data: {
+      const created = await this.entitlements.withCreatePermit(
+        ctx.tenantId,
+        'products',
+        async (tx) => {
+          const product = await tx.product.create({ data: {
           tenantId: ctx.tenantId,
           title: dto.title,
           slug: dto.slug,
@@ -225,10 +234,17 @@ export class CatalogService {
           ...(documents !== undefined
             ? { documents: documents as unknown as Prisma.InputJsonValue }
             : {}),
+          revisionVersion: 1,
           variants: { create: variants },
+          },
+          include: { variants: true },
+          });
+          await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'product',
+            entityId: product.id, version: 1, actorId: ctx.userId, action: 'CREATE',
+            snapshot: this.revisions.snapshot('product', product) });
+          return product;
         },
-        include: { variants: true },
-      });
+      );
       return toProductDto(created);
     } catch (e) {
       if (isUniqueViolation(e)) {
@@ -283,6 +299,7 @@ export class CatalogService {
             ...(documents !== undefined
               ? { documents: documents as unknown as Prisma.InputJsonValue }
               : {}),
+            revisionVersion: { increment: 1 },
           },
         });
         await tx.productVariant.deleteMany({ where: { productId: id } });
@@ -291,10 +308,14 @@ export class CatalogService {
             data: variants.map((v) => ({ ...v, productId: id })),
           });
         }
-        return tx.product.findUniqueOrThrow({
+        const product = await tx.product.findUniqueOrThrow({
           where: { id },
           include: { variants: true },
         });
+        await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'product', entityId: id,
+          version: product.revisionVersion, actorId: ctx.userId, action: 'EDIT',
+          snapshot: this.revisions.snapshot('product', product) });
+        return product;
       });
       return toProductDto(updated);
     } catch (e) {
@@ -312,7 +333,7 @@ export class CatalogService {
   ): Promise<ProductDto> {
     const product = await this.prisma.product.findFirst({
       where: { id, tenantId: ctx.tenantId },
-      select: { id: true, status: true },
+      include: { variants: true },
     });
     if (!product) throw new NotFoundException('产品不存在');
 
@@ -335,13 +356,29 @@ export class CatalogService {
       data.publishedAt = when;
     } else if (to === 'DRAFT' || to === 'ARCHIVED') {
       data.publishedAt = null;
+      data.publishedSlug = null;
+      data.publishedSnapshot = Prisma.DbNull;
+      data.publishedRevisionVersion = null;
     }
 
-    const updated = await this.prisma.product.update({
-      where: { id },
-      data,
-      include: { variants: true },
-    });
+    let updated;
+    if (to === 'PUBLISHED') {
+      const snapshot = this.revisions.snapshot('product', product);
+      updated = await this.prisma.$transaction(async (tx) => {
+        let version = product.revisionVersion;
+        if (version === 0) {
+          const bumped = await tx.product.update({ where: { id }, data: { revisionVersion: { increment: 1 } },
+            include: { variants: true } });
+          version = bumped.revisionVersion;
+          await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'product', entityId: id,
+            version, actorId: ctx.userId, action: 'BASELINE', snapshot });
+        }
+        return tx.product.update({ where: { id }, data: { ...data, publishedSlug: product.slug,
+          publishedSnapshot: snapshot, publishedRevisionVersion: version }, include: { variants: true } });
+      });
+    } else {
+      updated = await this.prisma.product.update({ where: { id }, data, include: { variants: true } });
+    }
     return toProductDto(updated);
   }
 
@@ -364,10 +401,14 @@ export class CatalogService {
       [dto.locale]: { ...(current[dto.locale] ?? {}), ...cleanFields },
     };
 
-    const updated = await this.prisma.product.update({
-      where: { id },
-      data: { translations: merged as Prisma.InputJsonValue },
-      include: { variants: true },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const changed = await tx.product.update({ where: { id },
+        data: { translations: merged as Prisma.InputJsonValue, revisionVersion: { increment: 1 } },
+        include: { variants: true } });
+      await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'product', entityId: id,
+        version: changed.revisionVersion, actorId: ctx.userId, action: 'TRANSLATION',
+        snapshot: this.revisions.snapshot('product', changed) });
+      return changed;
     });
     return toProductDto(updated);
   }
@@ -412,7 +453,7 @@ export class CatalogService {
     ]);
 
     return {
-      items: products.map((p) => applyLang(toProductDto(p), lang)),
+      items: products.map((p) => applyLang(toProductDto(this.publishedEntity(p)), lang)),
       total,
       page,
       pageSize,
@@ -425,12 +466,12 @@ export class CatalogService {
     lang?: string,
   ): Promise<PublicProductDetail> {
     const product = await this.prisma.product.findFirst({
-      where: { tenantId: resolved.tenantId, slug, status: 'PUBLISHED', deletedAt: null },
+      where: { tenantId: resolved.tenantId, publishedSlug: slug, status: 'PUBLISHED', deletedAt: null },
       include: { variants: true, seoMeta: true },
     });
     if (!product) throw new NotFoundException('产品不存在');
 
-    const detail: PublicProductDetail = applyLang(toProductDto(product), lang);
+    const detail: PublicProductDetail = applyLang(toProductDto(this.publishedEntity(product)), lang);
     if (product.seoMeta) {
       detail.seo = toSeoMetaDto(product.seoMeta);
     }
@@ -453,6 +494,12 @@ export class CatalogService {
       select: { id: true },
     });
     if (!cat) throw new BadRequestException('categoryId 非法或不属于本租户');
+  }
+
+  private publishedEntity<T extends { publishedSnapshot?: unknown }>(entity: T): T {
+    return entity.publishedSnapshot
+      ? { ...entity, ...(entity.publishedSnapshot as Record<string, unknown>) }
+      : entity;
   }
 
   private async assertBrand(ctx: TenantContext, brandId?: string) {

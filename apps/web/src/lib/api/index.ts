@@ -9,7 +9,11 @@ export const api: ApiClient = USE_MOCK ? mockClient : realClient;
 
 export { USE_MOCK, API_BASE, mediaSrc } from "./config";
 export { NotFoundError, InsufficientCreditsError, UnauthorizedError } from "./real";
-export { getPublicTenantSlug, resolvePublicTenantSlug } from "./public-tenant";
+export {
+  getPublicTenantSlug,
+  publicTenantHeaders,
+  resolvePublicTenantSlug,
+} from "./public-tenant";
 // SSE 流式 AI 消费(逐 token):客服聊天 + 后台内容生成。非流式 api.* 仍作兜底。
 export { streamAiChat, streamAiContent } from "./stream";
 export type { StreamHandlers, StreamDoneMeta } from "./stream";

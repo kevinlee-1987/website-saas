@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CloudflareService } from './cloudflare.service';
 import { FQDN_RE } from './domain.dto';
 import type { TenantContext } from '../common/contract.types';
+import { EntitlementService } from '../billing/entitlement.service';
 
 // contracts/tenant.contract.ts DomainDto / DomainStatus 的本地形态。
 type DomainStatus = 'PENDING' | 'ACTIVE' | 'ERROR';
@@ -33,6 +34,7 @@ export class DomainService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cf: CloudflareService,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   // ROOT_DOMAIN 及其子域名不可作为自定义域名绑定(防抢占平台域)。
@@ -82,6 +84,38 @@ export class DomainService {
     return 'PENDING';
   }
 
+  /** Keep Site.primaryDomain aligned with a currently verified domain. */
+  private async syncPrimaryDomain(tenantId: string): Promise<void> {
+    const site = await this.prisma.site.findFirst({
+      where: { tenantId },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, primaryDomain: true },
+    });
+    if (!site) return;
+
+    const current = site.primaryDomain
+      ? await this.prisma.domain.findFirst({
+          where: {
+            tenantId,
+            hostname: site.primaryDomain,
+            status: 'ACTIVE',
+          },
+          select: { hostname: true },
+        })
+      : null;
+    if (current) return;
+
+    const next = await this.prisma.domain.findFirst({
+      where: { tenantId, status: 'ACTIVE' },
+      orderBy: { createdAt: 'asc' },
+      select: { hostname: true },
+    });
+    await this.prisma.site.update({
+      where: { id: site.id },
+      data: { primaryDomain: next?.hostname ?? null },
+    });
+  }
+
   async list(ctx: TenantContext): Promise<DomainDto[]> {
     const rows = await this.prisma.domain.findMany({
       where: { tenantId: ctx.tenantId },
@@ -94,31 +128,40 @@ export class DomainService {
   async create(ctx: TenantContext, rawHostname: string): Promise<DomainDto> {
     const hostname = this.normalizeHostname(rawHostname);
 
-    // hostname 全局唯一(一域名只能绑一个租户)。
-    const existing = await this.prisma.domain.findUnique({
-      where: { hostname },
-      select: { id: true },
-    });
-    if (existing) throw new ConflictException('该域名已被绑定');
-
-    // 1) 先占 DB 唯一约束(claim ownership):并发下只有一方建行成功,失败方在
-    //    P2002→409 时就被挡下,**在调用 CF 之前**——杜绝 TOCTOU 下 CF 侧产生
-    //    "已创建但本地无记录、永不回收" 的孤儿 custom hostname。
-    let row: DomainRow;
-    try {
-      row = (await this.prisma.domain.create({
-        data: { tenantId: ctx.tenantId, hostname, status: 'PENDING' },
-        select: { id: true, hostname: true, status: true, createdAt: true },
-      })) as DomainRow;
-    } catch (e) {
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
-      ) {
-        throw new ConflictException('该域名已被绑定');
+    // Entitlement count + hostname claim share a SERIALIZABLE transaction.
+    // This prevents concurrent requests from exceeding the plan before either
+    // one calls Cloudflare, while the unique hostname remains the ownership lock.
+    let row: DomainRow | undefined;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        row = (await this.prisma.$transaction(async (tx) => {
+          await this.entitlements.assertCanAdd(ctx.tenantId, 'customDomains', tx);
+          const existing = await tx.domain.findUnique({
+            where: { hostname },
+            select: { id: true },
+          });
+          if (existing) throw new ConflictException('该域名已被绑定');
+          return tx.domain.create({
+            data: { tenantId: ctx.tenantId, hostname, status: 'PENDING' },
+            select: { id: true, hostname: true, status: true, createdAt: true },
+          });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })) as DomainRow;
+        break;
+      } catch (error) {
+        if (
+          attempt === 0 &&
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2034'
+        ) {
+          continue;
+        }
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw new ConflictException('该域名已被绑定');
+        }
+        throw error;
       }
-      throw e;
     }
+    if (!row) throw new ConflictException('域名权益发生并发冲突，请重试');
 
     // 2) 拿到归属后再向 CF 签发(createCustomHostname 不抛错,失败返回 error 态)。
     //    回写 cfHostnameId + 状态;每个 hostname 至多一行 → 至多一次 CF create。
@@ -129,6 +172,7 @@ export class DomainService {
       data: { cfHostnameId: cf.id || null, status },
       select: { id: true, hostname: true, status: true, createdAt: true },
     });
+    await this.syncPrimaryDomain(ctx.tenantId);
     return this.toDto(updated as DomainRow, cf.ssl);
   }
 
@@ -161,6 +205,7 @@ export class DomainService {
       data: { status },
       select: { id: true, hostname: true, status: true, createdAt: true },
     });
+    await this.syncPrimaryDomain(ctx.tenantId);
     return this.toDto(updated as DomainRow, cf.ssl);
   }
 
@@ -177,6 +222,7 @@ export class DomainService {
       await this.cf.deleteCustomHostname(row.cfHostnameId);
     }
     await this.prisma.domain.delete({ where: { id: row.id } });
+    await this.syncPrimaryDomain(ctx.tenantId);
     return { id: row.id, ok: true as const };
   }
 }

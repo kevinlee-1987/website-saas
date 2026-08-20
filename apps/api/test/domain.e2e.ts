@@ -61,7 +61,7 @@ async function main() {
   const ownerA = `owner-${slugA}@demo.com`;
   const createA = await req('POST', '/platform/tenants', {
     token: platformToken,
-    body: { slug: slugA, name: 'Domain E2E A', ownerEmail: ownerA, ownerPassword: 'ownerpass1234' },
+    body: { slug: slugA, name: 'Domain E2E A', ownerEmail: ownerA, ownerPassword: 'ownerpass1234', plan: 'pro' },
   });
   check('建测试租户 A 201', createA.status === 201, createA.status);
 
@@ -70,7 +70,7 @@ async function main() {
   const ownerB = `owner-${slugB}@demo.com`;
   const createB = await req('POST', '/platform/tenants', {
     token: platformToken,
-    body: { slug: slugB, name: 'Domain E2E B', ownerEmail: ownerB, ownerPassword: 'ownerpass1234' },
+    body: { slug: slugB, name: 'Domain E2E B', ownerEmail: ownerB, ownerPassword: 'ownerpass1234', plan: 'pro' },
   });
   check('建测试租户 B 201', createB.status === 201, createB.status);
   const tenantIdA = createA.json?.id;

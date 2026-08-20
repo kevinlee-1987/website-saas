@@ -13,6 +13,9 @@ import { assertPublishTransition } from '../common/publish-state';
 import { SetPageStatusDto, SetTranslationsDto, UpsertPageDto } from './dto';
 import { sanitizeBlocks } from './blocks.sanitizer';
 import { sanitizeCustomHtml, sanitizeCustomCss } from './custom-html.sanitizer';
+import { CustomTemplateService } from '../custom-template/custom-template.service';
+import { EntitlementService } from '../billing/entitlement.service';
+import { ContentRevisionService } from '../content-revision/content-revision.service';
 
 // Prisma 唯一约束冲突码
 const P2002 = 'P2002';
@@ -26,7 +29,12 @@ type TranslatableField = keyof typeof TRANSLATABLE_FIELDS;
 
 @Injectable()
 export class PageService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly customTemplates: CustomTemplateService,
+    private readonly entitlements: EntitlementService,
+    private readonly revisions: ContentRevisionService,
+  ) {}
 
   // ---------- CRUD(强制 tenantId 隔离) ----------
   async listPages(ctx: TenantContext) {
@@ -49,8 +57,11 @@ export class PageService {
     try {
       // 用户可控 JSON,经 registry 驱动的白名单清洗后才入库;未传则不写 blocks。
       const blocks = sanitizeBlocks(dto.blocks);
-      const page = await this.prisma.page.create({
-        data: {
+      const page = await this.entitlements.withCreatePermit(
+        ctx.tenantId,
+        'pages',
+        async (tx) => {
+          const page = await tx.page.create({ data: {
           tenantId: ctx.tenantId,
           title: dto.title,
           slug: dto.slug,
@@ -59,9 +70,14 @@ export class PageService {
             ? { blocks: blocks as unknown as Prisma.InputJsonValue }
             : {}),
           ...this.customPageData(ctx, dto),
+          revisionVersion: 1,
           // 新建即 DRAFT,发布走 status 接口
+          } });
+          await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'page', entityId: page.id,
+            version: 1, actorId: ctx.userId, action: 'CREATE', snapshot: this.revisions.snapshot('page', page) });
+          return page;
         },
-      });
+      );
       return this.toPageDto(page);
     } catch (e) {
       this.handleUnique(e, 'slug 已存在(租户内唯一)');
@@ -79,9 +95,8 @@ export class PageService {
     try {
       // blocks 传则覆盖(清洗后),不传则保持原值不动。
       const blocks = sanitizeBlocks(dto.blocks);
-      const page = await this.prisma.page.update({
-        where: { id },
-        data: {
+      const page = await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.page.update({ where: { id }, data: {
           title: dto.title,
           slug: dto.slug,
           content: dto.content,
@@ -89,7 +104,12 @@ export class PageService {
             ? { blocks: blocks as unknown as Prisma.InputJsonValue }
             : {}),
           ...this.customPageData(ctx, dto),
-        },
+          revisionVersion: { increment: 1 },
+        } });
+        await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'page', entityId: id,
+          version: updated.revisionVersion, actorId: ctx.userId, action: 'EDIT',
+          snapshot: this.revisions.snapshot('page', updated) });
+        return updated;
       });
       return this.toPageDto(page);
     } catch (e) {
@@ -125,9 +145,35 @@ export class PageService {
     } else if (dto.status === 'DRAFT' || dto.status === 'ARCHIVED') {
       // 回到草稿 / 归档:清空发布时间
       data.publishedAt = null;
+      data.publishedSlug = null;
+      data.publishedSnapshot = Prisma.DbNull;
+      data.publishedRevisionVersion = null;
     }
 
-    const updated = await this.prisma.page.update({ where: { id }, data });
+    let updated;
+    if (dto.status === 'PUBLISHED') {
+      const liveSnapshot = this.revisions.snapshot('page', page);
+      let publishedEntity: any = page;
+      if (page.renderMode === 'custom' && page.customTemplateId) {
+        const template = await this.customTemplates.resolveEffective(page.customTemplateId);
+        if (template) publishedEntity = { ...page, customHtml: template.customHtml,
+          customCss: template.customCss, customTemplateId: null };
+      }
+      const publishedSnapshot = this.revisions.snapshot('page', publishedEntity);
+      updated = await this.prisma.$transaction(async (tx) => {
+        let version = page.revisionVersion;
+        if (version === 0) {
+          const bumped = await tx.page.update({ where: { id }, data: { revisionVersion: { increment: 1 } } });
+          version = bumped.revisionVersion;
+          await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'page', entityId: id,
+            version, actorId: ctx.userId, action: 'BASELINE', snapshot: liveSnapshot });
+        }
+        return tx.page.update({ where: { id }, data: { ...data, publishedSlug: page.slug,
+          publishedSnapshot, publishedRevisionVersion: version } });
+      });
+    } else {
+      updated = await this.prisma.page.update({ where: { id }, data });
+    }
     return this.toPageDto(updated);
   }
 
@@ -159,9 +205,13 @@ export class PageService {
     const merged: Record<string, Record<string, string>> = { ...current };
     merged[dto.locale] = { ...(current[dto.locale] ?? {}), ...incoming };
 
-    const updated = await this.prisma.page.update({
-      where: { id },
-      data: { translations: merged as Prisma.InputJsonValue },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const changed = await tx.page.update({ where: { id },
+        data: { translations: merged as Prisma.InputJsonValue, revisionVersion: { increment: 1 } } });
+      await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'page', entityId: id,
+        version: changed.revisionVersion, actorId: ctx.userId, action: 'TRANSLATION',
+        snapshot: this.revisions.snapshot('page', changed) });
+      return changed;
     });
     return this.toPageDto(updated);
   }
@@ -174,25 +224,40 @@ export class PageService {
     slug: string,
   ): Promise<{ renderMode: 'blocks' | 'custom' }> {
     const page = await this.prisma.page.findFirst({
-      where: { tenantId: resolved.tenantId, slug, status: 'PUBLISHED' },
-      select: { renderMode: true },
+      where: { tenantId: resolved.tenantId, publishedSlug: slug, status: 'PUBLISHED' },
+      select: { renderMode: true, publishedSnapshot: true },
     });
     if (!page) throw new NotFoundException('页面不存在');
-    return { renderMode: page.renderMode === 'custom' ? 'custom' : 'blocks' };
+    const snapshot = page.publishedSnapshot as Record<string, unknown> | null;
+    const renderMode = snapshot?.renderMode ?? page.renderMode;
+    return { renderMode: renderMode === 'custom' ? 'custom' : 'blocks' };
   }
 
   async getPublicPageBySlug(resolved: ResolvedTenant, slug: string, lang?: string) {
     const page = await this.prisma.page.findFirst({
       where: {
         tenantId: resolved.tenantId,
-        slug,
+        publishedSlug: slug,
         status: 'PUBLISHED',
       },
     });
     if (!page) throw new NotFoundException('页面不存在');
 
-    // 详情按 lang 叠加 title/content(无 translations[lang] 则返回基础)
-    return this.applyLang(this.toPageDto(page), page.translations, lang);
+    // 生效解析(仅公开读路径):custom 页绑定了已发布模板 → 用模板内容覆盖内联。
+    // 模板不存在/未发布 → 回退页内联。web 渲染层无需改动(仍消费 customHtml/customCss)。
+    let effective = page.publishedSnapshot
+      ? { ...page, ...(page.publishedSnapshot as Record<string, unknown>) }
+      : page;
+    if (!page.publishedSnapshot && page.renderMode === 'custom' && page.customTemplateId) {
+      const tpl = await this.customTemplates.resolveEffective(page.customTemplateId);
+      if (tpl) {
+        effective = { ...page, customHtml: tpl.customHtml, customCss: tpl.customCss };
+      }
+    }
+
+    // 详情按 lang 叠加 title/content(无 translations[lang] 则返回基础)。
+    // toPageDto 会对生效后的 customHtml/customCss 再消毒(读出兜底)。
+    return this.applyLang(this.toPageDto(effective), effective.translations, lang);
   }
 
   private handleUnique(e: unknown, msg: string): never {
@@ -207,19 +272,33 @@ export class PageService {
   private customPageData(
     ctx: TenantContext,
     dto: UpsertPageDto,
-  ): { renderMode?: 'blocks' | 'custom'; customHtml?: string; customCss?: string } {
+  ): {
+    renderMode?: 'blocks' | 'custom';
+    customHtml?: string;
+    customCss?: string;
+    customTemplateId?: string | null;
+  } {
     const touchesCustom =
       dto.renderMode !== undefined ||
       dto.customHtml !== undefined ||
-      dto.customCss !== undefined;
+      dto.customCss !== undefined ||
+      dto.customTemplateId !== undefined;
     if (!touchesCustom) return {};
     if (ctx.role !== 'OWNER' && ctx.role !== 'ADMIN') {
       throw new ForbiddenException('自定义 HTML 页仅 ADMIN 及以上可编辑');
     }
-    const out: { renderMode?: 'blocks' | 'custom'; customHtml?: string; customCss?: string } = {};
+    const out: {
+      renderMode?: 'blocks' | 'custom';
+      customHtml?: string;
+      customCss?: string;
+      customTemplateId?: string | null;
+    } = {};
     if (dto.renderMode !== undefined) out.renderMode = dto.renderMode;
     if (dto.customHtml !== undefined) out.customHtml = sanitizeCustomHtml(dto.customHtml);
     if (dto.customCss !== undefined) out.customCss = sanitizeCustomCss(dto.customCss);
+    // 绑定/解绑模板:传 null 解绑(FK 置空,回退内联);传 id 绑定。存在性不在此校验,
+    // 生效解析在公开读路径按「是否已发布」处理(未发布/不存在 → 回退内联)。
+    if (dto.customTemplateId !== undefined) out.customTemplateId = dto.customTemplateId;
     return out;
   }
 
@@ -238,9 +317,14 @@ export class PageService {
       // custom 内容读出兜底再消毒(防历史脏数据/直改库)。
       ...(p.customHtml != null ? { customHtml: sanitizeCustomHtml(p.customHtml) } : {}),
       ...(p.customCss != null ? { customCss: sanitizeCustomCss(p.customCss) } : {}),
+      // 当前绑定的模板 id(供 admin 编辑器 picker 回显);null → 不返回。
+      ...(p.customTemplateId != null ? { customTemplateId: p.customTemplateId } : {}),
       status: p.status,
       translations: this.normalizeTranslations(p.translations),
       publishedAt: p.publishedAt ? p.publishedAt.toISOString() : undefined,
+      revisionVersion: p.revisionVersion ?? 0,
+      publishedRevisionVersion: p.publishedRevisionVersion ?? undefined,
+      hasUnpublishedChanges: (p.revisionVersion ?? 0) > (p.publishedRevisionVersion ?? 0),
     };
   }
 

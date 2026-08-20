@@ -51,15 +51,24 @@ async function main() {
   check('平台超管登录 200', adminLogin.status === 200, adminLogin.status);
   const adminToken: string = adminLogin.json?.token;
 
-  const ownerLogin = await login('owner@demo.com', 'demo1234');
-  check('demo owner 登录 200', ownerLogin.status === 200, ownerLogin.status);
+  const nonce = Math.random().toString(36).slice(2, 9);
+  const demoSlug = `ai-report-${nonce}`;
+  const ownerEmail = `owner-${demoSlug}@demo.com`;
+  const ownerPassword = 'ai-report-pass-1234';
+  const created = await req('POST', '/platform/tenants', {
+    token: adminToken,
+    body: {
+      slug: demoSlug,
+      name: 'AI Report QA Tenant',
+      ownerEmail,
+      ownerPassword,
+    },
+  });
+  check('开通一次性报表租户', created.status === 201, created.status);
+  const demoId: string = created.json?.id;
+  const ownerLogin = await login(ownerEmail, ownerPassword);
+  check('报表租户 owner 登录 200', ownerLogin.status === 200, ownerLogin.status);
   const ownerToken: string = ownerLogin.json?.token;
-  const demoSlug = 'demo';
-
-  const tenants = await req('GET', '/platform/tenants', { token: adminToken });
-  const demo = (tenants.json ?? []).find((t: any) => t.slug === demoSlug);
-  check('找到 demo 租户', !!demo, tenants.status);
-  const demoId: string = demo?.id;
 
   console.log('=== 充值 + 几次 AI 调用 ===');
   const grant = await req('POST', `/platform/tenants/${demoId}/ai-credits`, {
@@ -206,6 +215,8 @@ async function main() {
     summary2.status === 200 && summary2.json?.lowCredits === true,
     summary2.json?.balance,
   );
+
+  await req('DELETE', `/platform/tenants/${demoId}`, { token: adminToken });
 
   console.log(`\n=== 结果: ${pass} PASS / ${fail} FAIL ===`);
   if (fail > 0) process.exitCode = 1;

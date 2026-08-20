@@ -6,7 +6,7 @@ import type { PageDto } from "@/lib/api";
 import { Markdown } from "@/components/site/Markdown";
 import { BlockRenderer } from "@/components/site/blocks/BlockRenderer";
 import { resolveLayout } from "@/lib/theme/layout";
-import { langParam, type LangSearchParams } from "@/lib/site/list-meta";
+import { langParam, siteCanonical, type LangSearchParams } from "@/lib/site/list-meta";
 
 // 通用页面对外渲染(server component)。仅 PUBLISHED;否则 404。
 // lang 来自 ?lang= 查询串(前台切换器同步),命中译文时后端覆盖标题/正文。
@@ -32,7 +32,11 @@ export async function generateMetadata({
   const resolvedSearchParams = await searchParams;
   const page = await fetchPage(slug, langParam(resolvedSearchParams));
   if (!page) return { title: "页面未找到" };
-  return { title: page.title, openGraph: { title: page.title } };
+  return {
+    title: page.title,
+    openGraph: { title: page.title },
+    alternates: { canonical: await siteCanonical(`/site/pages/${slug}`) },
+  };
 }
 
 export default async function SitePage({

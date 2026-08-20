@@ -104,7 +104,7 @@ async function main() {
   check('contactEmail 回显', detail.json?.contactEmail === 'contact@e2e.com', detail.json?.contactEmail);
   check('aiCredits 为数字', typeof detail.json?.aiCredits === 'number', detail.json?.aiCredits);
   check('memberCount=1', detail.json?.memberCount === 1, detail.json?.memberCount);
-  check('siteCount=0', detail.json?.siteCount === 0, detail.json?.siteCount);
+  check('siteCount=1', detail.json?.siteCount === 1, detail.json?.siteCount);
   check(
     'owners 含 OWNER 邮箱',
     Array.isArray(detail.json?.owners) &&

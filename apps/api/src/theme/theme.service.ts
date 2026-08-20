@@ -35,6 +35,7 @@ import {
   MAX_NAV_CHILDREN,
   isValidNavUrl,
 } from './dto';
+import { EntitlementService } from '../billing/entitlement.service';
 
 // 导航项形状(与 contracts/theme.contract.ts 的 NavItem 对齐)。
 type NavItem = { label: string; url: string; children?: NavItem[] };
@@ -45,6 +46,8 @@ const DEFAULT_LOCALE = 'en';
 // 本地副本 contract.types 的 SiteDto 尚未带语言字段(canonical contracts 已带);
 // 在 theme 模块内以交叉类型补齐对外形状,运行时字段与 contracts/theme.contract.ts 对齐。
 type SiteDtoWithLocales = SiteDto & {
+  publicAiEnabled: boolean;
+  publicAiDailyRequestLimit: number;
   defaultLocale: string;
   locales: string[];
   headerNav: NavItem[];
@@ -54,7 +57,10 @@ type SiteDtoWithLocales = SiteDto & {
 
 @Injectable()
 export class ThemeService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly entitlements: EntitlementService,
+  ) {}
 
   // ---------- 平台:模板 ----------
   async listTemplates(): Promise<TemplateDto[]> {
@@ -110,6 +116,9 @@ export class ThemeService {
   }
 
   async updateSite(ctx: TenantContext, dto: UpdateSiteDto): Promise<SiteDto> {
+    if (dto.publicAiEnabled === true) {
+      await this.entitlements.assertFeature(ctx.tenantId, 'publicAi');
+    }
     const site = await this.prisma.site.findFirst({
       where: { tenantId: ctx.tenantId },
       orderBy: { createdAt: 'asc' },
@@ -142,11 +151,34 @@ export class ThemeService {
     if (dto.headerNav !== undefined) navData.headerNav = this.normalizeNav(dto.headerNav);
     if (dto.footerNav !== undefined) navData.footerNav = this.normalizeNav(dto.footerNav);
 
+    // A canonical custom domain is infrastructure state, not free-form content.
+    // Only a domain verified ACTIVE for this tenant may become primary.
+    let verifiedPrimaryDomain: string | undefined;
+    if (dto.primaryDomain !== undefined) {
+      const hostname = dto.primaryDomain
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//i, '')
+        .replace(/\/+$/, '');
+      const domain = await this.prisma.domain.findFirst({
+        where: { tenantId: ctx.tenantId, hostname, status: 'ACTIVE' },
+        select: { hostname: true },
+      });
+      if (!domain) {
+        throw new BadRequestException(
+          'primaryDomain 必须是本租户已验证的 ACTIVE 域名',
+        );
+      }
+      verifiedPrimaryDomain = domain.hostname;
+    }
+
     const updated = await this.prisma.site.update({
       where: { id: site.id },
       data: {
+        publicAiEnabled: dto.publicAiEnabled ?? undefined,
+        publicAiDailyRequestLimit: dto.publicAiDailyRequestLimit ?? undefined,
         name: dto.name ?? undefined,
-        primaryDomain: dto.primaryDomain ?? undefined,
+        primaryDomain: verifiedPrimaryDomain,
         templateId: dto.templateId ?? undefined,
         activeThemeId: dto.activeThemeId ?? undefined,
         ...localeData,
@@ -243,6 +275,8 @@ export class ThemeService {
       primaryDomain: s.primaryDomain ?? undefined,
       templateId: s.templateId,
       activeThemeId: s.activeThemeId ?? undefined,
+      publicAiEnabled: s.publicAiEnabled,
+      publicAiDailyRequestLimit: s.publicAiDailyRequestLimit,
       defaultLocale: s.defaultLocale || DEFAULT_LOCALE,
       locales: locales.length > 0 ? locales : [DEFAULT_LOCALE],
       headerNav: this.normalizeNav(s.headerNav),

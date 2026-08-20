@@ -1,4 +1,4 @@
-import { IsArray, IsIn, IsNotEmpty, IsObject, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsArray, IsIn, IsNotEmpty, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 import type { BlockNode } from './blocks.registry';
 
 // 渲染模式:blocks=安全区块(默认);custom=整页自定义 HTML/CSS(仅 ADMIN+ 可写,service 层拦)。
@@ -52,6 +52,14 @@ export class UpsertPageDto {
   @IsString()
   @MaxLength(256000)
   customCss?: string;
+
+  // 绑定可复用自定义模板(平台库,须已发布)。传 id 绑定;传 null 解绑回退内联。
+  // 仅 ADMIN+ 可写(与 custom 字段同 service 层 ctx.role 拦)。生效解析在公开读路径。
+  @IsOptional()
+  @ValidateIf((o) => o.customTemplateId !== null)
+  @IsString()
+  @MaxLength(64)
+  customTemplateId?: string | null;
 }
 
 export class SetPageStatusDto {

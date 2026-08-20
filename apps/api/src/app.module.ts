@@ -14,12 +14,18 @@ import { DomainModule } from './domain/domain.module';
 import { AiModule } from './ai/ai.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PageModule } from './page/page.module';
+import { CustomTemplateModule } from './custom-template/custom-template.module';
 import { FormModule } from './form/form.module';
 import { ComplianceModule } from './compliance/compliance.module';
+import { ResellerModule } from './reseller/reseller.module';
+import { BillingModule } from './billing/billing.module';
 import { TenantResolveMiddleware } from './tenant/tenant-resolve.middleware';
 import { PayloadGuardMiddleware } from './common/payload-guard.middleware';
 import { ObservabilityModule } from './common/observability/observability.module';
 import { RequestContextMiddleware } from './common/observability/request-context.middleware';
+import { AuditModule } from './audit/audit.module';
+import { JobsModule } from './jobs/jobs.module';
+import { ContentRevisionModule } from './content-revision/content-revision.module';
 
 @Module({
   imports: [
@@ -31,8 +37,12 @@ import { RequestContextMiddleware } from './common/observability/request-context
     }),
     ScheduleModule.forRoot(),
     ObservabilityModule,
+    AuditModule,
+    JobsModule,
+    ContentRevisionModule,
     NotificationsModule,
     PrismaModule,
+    BillingModule,
     AuthModule,
     TenantModule,
     ThemeModule,
@@ -43,8 +53,10 @@ import { RequestContextMiddleware } from './common/observability/request-context
     DomainModule,
     AiModule,
     PageModule,
+    CustomTemplateModule,
     FormModule,
     ComplianceModule,
+    ResellerModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

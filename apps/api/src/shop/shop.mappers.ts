@@ -155,6 +155,9 @@ export function toProductDto(p: any): ProductDto {
     seoMetaId: p.seoMetaId ?? undefined,
     translations: translationsOrUndefined(p.translations),
     publishedAt: p.publishedAt ? p.publishedAt.toISOString() : undefined,
+    revisionVersion: p.revisionVersion ?? 0,
+    publishedRevisionVersion: p.publishedRevisionVersion ?? undefined,
+    hasUnpublishedChanges: (p.revisionVersion ?? 0) > (p.publishedRevisionVersion ?? 0),
     variants: (p.variants ?? []).map((v: any) => ({
       id: v.id,
       sku: v.sku,

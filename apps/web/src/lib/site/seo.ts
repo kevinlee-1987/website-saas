@@ -5,7 +5,7 @@ import type { SeoMetaDto } from "@/lib/api";
 // defaults from the page's own title/description when SEO fields are absent.
 export function metadataFromSeo(
   seo: SeoMetaDto | undefined,
-  fallback: { title: string; description?: string },
+  fallback: { title: string; description?: string; canonicalUrl?: string },
 ): Metadata {
   const title = seo?.metaTitle?.trim() || fallback.title;
   const description = seo?.metaDesc?.trim() || fallback.description;
@@ -20,7 +20,8 @@ export function metadataFromSeo(
     },
   };
 
-  if (seo?.canonicalUrl) meta.alternates = { canonical: seo.canonicalUrl };
+  const canonical = seo?.canonicalUrl?.trim() || fallback.canonicalUrl;
+  if (canonical) meta.alternates = { canonical };
   if (seo?.noIndex) meta.robots = { index: false, follow: false };
 
   return meta;

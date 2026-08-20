@@ -305,7 +305,8 @@ async function main() {
   check('t2 列产品 200', t2Products.status === 200, t2Products.status);
   check(
     't2 看不到 demo 产品',
-    Array.isArray(t2Products.json) && !t2Products.json.some((p: any) => p.id === prodId),
+    Array.isArray(t2Products.json?.items) &&
+      !t2Products.json.items.some((p: any) => p.id === prodId),
     t2Products.json,
   );
 

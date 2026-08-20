@@ -53,16 +53,24 @@ async function main() {
   const adminToken: string = adminLogin.json?.token;
 
   // 主测试租户 demo(EDITOR+ 的 owner)
-  const ownerLogin = await login('owner@demo.com', 'demo1234');
-  check('demo owner 登录 200', ownerLogin.status === 200, ownerLogin.status);
+  const mainNonce = Math.random().toString(36).slice(2, 9);
+  const demoSlug = `ai-main-${mainNonce}`;
+  const mainOwnerEmail = `owner-${demoSlug}@demo.com`;
+  const mainOwnerPassword = 'ai-main-pass-1234';
+  const createMain = await req('POST', '/platform/tenants', {
+    token: adminToken,
+    body: {
+      slug: demoSlug,
+      name: 'AI Main QA Tenant',
+      ownerEmail: mainOwnerEmail,
+      ownerPassword: mainOwnerPassword,
+    },
+  });
+  check('开通一次性 AI 主租户', createMain.status === 201, createMain.status);
+  const demoId: string = createMain.json?.id;
+  const ownerLogin = await login(mainOwnerEmail, mainOwnerPassword);
+  check('AI 主租户 owner 登录 200', ownerLogin.status === 200, ownerLogin.status);
   const ownerToken: string = ownerLogin.json?.token;
-  const demoSlug = 'demo';
-
-  // demo 租户 id(平台列表里查)
-  const tenants = await req('GET', '/platform/tenants', { token: adminToken });
-  const demo = (tenants.json ?? []).find((t: any) => t.slug === demoSlug);
-  check('找到 demo 租户', !!demo, tenants.status);
-  const demoId: string = demo?.id;
 
   // 第二租户(跨租户隔离)
   const slug2 = 'aiqa-' + Math.random().toString(36).slice(2, 7);
@@ -243,6 +251,7 @@ async function main() {
 
   // 清理第二租户
   await req('DELETE', `/platform/tenants/${tenant2Id}`, { token: adminToken });
+  await req('DELETE', `/platform/tenants/${demoId}`, { token: adminToken });
 
   console.log(`\n=== 结果: ${pass} PASS / ${fail} FAIL ===`);
   if (fail > 0) process.exitCode = 1;

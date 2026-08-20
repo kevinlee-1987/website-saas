@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../notifications/email.service';
 import type {
@@ -21,6 +22,8 @@ import {
   UpdateTenantDto,
 } from './dto';
 import { getBlueprint } from '../theme/blueprints.data';
+import { BillingService } from '../billing/billing.service';
+import { EntitlementService } from '../billing/entitlement.service';
 
 @Injectable()
 export class TenantService {
@@ -28,10 +31,15 @@ export class TenantService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
+    private readonly billing: BillingService,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   // ---------- 平台层 ----------
-  async createTenant(dto: CreateTenantDto): Promise<TenantListItem> {
+  async createTenant(
+    dto: CreateTenantDto,
+    resellerId: string | null = null,
+  ): Promise<TenantListItem> {
     const exists = await this.prisma.tenant.findUnique({
       where: { slug: dto.slug },
       select: { id: true },
@@ -54,6 +62,7 @@ export class TenantService {
         data: {
           slug: dto.slug,
           name: dto.name,
+          resellerId,
           plan: dto.plan ?? 'free',
           status: 'TRIAL',
           // 联系资料:传了才写,否则保持 null
@@ -65,6 +74,7 @@ export class TenantService {
             contactEmail: dto.contactEmail,
           }),
           memberships: { create: { userId: user.id, role: 'OWNER' } },
+          subscription: { create: this.billing.initialSubscription(dto.plan) },
         },
       });
 
@@ -104,13 +114,20 @@ export class TenantService {
       createdAt: tenant.createdAt.toISOString(),
       memberCount: 1,
       siteCount: siteCreated ? 1 : 0,
+      reseller: resellerId
+        ? await this.resellerSummary(resellerId)
+        : undefined,
     };
   }
 
-  async listTenants(): Promise<TenantListItem[]> {
+  async listTenants(resellerId?: string): Promise<TenantListItem[]> {
     const tenants = await this.prisma.tenant.findMany({
+      where: resellerId ? { resellerId } : undefined,
       orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { memberships: true, sites: true } } },
+      include: {
+        reseller: { select: { id: true, slug: true, name: true } },
+        _count: { select: { memberships: true, sites: true } },
+      },
     });
     return tenants.map((t) => ({
       id: t.id,
@@ -121,6 +138,7 @@ export class TenantService {
       createdAt: t.createdAt.toISOString(),
       memberCount: t._count.memberships,
       siteCount: t._count.sites,
+      reseller: t.reseller ?? undefined,
     }));
   }
 
@@ -148,10 +166,14 @@ export class TenantService {
   }
 
   // 租户详情:基本资料 + 联系方式 + aiCredits + 成员/站点计数 + OWNER/ADMIN 账号。
-  async getTenantDetail(id: string): Promise<TenantDetailDto> {
-    const t = await this.prisma.tenant.findUnique({
-      where: { id },
+  async getTenantDetail(
+    id: string,
+    resellerId?: string,
+  ): Promise<TenantDetailDto> {
+    const t = await this.prisma.tenant.findFirst({
+      where: { id, ...(resellerId ? { resellerId } : {}) },
       include: {
+        reseller: { select: { id: true, slug: true, name: true } },
         _count: { select: { memberships: true, sites: true } },
         memberships: {
           where: { role: { in: ['OWNER', 'ADMIN'] } },
@@ -179,7 +201,6 @@ export class TenantService {
       where: { id },
       data: {
         ...(dto.name !== undefined && { name: dto.name }),
-        ...(dto.plan !== undefined && { plan: dto.plan }),
         ...(dto.contactName !== undefined && { contactName: dto.contactName }),
         ...(dto.contactPhone !== undefined && {
           contactPhone: dto.contactPhone,
@@ -189,6 +210,9 @@ export class TenantService {
         }),
       },
     });
+    if (dto.plan !== undefined) {
+      await this.billing.syncLegacyPlan(id, dto.plan);
+    }
     return this.getTenantDetail(id);
   }
 
@@ -209,6 +233,7 @@ export class TenantService {
       role: string;
       user: { email: string; name: string | null };
     }[];
+    reseller: { id: string; slug: string; name: string } | null;
   }): TenantDetailDto {
     return {
       id: t.id,
@@ -228,7 +253,17 @@ export class TenantService {
         name: m.user.name ?? undefined,
         role: m.role,
       })),
+      reseller: t.reseller ?? undefined,
     };
+  }
+
+  private async resellerSummary(resellerId: string) {
+    return (
+      (await this.prisma.reseller.findUnique({
+        where: { id: resellerId },
+        select: { id: true, slug: true, name: true },
+      })) ?? undefined
+    );
   }
 
   // ---------- 平台层:员工账号管理 (SUPER_ADMIN) ----------
@@ -292,37 +327,65 @@ export class TenantService {
     role: TenantRole,
     initialPassword?: string,
   ) {
-    // 只能在当前 ctx.tenantId 下操作 —— 强制隔离
-    let user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user) {
-      // 新用户:必须带初始密码,否则邀请后无法登录。
-      if (!initialPassword) {
-        throw new BadRequestException('邀请新成员需设初始密码(>=10)');
+    // The entitlement check and membership insert share a SERIALIZABLE
+    // transaction. Concurrent invitations cannot both observe the same final
+    // seat and oversubscribe it; a serialization retry re-checks live usage.
+    let result:
+      | { membershipId: string; userId: string; email: string; role: TenantRole }
+      | undefined;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        result = await this.prisma.$transaction(async (tx) => {
+          await this.entitlements.assertCanAdd(ctx.tenantId, 'members', tx);
+
+          let user = await tx.user.findUnique({ where: { email } });
+          if (!user) {
+            if (!initialPassword) {
+              throw new BadRequestException('邀请新成员需设初始密码(>=10)');
+            }
+            user = await tx.user.create({
+              data: {
+                email,
+                password: bcrypt.hashSync(initialPassword, 10),
+              },
+            });
+          }
+
+          const existing = await tx.membership.findUnique({
+            where: { tenantId_userId: { tenantId: ctx.tenantId, userId: user.id } },
+          });
+          if (existing) throw new ConflictException('该用户已是成员');
+
+          const membership = await tx.membership.create({
+            data: { tenantId: ctx.tenantId, userId: user.id, role },
+          });
+          return {
+            membershipId: membership.id,
+            userId: user.id,
+            email,
+            role: membership.role as TenantRole,
+          };
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        break;
+      } catch (error) {
+        if (
+          attempt === 0 &&
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2034'
+        ) {
+          continue;
+        }
+        throw error;
       }
-      user = await this.prisma.user.create({
-        data: {
-          email,
-          password: bcrypt.hashSync(initialPassword, 10),
-        },
-      });
     }
-    // 已存在用户:忽略 initialPassword,仅建 membership。
-
-    const existing = await this.prisma.membership.findUnique({
-      where: { tenantId_userId: { tenantId: ctx.tenantId, userId: user.id } },
-    });
-    if (existing) throw new ConflictException('该用户已是成员');
-
-    const m = await this.prisma.membership.create({
-      data: { tenantId: ctx.tenantId, userId: user.id, role },
-    });
+    if (!result) throw new ConflictException('成员席位发生并发冲突，请重试');
 
     // 副作用:给被邀邮箱发邀请(fire-and-forget,失败不影响业务返回)。
     this.notifyInvite(ctx, email).catch((e) =>
       this.logger.warn(`邀请通知失败 (email=${email}): ${String(e)}`),
     );
 
-    return { membershipId: m.id, userId: user.id, email, role: m.role };
+    return result;
   }
 
   // 查租户名与邀请人邮箱并发邀请。独立方法,异常自吞,不影响 inviteMember。
@@ -357,7 +420,10 @@ export class TenantService {
     }
     await this.prisma.user.update({
       where: { id: m.userId },
-      data: { password: bcrypt.hashSync(newPassword, 10) },
+      data: {
+        password: bcrypt.hashSync(newPassword, 10),
+        authVersion: { increment: 1 },
+      },
     });
     return { membershipId: m.id, ok: true as const };
   }
@@ -411,7 +477,10 @@ export class TenantService {
 
     await this.prisma.user.update({
       where: { id: user.id },
-      data: { password: bcrypt.hashSync(newPassword, 10) },
+      data: {
+        password: bcrypt.hashSync(newPassword, 10),
+        authVersion: { increment: 1 },
+      },
     });
     return { tenantId, ownerEmail, ok: true as const };
   }
@@ -436,7 +505,10 @@ export class TenantService {
     if (!admin) throw new NotFoundException('员工不存在');
     await this.prisma.platformAdmin.update({
       where: { id },
-      data: { password: bcrypt.hashSync(newPassword, 10) },
+      data: {
+        password: bcrypt.hashSync(newPassword, 10),
+        authVersion: { increment: 1 },
+      },
     });
     return { id, ok: true as const };
   }

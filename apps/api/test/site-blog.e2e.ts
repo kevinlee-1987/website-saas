@@ -187,6 +187,10 @@ async function main() {
     },
   });
   check('存 en 译文 200', setTr.status === 200, setTr.status);
+  const republishTranslation = await req('PATCH', `/admin/posts/${pubId}/status`, {
+    token: ownerToken, slug: 'demo', body: { status: 'PUBLISHED' },
+  });
+  check('译文重新发布后才进入公开快照', republishTranslation.status === 200, republishTranslation.status);
 
   // 列表 ?lang=en:命中覆盖 title/excerpt,仍不含 content
   const listEn = await req('GET', '/site/posts?lang=en', { slug: 'demo' });

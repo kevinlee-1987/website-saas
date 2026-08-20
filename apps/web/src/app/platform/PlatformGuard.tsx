@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 // /admin; an anonymous visitor is sent to /login. Runs after hydration so there
 // is no flash / premature redirect.
 export function PlatformGuard({ children }: { children: React.ReactNode }) {
-  const { user, isPlatform, ready } = useAuth();
+  const { user, isPlatform, isReseller, ready } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -18,9 +18,9 @@ export function PlatformGuard({ children }: { children: React.ReactNode }) {
     if (!user) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
     } else if (!isPlatform) {
-      router.replace("/admin");
+      router.replace(isReseller ? "/reseller" : "/admin");
     }
-  }, [ready, user, isPlatform, router, pathname]);
+  }, [ready, user, isPlatform, isReseller, router, pathname]);
 
   if (!ready || !user || !isPlatform) {
     return (

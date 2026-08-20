@@ -69,6 +69,7 @@ async function main() {
       slug: slug2,
       name: 'AI Features QA',
       ownerEmail: `o-${slug2}@demo.com`,
+      plan: 'pro',
       ownerPassword: 'qapass12345',
     },
   });
@@ -76,6 +77,18 @@ async function main() {
   const tenant2Id: string = create2.json?.id;
   const owner2Login = await login(`o-${slug2}@demo.com`, 'qapass12345');
   const owner2Token: string = owner2Login.json?.token;
+
+  // Anonymous storefront AI is opt-in for new sites.
+  await req('PATCH', '/admin/site', {
+    token: ownerToken,
+    slug: demoSlug,
+    body: { publicAiEnabled: true, publicAiDailyRequestLimit: 10000 },
+  });
+  await req('PATCH', '/admin/site', {
+    token: owner2Token,
+    slug: slug2,
+    body: { publicAiEnabled: true, publicAiDailyRequestLimit: 10000 },
+  });
 
   // demo 充足额度
   await req('POST', `/platform/tenants/${demoId}/ai-credits`, {
@@ -103,8 +116,14 @@ async function main() {
   console.log('=== 2) generate-site(ADMIN+,跨模块建草稿)===');
   const prodBefore = await req('GET', '/admin/products', { token: ownerToken, slug: demoSlug });
   const postBefore = await req('GET', '/admin/posts', { token: ownerToken, slug: demoSlug });
-  const prodCount0 = Array.isArray(prodBefore.json) ? prodBefore.json.length : 0;
-  const postCount0 = Array.isArray(postBefore.json) ? postBefore.json.length : 0;
+  const prodItems0 = Array.isArray(prodBefore.json)
+    ? prodBefore.json
+    : (prodBefore.json?.items ?? []);
+  const postItems0 = Array.isArray(postBefore.json)
+    ? postBefore.json
+    : (postBefore.json?.items ?? []);
+  const prodCount0 = Number(prodBefore.json?.total ?? prodItems0.length);
+  const postCount0 = Number(postBefore.json?.total ?? postItems0.length);
 
   const gen = await req('POST', '/admin/ai/generate-site', {
     token: ownerToken,
@@ -120,15 +139,21 @@ async function main() {
   // 产品/文章确实出现在列表(数量增加 3 / 2)
   const prodAfter = await req('GET', '/admin/products', { token: ownerToken, slug: demoSlug });
   const postAfter = await req('GET', '/admin/posts', { token: ownerToken, slug: demoSlug });
+  const prodItemsAfter = Array.isArray(prodAfter.json)
+    ? prodAfter.json
+    : (prodAfter.json?.items ?? []);
+  const postItemsAfter = Array.isArray(postAfter.json)
+    ? postAfter.json
+    : (postAfter.json?.items ?? []);
   check(
     'generate-site 产品出现在列表(+3)',
-    Array.isArray(prodAfter.json) && prodAfter.json.length === prodCount0 + 3,
-    { before: prodCount0, after: prodAfter.json?.length },
+    Number(prodAfter.json?.total ?? prodItemsAfter.length) === prodCount0 + 3,
+    { before: prodCount0, after: prodAfter.json?.total ?? prodItemsAfter.length },
   );
   check(
     'generate-site 文章出现在列表(+2)',
-    Array.isArray(postAfter.json) && postAfter.json.length === postCount0 + 2,
-    { before: postCount0, after: postAfter.json?.length },
+    Number(postAfter.json?.total ?? postItemsAfter.length) === postCount0 + 2,
+    { before: postCount0, after: postAfter.json?.total ?? postItemsAfter.length },
   );
 
   // 主题出现在主题列表

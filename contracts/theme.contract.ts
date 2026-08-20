@@ -132,6 +132,8 @@ export interface UpsertThemeConfigDto {
 export interface SiteDto {
   id: string;
   name: string;
+  publicAiEnabled?: boolean;
+  publicAiDailyRequestLimit?: number;
   primaryDomain?: string;
   templateId: string;
   activeThemeId?: string;
@@ -149,6 +151,8 @@ export interface NavItem {
 }
 
 export interface UpdateSiteDto {
+  publicAiEnabled?: boolean;
+  publicAiDailyRequestLimit?: number;
   name?: string;
   primaryDomain?: string;
   templateId?: string;

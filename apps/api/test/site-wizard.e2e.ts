@@ -191,13 +191,17 @@ async function main() {
   const products = await req('GET', '/admin/products', { token: ownerToken, slug: demoSlug });
   check(
     '产品草稿已建出(列表非空)',
-    products.status === 200 && Array.isArray(products.json) && products.json.length >= 1,
+    products.status === 200 &&
+      Array.isArray(products.json?.items) &&
+      products.json.items.length >= 1,
     products.status,
   );
   const posts = await req('GET', '/admin/posts', { token: ownerToken, slug: demoSlug });
   check(
     '文章草稿已建出(列表非空)',
-    posts.status === 200 && Array.isArray(posts.json) && posts.json.length >= 1,
+    posts.status === 200 &&
+      Array.isArray(posts.json?.items) &&
+      posts.json.items.length >= 1,
     posts.status,
   );
 

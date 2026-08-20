@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Card, Button, Badge, Modal, Field, Input, Textarea } from "@site-builder/ui";
 import { api } from "@/lib/api";
-import type { PageDto, UpsertPageDto, PublishStatus, SiteDto } from "@/lib/api";
+import type { PageDto, UpsertPageDto, PublishStatus, SiteDto, PublishedCustomTemplateItem } from "@/lib/api";
 import { RoleGate } from "@/components/admin/RoleGate";
 import { Toast } from "@/components/admin/Toast";
 import { useToast } from "@/components/admin/useToast";
@@ -18,6 +18,7 @@ import { BlockEditor } from "@/components/admin/blocks/BlockEditor";
 import { RichTextArea } from "@/components/admin/RichTextArea";
 import type { BlockNode } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { RevisionHistoryPanel } from "@/components/admin/RevisionHistoryPanel";
 
 type Draft = UpsertPageDto & { id?: string; status?: PublishStatus; blocks?: BlockNode[] };
 type EditMode = "blocks" | "markdown" | "custom";
@@ -42,14 +43,18 @@ export default function PagesPage() {
   const [statusFor, setStatusFor] = useState<PageDto | null>(null);
   const [aiContentBusy, setAiContentBusy] = useState(false);
   const aiContentAbort = useRef<AbortController | null>(null);
+  // 平台已发布的可复用模板(仿站量产):custom 页可绑定一份,内容由平台库统一维护。
+  const [templates, setTemplates] = useState<PublishedCustomTemplateItem[]>([]);
 
   async function load() {
-    const [p, s] = await Promise.all([
+    const [p, s, t] = await Promise.all([
       api.getPages(),
       api.getSite().catch(() => null), // 站点语言配置;失败不阻塞页面列表
+      canCustom ? api.getCustomTemplates().catch(() => []) : Promise.resolve([]),
     ]);
     setPages(p);
     setSite(s);
+    setTemplates(t);
   }
 
   useEffect(() => {
@@ -79,6 +84,7 @@ export default function PagesPage() {
       renderMode: p.renderMode,
       customHtml: p.customHtml,
       customCss: p.customCss,
+      customTemplateId: p.customTemplateId ?? null,
     });
     // custom 页 → custom 模式;有 blocks → 区块;否则 markdown。
     setMode(p.renderMode === "custom" ? "custom" : p.blocks && p.blocks.length > 0 ? "blocks" : "markdown");
@@ -100,8 +106,13 @@ export default function PagesPage() {
       // 其余模式显式回落 blocks,避免残留 custom 标记。
       renderMode: mode === "custom" ? "custom" : "blocks",
       ...(mode === "custom"
-        ? { customHtml: draft.customHtml ?? "", customCss: draft.customCss ?? "" }
-        : {}),
+        ? {
+            customHtml: draft.customHtml ?? "",
+            customCss: draft.customCss ?? "",
+            // 绑定平台模板(id)或解绑回退内联(null)。生效内容由后端读路径解析。
+            customTemplateId: draft.customTemplateId ?? null,
+          }
+        : { customTemplateId: null }),
     };
     setSaving(true);
     try {
@@ -276,6 +287,31 @@ export default function PagesPage() {
                 嵌真实动态内容用<strong>空 div 占位</strong>:<code>&lt;div data-sb-block=&quot;productGrid&quot; data-sb-props=&#39;{"{"}&quot;limit&quot;:8{"}"}&#39;&gt;&lt;/div&gt;</code>
                 (现支持 <code>productGrid</code> / <code>blogList</code>,每页 ≤20 个;表单类待 P1b)。仅 ADMIN+ 可编辑。
               </div>
+              <Field label="平台模板(可选)">
+                <select
+                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+                  value={draft.customTemplateId ?? ""}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, customTemplateId: e.target.value || null }))
+                  }
+                >
+                  <option value="">不绑定(使用下方内联 HTML/CSS)</option>
+                  {templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}({t.key}）
+                    </option>
+                  ))}
+                </select>
+                {draft.customTemplateId ? (
+                  <p className="mt-1 text-xs text-text-soft">
+                    已绑定平台模板:此页渲染以模板内容为准,下方内联 HTML/CSS 被忽略(仅作留存)。改模板内容请到平台「自定义模板」库。
+                  </p>
+                ) : (
+                  <p className="mt-1 text-xs text-text-soft">
+                    绑定一份平台已发布模板即可复用(仿站量产);不绑定则使用下方本页内联内容。
+                  </p>
+                )}
+              </Field>
               <Field label="自定义 HTML(整页 body)">
                 <Textarea
                   rows={14}
@@ -356,6 +392,9 @@ export default function PagesPage() {
               onError={(m) => flash(m, "err")}
             />
           )}
+          {editing && <RevisionHistoryPanel type="page" entityId={editing.id} onRestored={async () => {
+            await load(); setEditorOpen(false); flash("已恢复为新的工作副本；重新发布后访客才会看到变更");
+          }} />}
         </div>
       </Modal>
 

@@ -15,7 +15,7 @@
 
 import { API_BASE } from "./config";
 import { getToken, getTenantSlug } from "./session";
-import { getPublicTenantSlug } from "./public-tenant";
+import { publicTenantHeaders } from "./public-tenant";
 import type { AiChatDto, AiGenerateContentDto } from "./types";
 
 // done meta: creditsConsumed is always present; cancelled/moderated only on the
@@ -168,7 +168,7 @@ export function streamAiChat(
   return consumeSse(
     "/site/ai-chat/stream",
     dto,
-    { "X-Tenant-Slug": tenantSlug ?? getPublicTenantSlug() },
+    publicTenantHeaders(tenantSlug),
     handlers,
     signal,
   );

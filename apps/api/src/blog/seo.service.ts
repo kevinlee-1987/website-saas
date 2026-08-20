@@ -123,6 +123,7 @@ export class SeoService {
         where: { tenantId, status: 'PUBLISHED' },
         select: {
           slug: true,
+          publishedSlug: true,
           publishedAt: true,
           seoMeta: {
             select: { noIndex: true, canonicalUrl: true, hreflang: true },
@@ -136,6 +137,7 @@ export class SeoService {
         where: { tenantId, status: 'PUBLISHED' },
         select: {
           slug: true,
+          publishedSlug: true,
           publishedAt: true,
           seoMeta: {
             select: { noIndex: true, canonicalUrl: true, hreflang: true },
@@ -154,9 +156,9 @@ export class SeoService {
     }
 
     const entries: SitemapEntry[] = [
-      ...posts.map((p) => this.toEntry(`/blog/${p.slug}`, p.publishedAt, p.seoMeta, 0.7)),
+      ...posts.map((p) => this.toEntry(`/blog/${p.publishedSlug ?? p.slug}`, p.publishedAt, p.seoMeta, 0.7)),
       ...products.map((p) =>
-        this.toEntry(`/products/${p.slug}`, p.publishedAt, p.seoMeta, 0.8),
+        this.toEntry(`/products/${p.publishedSlug ?? p.slug}`, p.publishedAt, p.seoMeta, 0.8),
       ),
     ];
 
@@ -182,7 +184,7 @@ export class SeoService {
             status: 'PUBLISHED',
             seoMeta: { is: { noIndex: true } },
           },
-          select: { slug: true },
+          select: { slug: true, publishedSlug: true },
         }),
         this.prisma.product.findMany({
           where: {
@@ -190,12 +192,12 @@ export class SeoService {
             status: 'PUBLISHED',
             seoMeta: { is: { noIndex: true } },
           },
-          select: { slug: true },
+          select: { slug: true, publishedSlug: true },
         }),
       ]);
       disallowPaths = [
-        ...posts.map((p) => `/blog/${p.slug}`),
-        ...products.map((p) => `/products/${p.slug}`),
+        ...posts.map((p) => `/blog/${p.publishedSlug ?? p.slug}`),
+        ...products.map((p) => `/products/${p.publishedSlug ?? p.slug}`),
       ];
     }
 

@@ -96,6 +96,14 @@ export class AppConfigService {
   async resolveKey(
     provider: string,
   ): Promise<{ key: string | null; source: KeySource }> {
+    // Deterministic local/CI suites must never spend real provider credits.
+    // Production deliberately ignores this escape hatch.
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      process.env.AI_FORCE_STUB === '1'
+    ) {
+      return { key: null, source: 'none' };
+    }
     const p = provider.toLowerCase() as Provider;
     if (!PROVIDERS.includes(p)) return { key: null, source: 'none' };
 

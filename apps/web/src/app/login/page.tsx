@@ -19,11 +19,13 @@ export default function LoginPage() {
 function LoginInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const { login, user, isPlatform, ready } = useAuth();
+  const { login, verifyMfa, user, isPlatform, isReseller, ready } = useAuth();
   const { mode } = useColorMode();
 
   const [email, setEmail] = useState(USE_MOCK ? "owner@demo.com" : "");
   const [password, setPassword] = useState(USE_MOCK ? "demo1234" : "");
+  const [mfaCode, setMfaCode] = useState("");
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -35,21 +37,37 @@ function LoginInner() {
     if (!ready || !user) return;
     if (isPlatform) {
       router.replace(nextParam?.startsWith("/platform") ? nextParam : "/platform");
+    } else if (isReseller) {
+      router.replace(nextParam?.startsWith("/reseller") ? nextParam : "/reseller");
     } else {
       router.replace(nextParam && !nextParam.startsWith("/platform") ? nextParam : "/admin");
     }
-  }, [ready, user, isPlatform, nextParam, router]);
+  }, [ready, user, isPlatform, isReseller, nextParam, router]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      const kind = await login(email.trim(), password);
+      const preferredKind = nextParam?.startsWith("/reseller") ? "reseller" : undefined;
+      const outcome = challengeToken
+        ? { kind: await verifyMfa(challengeToken, mfaCode.trim(), preferredKind) }
+        : await login(email.trim(), password, preferredKind);
+      if (outcome.kind === "mfa") {
+        setChallengeToken(outcome.challengeToken);
+        return;
+      }
+      const kind = outcome.kind;
       if (kind === "platform") {
         router.replace(nextParam?.startsWith("/platform") ? nextParam : "/platform");
+      } else if (kind === "reseller") {
+        router.replace(nextParam?.startsWith("/reseller") ? nextParam : "/reseller");
       } else {
-        router.replace(nextParam && !nextParam.startsWith("/platform") ? nextParam : "/admin");
+        router.replace(
+          nextParam && !nextParam.startsWith("/platform") && !nextParam.startsWith("/reseller")
+            ? nextParam
+            : "/admin",
+        );
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "登录失败");
@@ -87,12 +105,16 @@ function LoginInner() {
 
           <Card inset className="space-y-5">
             <div className="space-y-1">
-              <h1 className="text-lg font-semibold tracking-tight text-text">登录</h1>
-              <p className="text-sm text-text-soft">使用你的租户账号进入后台。</p>
+              <h1 className="text-lg font-semibold tracking-tight text-text">
+                {challengeToken ? "双重验证" : "登录"}
+              </h1>
+              <p className="text-sm text-text-soft">
+                {challengeToken ? "输入验证器中的 6 位验证码，或使用一枚恢复码。" : "使用你的账号进入后台。"}
+              </p>
             </div>
 
             <form onSubmit={onSubmit} className="space-y-4">
-              <Field label="邮箱" htmlFor="email">
+              {!challengeToken && <Field label="邮箱" htmlFor="email">
                 <Input
                   id="email"
                   type="email"
@@ -102,8 +124,8 @@ function LoginInner() {
                   placeholder="owner@demo.com"
                   required
                 />
-              </Field>
-              <Field label="密码" htmlFor="password">
+              </Field>}
+              {!challengeToken && <Field label="密码" htmlFor="password">
                 <Input
                   id="password"
                   type="password"
@@ -113,7 +135,18 @@ function LoginInner() {
                   placeholder="••••••••"
                   required
                 />
-              </Field>
+              </Field>}
+              {challengeToken && <Field label="验证码或恢复码" htmlFor="mfa-code">
+                <Input
+                  id="mfa-code"
+                  autoComplete="one-time-code"
+                  value={mfaCode}
+                  onChange={(event) => setMfaCode(event.target.value)}
+                  placeholder="123456"
+                  required
+                  autoFocus
+                />
+              </Field>}
 
               {error && (
                 <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">
@@ -122,8 +155,17 @@ function LoginInner() {
               )}
 
               <Button type="submit" className="w-full" loading={loading}>
-                登录
+                {challengeToken ? "验证并登录" : "登录"}
               </Button>
+              {challengeToken && (
+                <Button type="button" variant="secondary" className="w-full" onClick={() => {
+                  setChallengeToken(null);
+                  setMfaCode("");
+                  setError(null);
+                }}>
+                  返回账号密码
+                </Button>
+              )}
             </form>
 
             {USE_MOCK && (

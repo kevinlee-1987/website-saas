@@ -13,8 +13,12 @@ export async function generateMetadata({
 }: {
   searchParams?: Promise<{ lang?: string | string[] }>;
 }): Promise<Metadata> {
-  const { lang, name } = await siteMetaContext(searchParams);
-  return { title: name, description: st(lang, "home.heroSubtitle") };
+  const { lang, name, canonicalBase } = await siteMetaContext(searchParams);
+  return {
+    title: name,
+    description: st(lang, "home.heroSubtitle"),
+    alternates: { canonical: `${canonicalBase}/site` },
+  };
 }
 
 // 首页:若存在 slug='home' 的已发布页面(可视化区块搭建)→ 用 BlockRenderer 渲染其区块,

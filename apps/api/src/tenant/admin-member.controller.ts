@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Param,
   Patch,
@@ -51,14 +52,12 @@ export class AdminMemberController {
 
   // OWNER 代成员重置密码
   @Patch('password')
-  resetPassword(
-    @CurrentTenant() ctx: TenantContext,
-    @Body() dto: ResetMemberPasswordDto,
-  ) {
-    return this.tenant.resetMemberPassword(
-      ctx,
-      dto.membershipId,
-      dto.newPassword,
+  resetPassword(@Body() _dto: ResetMemberPasswordDto): never {
+    // User 是跨租户共享身份。租户 OWNER 若能直接改 User.password，会同时接管
+    // 该成员在其他租户的身份。保留端点返回明确错误，兼容旧客户端；节点 6
+    // 将以一次性邀请/找回密码 token 替代管理员代设密码。
+    throw new ForbiddenException(
+      '租户管理员不能修改成员登录密码，请由成员本人通过安全流程重置',
     );
   }
 

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { SrcsetService } from '../media/srcset.service';
 import type { TenantContext } from '../common/contract.types';
 import type { ResolvedTenant } from '../common/request.types';
 import { assertPublishTransition } from '../common/publish-state';
@@ -62,6 +63,7 @@ export class BlogService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly revisions: ContentRevisionService,
+    private readonly srcsets: SrcsetService,
   ) {}
 
   // ---------- 文章 CRUD ----------
@@ -380,8 +382,21 @@ export class BlogService {
       this.prisma.post.count({ where }),
     ]);
 
+    const items = rows.map((p) =>
+      this.toPostListItem(this.publishedEntity(p), opts.lang),
+    );
+    // 节点 7.3:封面图补响应式 srcset(一次批量查询;外链/未转码的留空)。
+    const covers = await this.srcsets.forUrls(
+      resolved.tenantId,
+      items.map((i) => i.coverImage),
+    );
+    for (const item of items) {
+      const set = item.coverImage ? covers.get(item.coverImage) : undefined;
+      if (set) item.coverImageSrcset = set;
+    }
+
     return {
-      items: rows.map((p) => this.toPostListItem(this.publishedEntity(p), opts.lang)),
+      items,
       total,
       page,
       pageSize,
@@ -409,6 +424,7 @@ export class BlogService {
     const dto = this.applyLang(this.toPostDto(effective), effective.translations, lang, true);
     return {
       ...dto,
+      coverImageSrcset: await this.srcsets.forUrl(resolved.tenantId, dto.coverImage),
       seo: post.seoMeta ? this.toSeoDto(post.seoMeta) : undefined,
     };
   }
@@ -551,6 +567,8 @@ export class BlogService {
       status: p.status,
       // 列表省正文 blocks 减载荷;封面图缩略必返(读出再过白名单)。
       coverImage: sanitizeCoverImage(p.coverImage) ?? undefined,
+      // 节点 7.3:公开列表会在读路径回填;后台列表保持空。
+      coverImageSrcset: undefined as string | undefined,
       categoryIds: (p.categories ?? []).map((c: any) => c.id),
       tagIds: (p.tags ?? []).map((t: any) => t.id),
       seoMetaId: p.seoMetaId ?? undefined,

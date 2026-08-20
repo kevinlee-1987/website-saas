@@ -72,6 +72,7 @@ export interface ProductDto {
   moq?: number;
   leadTime?: string;
   images?: string[];
+  imageSrcset?: string[];
   blocks?: BlockNode[];
   specs?: ProductSpec[];
   documents?: ProductDocument[];

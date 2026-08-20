@@ -27,8 +27,20 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # 节点 7.3:公开读缓存的生产形态是 Redis(多实例一致失效),CI 就按生产形态跑,
+      # 别只覆盖「没有 Redis 的进程内回退」那条支路。
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sitebuilder?schema=public
+      REDIS_URL: redis://localhost:6379
       # CI 专用强密钥(>=32 字符,满足 env.bootstrap fail-fast);非生产值。
       JWT_SECRET: ci_only_jwt_secret_please_change_in_production_0123456789
       THROTTLE_DISABLED: "1"

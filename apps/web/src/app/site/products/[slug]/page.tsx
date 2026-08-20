@@ -3,7 +3,13 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { Badge } from "@site-builder/ui";
-import { api, NotFoundError, resolvePublicTenantSlug, mediaSrc } from "@/lib/api";
+import {
+  api,
+  NotFoundError,
+  resolvePublicTenantSlug,
+  mediaSrc,
+  mediaSrcSet,
+} from "@/lib/api";
 import type { PublicProductDetail } from "@/lib/api";
 import { priceFrom, formatPrice } from "@/lib/site/format";
 import { metadataFromSeo } from "@/lib/site/seo";
@@ -69,6 +75,10 @@ export default async function ProductDetailPage({
   const from = priceFrom(product);
   // 图廊数据:产品图与变体图都在 server 端预解析为绝对地址,避免跨端口/换域名破图。
   const galleryImages = (product.images ?? []).map((img) => mediaSrc(img));
+  // 节点 7.3:同下标的响应式 srcset(派生图未就绪/外链图为空)。
+  const gallerySrcsets = (product.images ?? []).map((_, i) =>
+    mediaSrcSet(product.imageSrcset?.[i]),
+  );
   const galleryVariants = product.variants
     .filter((v) => v.image)
     .map((v) => ({ sku: v.sku, label: variantLabel(v), src: mediaSrc(v.image!) }));
@@ -103,6 +113,7 @@ export default async function ProductDetailPage({
         <ProductGallery
           title={product.title}
           productImages={galleryImages}
+          productImageSrcsets={gallerySrcsets}
           variants={galleryVariants}
         />
 

@@ -56,6 +56,9 @@ export interface ProductDto {
   moq?: number;
   leadTime?: string;
   images?: string[];             // 产品图片 URL 数组(媒体库/上传/外链;首张作主图)
+  // 与 images 同下标的响应式 srcset(节点 7.3)。仅媒体库内、派生图已就绪的图有值;
+  // 外链图或转码未完成 → 该位为空串,前台回退用原图。
+  imageSrcset?: string[];
   blocks?: BlockNode[];          // 富详情区块(优先于 description 渲染)
   specs?: ProductSpec[];         // 规格参数表
   documents?: ProductDocument[]; // 文档/规格书(PDF 等)

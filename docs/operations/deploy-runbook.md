@@ -95,6 +95,26 @@ powershell -ExecutionPolicy Bypass -File scripts/ops/verify-local-backup.ps1
 - Sentry/日志采集需以 `requestId`、`release`、租户 ID 串联；日志不得写 JWT、密码、供应商 key 或完整表单 PII。
 - 每条告警必须有值班接收人、升级路径和处置记录；仓库规则文件本身不等于告警已经送达。
 
+## 缓存与图片管线（节点 7.3）
+
+- **必须配 `REDIS_URL`。** 多实例部署下没有 Redis，公开读缓存退化成每个实例各自的进程内缓存：
+  A 实例发布只失效 A 的缓存，B 实例最长还会返回 `PUBLIC_CACHE_TTL` 秒的旧内容。启动日志会打印
+  当前形态（`Redis(多实例一致失效)` / `进程内回退`），上线后先确认这一行。
+- 失效是**按租户代际号**做的（`INCR sb:gen:{tenantId}`），不扫键不删键。Redis 掉线时读写退化为
+  「TTL 缓存」，不会串租户，也不会让业务报错；恢复后自动继续。
+- Redis 可以随时清空（`FLUSHDB`）：缓存无持久价值，最坏结果是一轮回源。
+- `PUBLIC_CACHE_TTL` 默认 60 秒，是「失效漏喊」的兜底上限，不是主要新鲜度手段；
+  真正的新鲜度靠写后失效。要临时排障可设 `PUBLIC_CACHE_DISABLED=1` 整体关掉。
+- CDN：公开读响应带 `s-maxage` / `stale-while-revalidate` 与 `Vary: Host`。**边缘必须按 Host 分桶**，
+  否则会把 A 租户的页面发给 B 租户的域名。边缘缓存不参与发布失效，故 `s-maxage` 与本层同为短 TTL；
+  要「发布即刷边缘」需接 CDN 的 purge API（尚未接入）。
+- 媒体文件（`/uploads/**` 与对象存储同 key）带 `max-age=31536000, immutable`：文件名是 UUID，
+  内容永不原地改写，改图即新 key。**不要**在对象存储里原地覆盖同名文件，否则 CDN 会长期返回旧图。
+- 图片派生（THUMB/MEDIUM/LARGE 三档 WebP）走后台任务队列：上传只入队不阻塞。
+  后台「任务」页可见 `media.derivatives` 的失败与重试；媒体库里转码中显示「转码中…」，
+  重试耗尽显示「转码失败」，此时前台自动回退原图，不影响可用性。
+- 换对象存储 / 换 CDN 域名后，历史 `MediaAsset.url` 与派生图 url 是写死的绝对地址，需要批量改写或保留旧域名解析。
+
 ## 每月检查
 
 - 恢复演练在 RTO 内完成，PITR 最早恢复点满足 RPO。

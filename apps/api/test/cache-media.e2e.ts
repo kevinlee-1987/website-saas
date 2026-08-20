@@ -299,6 +299,67 @@ async function main() {
     { thumb: (byKind.get('THUMB') as any)?.size, origin: upBig.json?.size },
   );
 
+  console.log('=== 公开前台拿到派生图 srcset ===');
+  // 把刚转好的图挂到一个新产品上,公开读应回带与 images 同下标的 srcset。
+  const bigUrl = upBig.json?.url;
+  const prodSlug = `srcset-${uniq}`;
+  const prod = await req('POST', '/admin/products', {
+    token: ownerToken,
+    slug: 'demo',
+    body: {
+      title: `Srcset 产品 ${uniq}`,
+      slug: prodSlug,
+      type: 'IN_STOCK',
+      variants: [],
+      images: [bigUrl],
+    },
+  });
+  check('建产品 201', prod.status === 201, prod.status);
+  const pubProd = await req('PATCH', `/admin/products/${prod.json?.id}/status`, {
+    token: ownerToken,
+    slug: 'demo',
+    body: { status: 'PUBLISHED' },
+  });
+  check('上架 200', pubProd.status === 200, pubProd.status);
+
+  const publicProd = await req('GET', `/site/products/${prodSlug}`, { slug: 'demo' });
+  check('公开读产品 200', publicProd.status === 200, publicProd.status);
+  const set = publicProd.json?.imageSrcset?.[0] ?? '';
+  check('回带 srcset', set.length > 0, publicProd.json?.imageSrcset);
+  check('srcset 含 320w 档', set.includes('320w'), set);
+  check('srcset 含 800w 档', set.includes('800w'), set);
+  check('srcset 均为 webp', set.split(',').every((x: string) => x.includes('.webp')), set);
+  check(
+    'srcset 与 images 同下标对齐',
+    (publicProd.json?.imageSrcset ?? []).length === (publicProd.json?.images ?? []).length,
+    { images: publicProd.json?.images?.length, srcset: publicProd.json?.imageSrcset?.length },
+  );
+
+  // 外链图不在媒体库 → 该位为空串,前台回退原图(不能瞎猜地址)。
+  const extProd = await req('POST', '/admin/products', {
+    token: ownerToken,
+    slug: 'demo',
+    body: {
+      title: `外链图产品 ${uniq}`,
+      slug: `ext-${uniq}`,
+      type: 'IN_STOCK',
+      variants: [],
+      images: ['https://cdn.example.com/not-in-library.jpg'],
+    },
+  });
+  await req('PATCH', `/admin/products/${extProd.json?.id}/status`, {
+    token: ownerToken,
+    slug: 'demo',
+    body: { status: 'PUBLISHED' },
+  });
+  const publicExt = await req('GET', `/site/products/ext-${uniq}`, { slug: 'demo' });
+  const extSet = publicExt.json?.imageSrcset;
+  check(
+    '外链图无 srcset(回退原图,不猜地址)',
+    extSet === undefined || extSet[0] === '',
+    extSet,
+  );
+
   console.log('=== 非图片不进管线 ===');
   const pdf = Buffer.from('%PDF-1.4\n%%EOF\n', 'utf8');
   const upDoc = await uploadFile(ownerToken, 'demo', `spec-${uniq}.pdf`, 'application/pdf', pdf);

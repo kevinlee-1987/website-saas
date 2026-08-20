@@ -11,6 +11,24 @@ export function mediaSrc(url: string | undefined | null): string {
   return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
+// srcset 里是一串「url 宽度w」;url 与 MediaAsset.url 同源(可能是 /uploads/… 相对路径),
+// 逐个过 mediaSrc() 补上 API 源,否则 web(:3200)会按自己的域名去取而破图。
+// 传空/undefined 返回 undefined —— 直接交给 <img srcSet> 即可(属性被省略)。
+export function mediaSrcSet(srcset?: string | null): string | undefined {
+  if (!srcset) return undefined;
+  const parts = srcset
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const [url, width] = part.split(/\s+/);
+      if (!url) return "";
+      return width ? `${mediaSrc(url)} ${width}` : mediaSrc(url);
+    })
+    .filter(Boolean);
+  return parts.length ? parts.join(", ") : undefined;
+}
+
 // Real backend is the DEFAULT. Set NEXT_PUBLIC_USE_MOCK=1 ONLY for offline demo
 // (in-memory mock client). Anything else (unset / "0") hits the real API.
 export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "1";

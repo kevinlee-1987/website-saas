@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Card, Button, Input, Modal, Field, Textarea } from "@site-builder/ui";
-import { api, mediaSrc } from "@/lib/api";
+import { api, mediaSrc, mediaSrcSet } from "@/lib/api";
 import type { MediaAssetDto } from "@/lib/api";
 import { RoleGate } from "@/components/admin/RoleGate";
 import { Toast } from "@/components/admin/Toast";
@@ -16,6 +16,16 @@ function fmtSize(n?: number) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+// 派生图辅助(节点 7.3):列表缩略用 THUMB,srcset 交给浏览器按 DPR/宽度挑。
+function thumbOf(m: MediaAssetDto): string | undefined {
+  return m.derivatives?.find((d) => d.kind === "THUMB")?.url;
+}
+
+function srcsetOf(m: MediaAssetDto): string | undefined {
+  if (!m.derivatives?.length) return undefined;
+  return m.derivatives.map((d) => `${d.url} ${d.width}w`).join(", ");
 }
 
 export default function MediaPage() {
@@ -125,12 +135,26 @@ export default function MediaPage() {
             {media.map((m) => (
               <Card key={m.id} className="overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={mediaSrc(m.url)} alt={m.alt ?? ""} className="h-40 w-full bg-surface-2 object-cover" />
+                <img
+                  // 网格缩略优先吃派生图(THUMB 320w),原图只作兜底 —— 一页几十张原图会拖垮后台。
+                  src={mediaSrc(thumbOf(m) ?? m.url)}
+                  srcSet={mediaSrcSet(srcsetOf(m))}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  alt={m.alt ?? ""}
+                  loading="lazy"
+                  className="h-40 w-full bg-surface-2 object-cover"
+                />
                 <div className="space-y-2 p-3">
                   <p className="truncate text-xs text-text-soft">
                     {m.mimeType} · {fmtSize(m.size)}
                     {m.width && m.height ? ` · ${m.width}×${m.height}` : ""}
                   </p>
+                  {m.derivativeStatus === "PENDING" && (
+                    <p className="text-xs text-text-soft">转码中…（稍后刷新可见多档尺寸）</p>
+                  )}
+                  {m.derivativeStatus === "FAILED" && (
+                    <p className="text-xs text-red-500 dark:text-red-400">转码失败,前台将使用原图</p>
+                  )}
                   <Input
                     value={altDrafts[m.id] ?? m.alt ?? ""}
                     placeholder="alt 文本"

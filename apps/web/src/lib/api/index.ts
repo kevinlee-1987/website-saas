@@ -7,7 +7,7 @@ import type { ApiClient } from "./client.types";
 // To go live: set NEXT_PUBLIC_USE_MOCK=0 in apps/web/.env.local and restart dev.
 export const api: ApiClient = USE_MOCK ? mockClient : realClient;
 
-export { USE_MOCK, API_BASE, mediaSrc } from "./config";
+export { USE_MOCK, API_BASE, mediaSrc, mediaSrcSet } from "./config";
 export { NotFoundError, InsufficientCreditsError, UnauthorizedError } from "./real";
 export {
   getPublicTenantSlug,

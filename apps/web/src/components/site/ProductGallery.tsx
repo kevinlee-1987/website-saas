@@ -11,16 +11,25 @@ export type GalleryVariantItem = { sku: string; label: string; src: string };
 export function ProductGallery({
   title,
   productImages,
+  productImageSrcsets,
   variants,
 }: {
   title: string;
   productImages: string[];
+  // 节点 7.3:与 productImages 同下标的 srcset(server 端已过 mediaSrcSet);
+  // 缺省或该位为空 → 该图无派生图,回退用原图。变体图暂不进管线(常是外链)。
+  productImageSrcsets?: (string | undefined)[];
   variants: GalleryVariantItem[];
 }) {
   const t = useT();
   // 默认主图:首张产品图 → 退而求其次首个有图变体 → 无图占位
   const initial = productImages[0] ?? variants[0]?.src ?? null;
   const [activeSrc, setActiveSrc] = useState<string | null>(initial);
+  // 主图 srcset 跟着主图走:按当前 src 在产品图里的下标取。
+  const activeSrcset =
+    activeSrc != null
+      ? productImageSrcsets?.[productImages.indexOf(activeSrc)] || undefined
+      : undefined;
   // 当前是否选中了某个变体(用于主图角标 + 高亮),null 表示选的是产品图
   const [activeLabel, setActiveLabel] = useState<string | null>(
     productImages.length > 0 ? null : variants[0]?.label ?? null,
@@ -55,6 +64,8 @@ export function ProductGallery({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={activeSrc}
+          srcSet={activeSrcset}
+          sizes="(max-width: 1024px) 100vw, 45vw"
           alt={activeLabel ? `${title} · ${activeLabel}` : title}
           className="aspect-square w-full rounded-2xl border border-border object-cover"
         />

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MediaModule } from '../media/media.module';
 import { CatalogService } from './catalog.service';
 import { BrandService } from './brand.service';
 import { QuoteService } from './quote.service';
@@ -17,7 +18,7 @@ import { CrmModule } from '../crm/crm.module';
 // ShopService 已按子域拆为 Catalog / Quote / Order 三个 service(见各 *.service.ts)。
 // CatalogService 导出供 AiModule(整站生成 / Agent 工具)复用产品 CRUD + 状态机。
 @Module({
-  imports: [CrmModule],
+  imports: [CrmModule, MediaModule],
   providers: [CatalogService, BrandService, QuoteService, OrderService],
   controllers: [
     AdminProductController,

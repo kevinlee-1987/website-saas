@@ -14,6 +14,7 @@ export interface PostDto {
   excerpt?: string;
   author?: string;             // 作者署名
   coverImage?: string;         // 封面/特色图(列表缩略+OG+详情头图)
+  coverImageSrcset?: string;   // 封面的响应式 srcset(节点 7.3;无派生图时为空)
   content: string;             // markdown/html(区块未用时回退正文)
   blocks?: BlockNode[];        // 可视化区块正文(优先于 content 渲染)
   status: PublishStatus;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { PublicPostListItem } from "@/lib/api";
-import { mediaSrc } from "@/lib/api";
+import { mediaSrc, mediaSrcSet } from "@/lib/api";
 import { formatDate } from "@/lib/site/format";
 import { useT } from "@/components/site/SiteLangProvider";
 
@@ -15,6 +15,8 @@ export function PostCard({ post }: { post: PublicPostListItem }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={mediaSrc(post.coverImage)}
+            srcSet={mediaSrcSet(post.coverImageSrcset)}
+            sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
             alt={post.title}
             className="aspect-[16/9] w-full object-cover"
             loading="lazy"

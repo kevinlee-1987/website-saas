@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { SrcsetService } from '../media/srcset.service';
 import { sanitizeImages } from './images-sanitize';
 import { sanitizeSpecs, sanitizeDocuments } from './specs-sanitize';
 import { sanitizeBlocks } from '../page/blocks.sanitizer';
@@ -46,6 +47,7 @@ export class CatalogService {
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementService,
     private readonly revisions: ContentRevisionService,
+    private readonly srcsets: SrcsetService,
   ) {}
 
   // ============================================================
@@ -452,8 +454,13 @@ export class CatalogService {
       this.prisma.product.count({ where }),
     ]);
 
+    const items = products.map((p) =>
+      applyLang(toProductDto(this.publishedEntity(p)), lang),
+    );
+    await this.attachSrcsets(resolved.tenantId, items);
+
     return {
-      items: products.map((p) => applyLang(toProductDto(this.publishedEntity(p)), lang)),
+      items,
       total,
       page,
       pageSize,
@@ -472,10 +479,27 @@ export class CatalogService {
     if (!product) throw new NotFoundException('产品不存在');
 
     const detail: PublicProductDetail = applyLang(toProductDto(this.publishedEntity(product)), lang);
+    await this.attachSrcsets(resolved.tenantId, [detail]);
     if (product.seoMeta) {
       detail.seo = toSeoMetaDto(product.seoMeta);
     }
     return detail;
+  }
+
+  // 节点 7.3:给公开产品图补响应式 srcset(与 images 同下标)。
+  // 一次批量查询覆盖整页,避免 N+1;查不到派生图的位置留空串,前台回退原图。
+  private async attachSrcsets(
+    tenantId: string,
+    items: { images?: string[]; imageSrcset?: string[] }[],
+  ): Promise<void> {
+    const all = items.flatMap((i) => i.images ?? []);
+    if (!all.length) return;
+    const map = await this.srcsets.forUrls(tenantId, all);
+    if (!map.size) return;
+    for (const item of items) {
+      if (!item.images?.length) continue;
+      item.imageSrcset = item.images.map((u) => map.get(u) ?? '');
+    }
   }
 
   async listPublicCategories(resolved: ResolvedTenant): Promise<CategoryDto[]> {

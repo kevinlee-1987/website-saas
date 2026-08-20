@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MediaModule } from '../media/media.module';
 import { BlogService } from './blog.service';
 import { SeoService } from './seo.service';
 import {
@@ -13,6 +14,7 @@ import { SiteBlogController } from './site-blog.controller';
 // T1.8 博客 + T1.9 SEO 引擎。
 // Commander 统一接线 app.module(本模块只导出 BlogModule)。
 @Module({
+  imports: [MediaModule],
   providers: [BlogService, SeoService],
   controllers: [
     AdminPostController,

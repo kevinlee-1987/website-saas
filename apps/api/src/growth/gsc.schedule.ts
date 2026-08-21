@@ -5,6 +5,7 @@ import { ContentPlanService } from './content-plan.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MonitorService } from './monitor.service';
 import { JobQueueService } from '../jobs/job-queue.service';
+import { AeoService } from './aeo.service';
 
 // 周期调度。只负责**入队**,不在 tick 里直接拉数据 ——
 // 几百个站串行拉会把单次 tick 拖死,而且失败无法单独重试。
@@ -87,6 +88,34 @@ export class MonitorScheduleService {
       if (n > 0) this.logger.log(`下滑监测:已入队 ${n} 个站点`);
     } catch (e) {
       this.logger.warn(`下滑监测入队失败: ${String(e)}`);
+    }
+  }
+}
+
+// AI 引擎收录探测调度(增长第四期)。
+@Injectable()
+export class AeoScheduleService {
+  private readonly logger = new Logger(AeoScheduleService.name);
+
+  constructor(private readonly aeo: AeoService, private readonly prisma: PrismaService) {}
+
+  // 每周一轮。刻意不做成每天:每个问题 × 每个引擎都是一次真实付费调用,
+  // 而 AI 引擎的答案本来也不是天天变 —— 天级探测是纯烧钱。
+  @Cron(CronExpression.EVERY_WEEK)
+  async weeklyRun(): Promise<void> {
+    if (process.env.JOB_WORKER_DISABLED === '1') return;
+    const rows = await this.prisma.aeoConfig.findMany({
+      where: { enabled: true },
+      select: { tenantId: true },
+    });
+    for (const r of rows) {
+      try {
+        const n = await this.aeo.enqueueRun(r.tenantId);
+        if (n > 0) this.logger.log(`AEO 探测:租户 ${r.tenantId} 已入队 ${n} 次`);
+      } catch (e) {
+        // 单个租户失败不能影响其他租户。
+        this.logger.warn(`租户 ${r.tenantId} AEO 探测入队失败: ${String(e)}`);
+      }
     }
   }
 }

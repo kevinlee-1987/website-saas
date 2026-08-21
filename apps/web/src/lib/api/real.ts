@@ -182,6 +182,11 @@ import type {
   GrowthAlertListDto,
   GrowthMonitorDto,
   UpdateGrowthMonitorDto,
+  AeoQuestionDto,
+  AeoOverviewDto,
+  AeoConfigDto,
+  UpdateAeoConfigDto,
+  SuggestAeoQuestionsResultDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -1127,4 +1132,18 @@ export const realClient: ApiClient = {
       `/admin/monitor/alerts/${encodeURIComponent(id)}/acknowledge`,
       { method: "POST" },
     ),
+
+  // ---- 增长: AI 引擎收录 ----
+  getAeoOverview: () => request<AeoOverviewDto>("/admin/aeo"),
+  getAeoConfig: () => request<AeoConfigDto>("/admin/aeo/config"),
+  updateAeoConfig: (dto: UpdateAeoConfigDto) =>
+    request<AeoConfigDto>("/admin/aeo/config", { method: "PATCH", body: dto }),
+  listAeoQuestions: () => request<AeoQuestionDto[]>("/admin/aeo/questions"),
+  addAeoQuestion: (text: string) =>
+    request<AeoQuestionDto>("/admin/aeo/questions", { method: "POST", body: { text } }),
+  deleteAeoQuestion: (id: string) =>
+    requestVoid(`/admin/aeo/questions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  suggestAeoQuestions: () =>
+    request<SuggestAeoQuestionsResultDto>("/admin/aeo/questions/suggest", { method: "POST" }),
+  runAeoProbe: () => request<{ queued: number }>("/admin/aeo/run", { method: "POST" }),
 };

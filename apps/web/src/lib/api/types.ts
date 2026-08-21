@@ -353,3 +353,19 @@ export type {
   UpdateGrowthMonitorDto,
   GoalProgressDto,
 } from "@contracts/growth-monitor.contract";
+
+// 增长第四期:AI 引擎收录(AEO)。
+// 口径见契约文件顶部注释:各引擎不可比,绝不合成"AI 收录率"。
+export type {
+  AeoEngine,
+  AeoOutcome,
+  AeoEngineInfo,
+  AeoQuestionDto,
+  AeoObservationDto,
+  AeoEngineSummaryDto,
+  AeoOverviewDto,
+  AeoConfigDto,
+  UpdateAeoConfigDto,
+  CreateAeoQuestionDto,
+  SuggestAeoQuestionsResultDto,
+} from "@contracts/growth-aeo.contract";

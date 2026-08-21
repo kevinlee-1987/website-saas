@@ -40,3 +40,18 @@ export type {
   UpdateGrowthMonitorDto,
   GoalProgressDto,
 } from '../../../../contracts/dist/growth-monitor.contract';
+
+// 第四期:AI 引擎收录(AEO)。同样纯再导出。
+export type {
+  AeoEngine,
+  AeoOutcome,
+  AeoEngineInfo,
+  AeoQuestionDto,
+  AeoObservationDto,
+  AeoEngineSummaryDto,
+  AeoOverviewDto,
+  AeoConfigDto,
+  UpdateAeoConfigDto,
+  CreateAeoQuestionDto,
+  SuggestAeoQuestionsResultDto,
+} from '../../../../contracts/dist/growth-aeo.contract';

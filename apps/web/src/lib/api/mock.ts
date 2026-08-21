@@ -189,6 +189,13 @@ import type {
   GrowthAlertListDto,
   GrowthMonitorDto,
   UpdateGrowthMonitorDto,
+  AeoEngine,
+  AeoQuestionDto,
+  AeoObservationDto,
+  AeoOverviewDto,
+  AeoConfigDto,
+  UpdateAeoConfigDto,
+  SuggestAeoQuestionsResultDto,
   CreatePortalQuoteDto,
 } from "./types";
 import { LEAD_STAGES } from "./types";
@@ -1896,6 +1903,94 @@ let mockAlerts: GrowthAlertDto[] = [
     firstSeenAt: new Date(Date.now() - 12 * 86_400_000).toISOString(),
     lastSeenAt: new Date(Date.now() - 5 * 86_400_000).toISOString(),
     resolvedAt: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+  },
+];
+
+
+// ---------------------------------------------------------------------------
+// 增长第四期 mock:AI 引擎收录
+//
+// 示例数据必须如实体现引擎差异,否则调 UI 时看不到真正要解决的问题:
+//   · Claude 的每一条都不是 CITED —— 它不返回 URL,永远只能到"被提到";
+//   · 三种结论(引用/提到/没出现)都要有样本,红黄绿三态才都能看到;
+//   · 竞品栏要有数据 —— 那是这一页对老板最有说服力的一栏。
+// 同样**不提供任何跨引擎合计**:mock 也不能带头造一个"AI 收录率"出来。
+// ---------------------------------------------------------------------------
+const AEO_ENGINES: AeoEngine[] = ["PERPLEXITY", "OPENAI", "CLAUDE"];
+
+let mockAeoConfig: AeoConfigDto = {
+  enabled: true,
+  engines: AEO_ENGINES,
+  brandTerms: ["Acme Hose"],
+  lastRunAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+};
+
+const aeoObs = (
+  engine: AeoEngine,
+  outcome: AeoObservationDto["outcome"],
+  extra: Partial<AeoObservationDto> = {},
+): AeoObservationDto => ({
+  engine,
+  outcome,
+  competitors: ["beta-rubber.com", "gamma-silicone.de"],
+  snippet: "这类需求常见的供应商包括……",
+  checkedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+  ...extra,
+});
+
+let mockAeoQuestions: AeoQuestionDto[] = [
+  {
+    id: "aeoq-1",
+    text: "Who are reliable silicone hose manufacturers in China?",
+    sourceQuery: "silicone hose manufacturer",
+    enabled: true,
+    createdAt: new Date(Date.now() - 9 * 86_400_000).toISOString(),
+    latest: [
+      aeoObs("PERPLEXITY", "CITED", {
+        citedUrl: "https://acme-hose.com/products/silicone",
+        competitors: ["beta-rubber.com"],
+        snippet: "几家常见供应商包括 Acme Hose（acme-hose.com）与 Beta Rubber……",
+      }),
+      aeoObs("OPENAI", "MENTIONED", {
+        competitors: ["beta-rubber.com", "gamma-silicone.de"],
+        snippet: "可以考虑 Acme Hose，也可以对比 Beta Rubber……",
+      }),
+      // Claude 不给链接:这里只可能是 MENTIONED 或 ABSENT。
+      aeoObs("CLAUDE", "MENTIONED", {
+        competitors: ["beta-rubber.com"],
+        snippet: "Acme Hose 是一家专注硅胶管的制造商……",
+      }),
+    ],
+  },
+  {
+    id: "aeoq-2",
+    text: "What is a typical MOQ for custom silicone tubing?",
+    sourceQuery: "custom silicone tubing moq",
+    enabled: true,
+    createdAt: new Date(Date.now() - 7 * 86_400_000).toISOString(),
+    latest: [
+      aeoObs("PERPLEXITY", "ABSENT"),
+      aeoObs("OPENAI", "ABSENT"),
+      aeoObs("CLAUDE", "ABSENT"),
+    ],
+  },
+  {
+    id: "aeoq-3",
+    text: "Which suppliers offer food grade silicone tubing with certification?",
+    sourceQuery: "food grade silicone tube",
+    enabled: true,
+    createdAt: new Date(Date.now() - 5 * 86_400_000).toISOString(),
+    latest: [
+      aeoObs("PERPLEXITY", "MENTIONED", { competitors: ["gamma-silicone.de"] }),
+      // 探测失败要与"没出现"区分:UI 得能把它显示成灰色的"这次没测成",
+      // 而不是红色的坏消息。
+      aeoObs("OPENAI", "ERROR", {
+        competitors: [],
+        snippet: undefined,
+        errorMessage: "HTTP 429: rate limited",
+      }),
+      aeoObs("CLAUDE", "ABSENT"),
+    ],
   },
 ];
 
@@ -4809,6 +4904,134 @@ export const mockClient: ApiClient = {
     if (!a) throw new NotFoundError("提醒不存在");
     a.status = "ACKNOWLEDGED";
     return { ...a };
+  },
+
+  // ---- 增长: AI 引擎收录 ----
+  async getAeoConfig(): Promise<AeoConfigDto> {
+    await delay(180);
+    return { ...mockAeoConfig, blockedReason: undefined };
+  },
+
+  async updateAeoConfig(dto: UpdateAeoConfigDto): Promise<AeoConfigDto> {
+    await delay(280);
+    mockAeoConfig = {
+      ...mockAeoConfig,
+      ...(dto.enabled !== undefined ? { enabled: dto.enabled } : {}),
+      ...(dto.engines !== undefined ? { engines: dto.engines } : {}),
+      ...(dto.brandTerms !== undefined ? { brandTerms: dto.brandTerms } : {}),
+    };
+    return this.getAeoConfig();
+  },
+
+  async listAeoQuestions(): Promise<AeoQuestionDto[]> {
+    await delay(240);
+    return mockAeoQuestions.map((q) => ({ ...q, latest: q.latest.map((o) => ({ ...o })) }));
+  },
+
+  async addAeoQuestion(text: string): Promise<AeoQuestionDto> {
+    await delay(300);
+    const t = text.trim();
+    if (t.length < 5) throw new Error("问题太短了");
+    if (mockAeoQuestions.some((q) => q.text === t)) throw new Error("这个问题已经加过了");
+    if (mockAeoQuestions.length >= 12) {
+      throw new Error("最多 12 个问题。每个问题每轮都要问一遍所有引擎，先删掉不重要的再加。");
+    }
+    const q: AeoQuestionDto = {
+      id: `aeoq-${mockAeoQuestions.length + 1}`,
+      text: t,
+      enabled: true,
+      createdAt: new Date().toISOString(),
+      latest: [],
+    };
+    mockAeoQuestions = [q, ...mockAeoQuestions];
+    return { ...q };
+  },
+
+  async deleteAeoQuestion(id: string): Promise<void> {
+    await delay(220);
+    mockAeoQuestions = mockAeoQuestions.filter((q) => q.id !== id);
+  },
+
+  async suggestAeoQuestions(): Promise<SuggestAeoQuestionsResultDto> {
+    await delay(600);
+    if (gscConn.status !== "ACTIVE") {
+      return {
+        created: 0,
+        note: "还没有可用的搜索关键词。先接入搜索数据，或者自己手动加几个问题。",
+      };
+    }
+    const seq = mockAeoQuestions.length + 1;
+    const q: AeoQuestionDto = {
+      id: `aeoq-${seq}`,
+      text: `Which manufacturers can produce reinforced silicone tubing at scale? (${seq})`,
+      sourceQuery: "reinforced silicone tubing",
+      enabled: true,
+      createdAt: new Date().toISOString(),
+      latest: [],
+    };
+    mockAeoQuestions = [q, ...mockAeoQuestions];
+    return { created: 1 };
+  },
+
+  async runAeoProbe(): Promise<{ queued: number }> {
+    await delay(500);
+    return {
+      queued: mockAeoQuestions.filter((q) => q.enabled).length * mockAeoConfig.engines.length,
+    };
+  },
+
+  async getAeoOverview(): Promise<AeoOverviewDto> {
+    await delay(280);
+    const label: Record<AeoEngine, string> = {
+      PERPLEXITY: "Perplexity",
+      OPENAI: "ChatGPT",
+      CLAUDE: "Claude",
+    };
+    // Claude 不给链接 —— 这个事实要一路传到 UI,别在任何一层被抹平。
+    const providesLinks: Record<AeoEngine, boolean> = {
+      PERPLEXITY: true,
+      OPENAI: true,
+      CLAUDE: false,
+    };
+    const engines = mockAeoConfig.engines.map((engine) => {
+      const obs = mockAeoQuestions
+        .map((q) => q.latest.find((o) => o.engine === engine))
+        .filter((o): o is AeoObservationDto => !!o);
+      return {
+        engine,
+        label: label[engine],
+        providesLinks: providesLinks[engine],
+        live: false, // mock 一律标记为未接真实 key
+        total: obs.length,
+        cited: obs.filter((o) => o.outcome === "CITED").length,
+        mentioned: obs.filter((o) => o.outcome === "MENTIONED").length,
+        absent: obs.filter((o) => o.outcome === "ABSENT").length,
+        errored: obs.filter((o) => o.outcome === "ERROR").length,
+        lastCheckedAt: obs.map((o) => o.checkedAt).sort().at(-1),
+      };
+    });
+
+    // 竞品只在"你没出现"的答案里统计 —— 已经被引用了还去数对手没有意义。
+    const counter = new Map<string, number>();
+    for (const q of mockAeoQuestions) {
+      for (const o of q.latest) {
+        if (o.outcome === "CITED" || o.outcome === "MENTIONED") continue;
+        for (const c of o.competitors) counter.set(c, (counter.get(c) ?? 0) + 1);
+      }
+    }
+
+    return {
+      enabled: mockAeoConfig.enabled,
+      lastRunAt: mockAeoConfig.lastRunAt,
+      engines,
+      topCompetitors: [...counter.entries()]
+        .map(([host, count]) => ({ host, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10),
+      gapQuestionIds: mockAeoQuestions
+        .filter((q) => q.latest.length > 0 && q.latest.every((o) => o.outcome === "ABSENT"))
+        .map((q) => q.id),
+    };
   },
 };
 

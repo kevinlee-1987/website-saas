@@ -11,6 +11,8 @@ import { DerivativeService } from '../media/derivative.service';
 import { GscService } from '../growth/gsc.service';
 import { ContentPlanService } from '../growth/content-plan.service';
 import { MonitorService } from '../growth/monitor.service';
+import { AeoService } from '../growth/aeo.service';
+import type { AeoEngineId } from '../growth/aeo.client';
 
 @Injectable()
 export class JobWorkerService {
@@ -27,6 +29,7 @@ export class JobWorkerService {
     private readonly gsc: GscService,
     private readonly contentPlan: ContentPlanService,
     private readonly monitor: MonitorService,
+    private readonly aeo: AeoService,
   ) {}
 
   @Interval(500)
@@ -163,6 +166,17 @@ export class JobWorkerService {
       const tenantId = String(payload.tenantId ?? '');
       if (!tenantId) throw new Error('growth.monitor-check 缺少 tenantId');
       await this.monitor.runCheck(tenantId);
+      return;
+    }
+    if (job.type === 'growth.aeo-probe') {
+      const payload = job.payload as Prisma.JsonObject;
+      const tenantId = String(payload.tenantId ?? '');
+      const questionId = String(payload.questionId ?? '');
+      const engine = String(payload.engine ?? '') as AeoEngineId;
+      if (!tenantId || !questionId || !engine) {
+        throw new Error('growth.aeo-probe 缺少 tenantId/questionId/engine');
+      }
+      await this.aeo.runProbe(tenantId, questionId, engine);
       return;
     }
     if (job.type === 'publish.scheduled') {

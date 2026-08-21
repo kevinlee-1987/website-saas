@@ -9,7 +9,7 @@
 >
 > 矩阵与真实响应的一致性由 `apps/api/test/authz-matrix.e2e.ts` 断言(每类角色实打实发请求)。
 
-共 225 条路由。
+共 233 条路由。
 
 ## 元数据看不见的门控(人工维护)
 
@@ -70,10 +70,18 @@
 | POST | `/auth/mfa/setup` | 任何已认证身份 | — | AuthController |
 | GET | `/auth/mfa/status` | 任何已认证身份 | — | AuthController |
 
-## 租户后台(JwtAuthGuard + TenantRoleGuard)(146)
+## 租户后台(JwtAuthGuard + TenantRoleGuard)(154)
 
 | 方法 | 路径 | 允许角色 | 模块门控 | 控制器 |
 | --- | --- | --- | --- | --- |
+| GET | `/admin/aeo` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminAeoController |
+| GET | `/admin/aeo/config` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminAeoController |
+| PATCH | `/admin/aeo/config` | ADMIN / OWNER | — | AdminAeoController |
+| GET | `/admin/aeo/questions` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminAeoController |
+| POST | `/admin/aeo/questions` | EDITOR / ADMIN / OWNER | — | AdminAeoController |
+| DELETE | `/admin/aeo/questions/:id` | EDITOR / ADMIN / OWNER | — | AdminAeoController |
+| POST | `/admin/aeo/questions/suggest` | EDITOR / ADMIN / OWNER | — | AdminAeoController |
+| POST | `/admin/aeo/run` | EDITOR / ADMIN / OWNER | — | AdminAeoController |
 | POST | `/admin/ai/agent/execute` | ADMIN / OWNER | — | AdminAgentController |
 | POST | `/admin/ai/agent/plan` | ADMIN / OWNER | — | AdminAgentController |
 | GET | `/admin/ai/agent/tools` | ADMIN / OWNER | — | AdminAgentController |

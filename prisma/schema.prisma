@@ -86,6 +86,9 @@ model Tenant {
   topicCandidates   TopicCandidate[]
   growthMonitor     GrowthMonitor?
   growthAlerts      GrowthAlert[]
+  aeoQuestions      AeoQuestion[]
+  aeoObservations   AeoObservation[]
+  aeoConfig         AeoConfig?
 
   @@index([status])
   @@index([resellerId])
@@ -1273,4 +1276,89 @@ model GrowthAlert {
   @@unique([tenantId, dedupeKey])
   @@index([tenantId, status, severity])
   @@index([tenantId, lastSeenAt])
+}
+
+// ===========================================================================
+// 增长第四期:AI 引擎收录(AEO)
+//
+// 口径警告(贯穿本模块,改代码前务必先读):
+// 各引擎给不给链接差别极大 —— Perplexity 大多数回答带链接,ChatGPT 少一些,
+// **Claude 根本不返回 URL**。所以"被引用"(答案里出现你的网址)和
+// "被提到"(答案里出现你的公司名但没给链接)是两件不同的事,必须分开计。
+// 合成一个所谓的"AI 收录率"是在骗人:同样的数字在不同引擎上含义完全不同。
+//
+// 另外这是**抽样探测**不是统计:同一个问题问两次答案可能不一样,
+// 引擎也不保证结果稳定。对外文案一律按"最近一次探测"表述,不承诺覆盖率。
+// ===========================================================================
+
+enum AeoEngine {
+  PERPLEXITY // 大多数回答带来源链接,是目前最能测出"被引用"的引擎
+  OPENAI // 带网页检索时会给链接,但比例低不少
+  CLAUDE // 不返回 URL —— 只能测"有没有被提到",永远不会产出 CITED
+}
+
+enum AeoOutcome {
+  CITED // 答案里出现了本站链接
+  MENTIONED // 答案里提到了公司名/品牌,但没给链接
+  ABSENT // 完全没出现
+  ERROR // 探测失败(限流/超时),与"没出现"要区分开,否则会把故障读成坏消息
+}
+
+// 探测用的问题。来自机会词自动生成,老板也可以自己加。
+model AeoQuestion {
+  id          String   @id @default(cuid())
+  tenantId    String
+  text        String
+  // 由哪个机会词生成(手动添加时为空),便于回看"这个问题为什么值得问"。
+  sourceQuery String?
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  observations AeoObservation[]
+
+  @@unique([tenantId, text])
+  @@index([tenantId, enabled])
+}
+
+// 一次探测的结果:某个问题 × 某个引擎 × 某天。
+model AeoObservation {
+  id           String     @id @default(cuid())
+  tenantId     String
+  questionId   String
+  engine       AeoEngine
+  outcome      AeoOutcome
+  // 命中的本站链接(CITED 时有)。
+  citedUrl     String?
+  // 答案里提到的其他公司/域名 —— 对老板最有说服力的一栏:
+  // "这个问题上 AI 推荐了这三家,没有你"。
+  competitors  Json?
+  // 答案节选,供人工核对判定是否准确(探测是启发式的,要留复查余地)。
+  snippet      String?
+  errorMessage String?
+  checkedAt    DateTime   @default(now())
+
+  tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  question AeoQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  // 同一天同一问题同一引擎只留一条 —— 重复探测是浪费钱,也让趋势失真。
+  @@unique([questionId, engine, checkedAt])
+  @@index([tenantId, engine, checkedAt])
+  @@index([tenantId, checkedAt])
+}
+
+model AeoConfig {
+  id         String    @id @default(cuid())
+  tenantId   String    @unique
+  // 默认关闭:每次探测都是真金白银的外部 API 调用,不该替客户默认开销。
+  enabled    Boolean   @default(false)
+  // 要探测哪些引擎(存 AeoEngine 名字数组)。空=全部已配置的。
+  engines    Json?
+  // 用来判定"是不是我"的品牌词(公司名、简称)。站点域名自动纳入,不用填。
+  brandTerms Json?
+  lastRunAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }

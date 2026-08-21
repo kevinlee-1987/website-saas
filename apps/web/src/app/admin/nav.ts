@@ -77,6 +77,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/content-automation", label: "自动写文章", icon: "robot", minRoles: ALL, enabled: true },
       // 网站体检:掉了主动提醒。同样不做 module 门控,任何站点都可能出问题。
       { href: "/admin/monitor", label: "网站体检", icon: "pulse", minRoles: ALL, enabled: true },
+      // AI 里搜不搜得到你。不做 module 门控:任何站点都关心这件事。
+      { href: "/admin/aeo", label: "AI 搜索", icon: "sparkles", minRoles: ALL, enabled: true },
     ],
   },
   {
@@ -134,6 +136,8 @@ export const ICONS: Record<string, string> = {
   robot: "M12 2v3M7 8h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM9 13h.01M15 13h.01M9 17h6",
   // pulse — 网站体检(异常预警)。
   pulse: "M3 12h4l2-7 4 14 2-7h6",
+  // sparkles — AI 引擎收录。
+  sparkles: "M9 3l1.6 4.4L15 9l-4.4 1.6L9 15l-1.6-4.4L3 9l4.4-1.6zM17 13l.9 2.6L20.5 16.5l-2.6.9L17 20l-.9-2.6L13.5 16.5l2.6-.9z",
   image: "M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6",
   invoice: "M6 2h9l5 5v15H6zM15 2v5h5M9 13h6M9 17h6M9 9h2",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11",

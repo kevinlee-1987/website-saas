@@ -5,7 +5,11 @@ import {
   GscScheduleService,
   ContentScheduleService,
   MonitorScheduleService,
+  AeoScheduleService,
 } from './gsc.schedule';
+import { AeoService } from './aeo.service';
+import { AeoClient } from './aeo.client';
+import { AdminAeoController } from './admin-aeo.controller';
 import { MonitorService } from './monitor.service';
 import { AdminMonitorController } from './admin-monitor.controller';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -18,7 +22,7 @@ import { AdminInsightsController } from './admin-insights.controller';
 import { PlatformGscController } from './platform-gsc.controller';
 
 // 增长模块。第一期:Search Console 接入与关键词报表;第二期:内容闭环(选题→核验草稿→发布);
-// 第三期:下滑监测与提醒(流量/关键词掉了主动告诉老板)。
+// 第三期:下滑监测与提醒(流量/关键词掉了主动告诉老板);第四期:AI 引擎收录探测。
 // 任务执行体由 JobWorkerService 调用(JobsModule 是 @Global,反向 import 本模块)。
 @Module({
   // 生成要经 AiGateway 计量扣费,发布要走 BlogService 的正规发布路径(保住发布快照语义)。
@@ -33,13 +37,17 @@ import { PlatformGscController } from './platform-gsc.controller';
     ContentScheduleService,
     MonitorService,
     MonitorScheduleService,
+    AeoClient,
+    AeoService,
+    AeoScheduleService,
   ],
   controllers: [
     AdminInsightsController,
     PlatformGscController,
     AdminContentController,
     AdminMonitorController,
+    AdminAeoController,
   ],
-  exports: [GscService, ContentPlanService, MonitorService],
+  exports: [GscService, ContentPlanService, MonitorService, AeoService],
 })
 export class GrowthModule {}

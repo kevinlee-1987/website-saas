@@ -184,6 +184,11 @@ import type {
   GrowthAlertListDto,
   GrowthMonitorDto,
   UpdateGrowthMonitorDto,
+  AeoQuestionDto,
+  AeoOverviewDto,
+  AeoConfigDto,
+  UpdateAeoConfigDto,
+  SuggestAeoQuestionsResultDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -558,4 +563,15 @@ export interface ApiClient {
   updateMonitor(dto: UpdateGrowthMonitorDto): Promise<GrowthMonitorDto>;
   listAlerts(params?: GrowthAlertListQuery): Promise<GrowthAlertListDto>;
   acknowledgeAlert(id: string): Promise<GrowthAlertDto>;
+
+  // ---- 增长: AI 引擎收录 (读 VIEWER+;问题与触发探测 EDITOR+;配置 ADMIN+) ----
+  // 触发探测要 EDITOR 是因为每次都会调用付费的外部引擎 API。
+  getAeoOverview(): Promise<AeoOverviewDto>;
+  getAeoConfig(): Promise<AeoConfigDto>;
+  updateAeoConfig(dto: UpdateAeoConfigDto): Promise<AeoConfigDto>;
+  listAeoQuestions(): Promise<AeoQuestionDto[]>;
+  addAeoQuestion(text: string): Promise<AeoQuestionDto>;
+  deleteAeoQuestion(id: string): Promise<void>;
+  suggestAeoQuestions(): Promise<SuggestAeoQuestionsResultDto>;
+  runAeoProbe(): Promise<{ queued: number }>;
 }

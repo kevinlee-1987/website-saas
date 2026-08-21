@@ -99,6 +99,11 @@
   (遵从度差会大量退回待审;遵从度好可以再收紧)。
 - [ ] 👤 **提醒邮件真发(第三期)** —— 配 `RESEND_API_KEY`,确认汇总邮件能实际送达
   (无 key 时只打日志,后台看起来一切正常)。
+- [ ] 👤 **边缘缓存清除** —— 配 `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ZONE_ID`
+  (token 只需 Zone.Cache Purge 权限),发布一次内容后确认边缘确实被清。
+  不配是 no-op,表现为"客户发布后线上还是旧的"。
+- [ ] 👤 **内容审核真实 API** —— 配 `AI_MODERATION_API_KEY`(或复用 `OPENAI_API_KEY`),
+  确认真实调用可达。不配则只有启发式关键词兜底。
 - [ ] 👤 **AEO 真实探测(第四期)** —— 配 `PERPLEXITY_API_KEY`(以及支持 web_search 的
   OpenAI key),跑一轮真实探测,核对各引擎返回结构与判定准确率。
   成本按「问题数 × 引擎数 × 每周一轮」估,问题数上限已压到 12。

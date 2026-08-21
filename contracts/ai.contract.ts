@@ -13,7 +13,8 @@ export type AiFeature =
   | 'site_gen'
   | 'image'
   | 'chat'
-  | 'agent';        // AI Agent 执行层(规划阶段消耗;执行不另扣)
+  | 'agent'         // AI Agent 执行层(规划阶段消耗;执行不另扣)
+  | 'article';      // 自动化整篇文章(增长第二期;必须逐句标注事实出处)
 
 // ---------- 多语言翻译 ----------
 export interface AiTranslateDto {

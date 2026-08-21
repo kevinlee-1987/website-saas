@@ -175,6 +175,15 @@ import type {
   GscQueryListParams,
   GscAccountDto,
   UpsertGscAccountDto,
+  ContentAutomationDto,
+  UpdateContentAutomationDto,
+  TopicCandidateDto,
+  TopicReviewDto,
+  TopicListQuery,
+  TopicListDto,
+  PlanTopicsResultDto,
+  TopicStatus,
+  FactRefDto,
   CreatePortalQuoteDto,
 } from "./types";
 import { LEAD_STAGES } from "./types";
@@ -1145,6 +1154,7 @@ const TIER_BY_FEATURE: Record<AiFeature, "cheap" | "quality"> = {
   image: "cheap",
   chat: "cheap",
   agent: "quality",
+  article: "quality",
 };
 
 const FEATURE_LABEL_RATE: Record<AiFeature, string> = {
@@ -1157,6 +1167,7 @@ const FEATURE_LABEL_RATE: Record<AiFeature, string> = {
   image: "AI 生图",
   chat: "询价客服",
   agent: "AI 助手",
+  article: "自动化文章",
 };
 
 // 代表性单次「典型用量」(in+out tokens), 仅用于 estCreditsPerCall 估算展示。
@@ -1169,6 +1180,7 @@ const TYPICAL_TOKENS: Record<Exclude<AiFeature, "image">, number> = {
   site_gen: 6000,
   chat: 600,
   agent: 1800,
+  article: 5000,
 };
 
 const MOCK_PACKAGES = [
@@ -1731,6 +1743,84 @@ function gscPaginate<T>(rows: T[], page = 1, pageSize = 25): GscRowList<T> {
   const start = (p - 1) * ps;
   return { items: rows.slice(start, start + ps), total: rows.length, page: p, pageSize: ps };
 }
+
+
+// ---------------------------------------------------------------------------
+// 增长第二期 mock:内容自动化
+//
+// 核心是把"事实核验"这件事在前端也演出来:草稿带 [[fN]] 引用标记、带事实清单、
+// 带未核验断言明细。UI 的重头戏是审阅页要能让老板一眼看出"这句话出自哪里",
+// 所以 mock 必须给出**内部自洽**的数据 —— 引用的 id 真实存在、数字对得上,
+// 否则调样式时看到的永远是错误态。
+// ---------------------------------------------------------------------------
+const MOCK_FACTS: FactRefDto[] = [
+  { id: "f1", kind: "spec", text: "产品「重磅卫衣」的克重为 320gsm。", source: { type: "product", id: "p-1", field: "specs.克重" } },
+  { id: "f2", kind: "trade", text: "产品「重磅卫衣」的最小起订量为 500。", source: { type: "product", id: "p-1", field: "moq" } },
+  { id: "f3", kind: "trade", text: "产品「重磅卫衣」的交期为 25 天。", source: { type: "product", id: "p-1", field: "leadTime" } },
+  { id: "f4", kind: "spec", text: "产品「重磅卫衣」的成分为 80% 棉 20% 涤。", source: { type: "product", id: "p-1", field: "specs.成分" } },
+  { id: "f5", kind: "portfolio", text: "本公司交付过案例「北美连锁品牌春季订单」(行业 服装,2025 年交付)。", source: { type: "portfolio", id: "c-1", field: "title" } },
+];
+
+let mockAutomation: ContentAutomationDto = {
+  enabled: false,
+  mode: "APPROVAL",
+  postsPerWeek: 1,
+  lang: "en",
+  minImpressions: 50,
+  minFactCoverage: 90,
+};
+
+// 两条示例选题:一条完全达标,一条有未核验断言 —— 覆盖 UI 的两种主要形态。
+let mockTopics: TopicReviewDto[] = [
+  {
+    id: "topic-1",
+    status: "NEEDS_REVIEW",
+    sourceQuery: "custom hoodie manufacturer moq",
+    sourceImpressions: 420,
+    sourcePosition: 11.3,
+    title: "起订量 500 件起:定制卫衣的采购条件说明",
+    angle: "采购条件透明化,直接回答询盘里最常问的问题",
+    score: 88,
+    postId: "post-auto-1",
+    factCoverage: 100,
+    unverified: [],
+    createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    annotatedBody:
+      "## 起订量 500 件起:定制卫衣的采购条件说明\n\n" +
+      "采购方在询盘时最常问的就是起订量和交期。下面按我们实际能提供的条件逐条说明。\n\n" +
+      "我们的重磅卫衣克重为 320gsm[[f1]],属于秋冬主力克重区间。\n\n" +
+      "最小起订量为 500 件[[f2]],低于这个数量我们无法安排单独开版。\n\n" +
+      "确认版型后的交期为 25 天[[f3]],旺季会提前告知顺延情况。\n\n" +
+      "如需完整规格书或打样,请通过站内询价表单联系我们。",
+    factsUsed: MOCK_FACTS,
+  },
+  {
+    id: "topic-2",
+    status: "NEEDS_REVIEW",
+    sourceQuery: "hoodie factory capacity",
+    sourceImpressions: 260,
+    sourcePosition: 14.8,
+    title: "产能与交付能力说明",
+    angle: "回答大单客户对产能的疑虑",
+    score: 74,
+    postId: "post-auto-2",
+    factCoverage: 67,
+    unverified: [
+      {
+        sentence: "此外,我们的工厂年产能达到 200 万件,交付从未延误。",
+        reason: "UNCITED_CLAIM",
+        detail: "200",
+      },
+    ],
+    createdAt: new Date(Date.now() - 86_400_000).toISOString(),
+    annotatedBody:
+      "## 产能与交付能力说明\n\n" +
+      "我们的重磅卫衣克重为 320gsm[[f1]],常年备有面料。\n\n" +
+      "最小起订量为 500 件[[f2]]。\n\n" +
+      "此外,我们的工厂年产能达到 200 万件,交付从未延误。",
+    factsUsed: MOCK_FACTS,
+  },
+];
 
 export const mockClient: ApiClient = {
   async login(dto: LoginDto): Promise<AuthResult> {
@@ -4450,6 +4540,115 @@ export const mockClient: ApiClient = {
   async deleteGscAccount(id: string): Promise<void> {
     await delay(220);
     gscAccounts = gscAccounts.filter((a) => a.id !== id);
+  },
+
+  // ---- 增长: 内容自动化 ----
+  async getContentAutomation(): Promise<ContentAutomationDto> {
+    await delay(180);
+    // 前置条件跟着搜索数据的接入状态走,和真实后端同口径。
+    const blockedReason =
+      gscConn.status === "ACTIVE"
+        ? undefined
+        : "需要先接入搜索数据，自动选题要靠它才知道客户在搜什么。";
+    return { ...mockAutomation, blockedReason };
+  },
+
+  async updateContentAutomation(dto: UpdateContentAutomationDto): Promise<ContentAutomationDto> {
+    await delay(320);
+    if (dto.enabled === true && gscConn.status !== "ACTIVE") {
+      throw new Error("需要先接入搜索数据，自动选题要靠它才知道客户在搜什么。");
+    }
+    if (dto.postsPerWeek !== undefined && (dto.postsPerWeek < 1 || dto.postsPerWeek > 5)) {
+      throw new Error("每周篇数需在 1–5 之间");
+    }
+    // 下限 60 是产品承诺的硬底,mock 也要拦,免得 UI 只在真实后端才看到这个错。
+    if (dto.minFactCoverage !== undefined && (dto.minFactCoverage < 60 || dto.minFactCoverage > 100)) {
+      throw new Error("事实覆盖率下限需在 60–100 之间");
+    }
+    mockAutomation = {
+      ...mockAutomation,
+      ...(dto.enabled !== undefined ? { enabled: dto.enabled } : {}),
+      ...(dto.mode !== undefined ? { mode: dto.mode } : {}),
+      ...(dto.postsPerWeek !== undefined ? { postsPerWeek: dto.postsPerWeek } : {}),
+      ...(dto.lang !== undefined ? { lang: dto.lang } : {}),
+      ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId ?? undefined } : {}),
+      ...(dto.author !== undefined ? { author: dto.author ?? undefined } : {}),
+      ...(dto.minImpressions !== undefined ? { minImpressions: dto.minImpressions } : {}),
+      ...(dto.minFactCoverage !== undefined ? { minFactCoverage: dto.minFactCoverage } : {}),
+    };
+    return this.getContentAutomation();
+  },
+
+  async listTopics(params?: TopicListQuery): Promise<TopicListDto> {
+    await delay(240);
+    let rows = mockTopics.filter((t) => t.status !== "REJECTED" || params?.status === "REJECTED");
+    if (params?.status) rows = rows.filter((t) => t.status === params.status);
+    const pageSize = Math.min(Math.max(1, params?.pageSize ?? 20), 100);
+    const page = Math.max(1, params?.page ?? 1);
+    const start = (page - 1) * pageSize;
+    // 列表不回传正文与事实清单(和后端一致:那是详情才给的重数据)。
+    const items: TopicCandidateDto[] = rows
+      .slice(start, start + pageSize)
+      .map(({ annotatedBody: _a, factsUsed: _f, ...rest }) => rest);
+    return { items, total: rows.length, page, pageSize };
+  },
+
+  async getTopic(id: string): Promise<TopicReviewDto> {
+    await delay(200);
+    const t = mockTopics.find((x) => x.id === id);
+    if (!t) throw new NotFoundError("选题不存在");
+    return { ...t };
+  },
+
+  async planTopics(limit?: number): Promise<PlanTopicsResultDto> {
+    await delay(600);
+    if (gscConn.status !== "ACTIVE") {
+      return { created: 0, note: "暂时没有符合条件的机会词，等搜索数据再积累一些。" };
+    }
+    const n = Math.min(Math.max(1, limit ?? mockAutomation.postsPerWeek), 5);
+    const created: TopicReviewDto[] = Array.from({ length: n }, (_, i) => {
+      const seq = mockTopics.length + i + 1;
+      return {
+        id: `topic-${seq}`,
+        status: "NEEDS_REVIEW" as TopicStatus,
+        sourceQuery: `silicone hose supplier ${seq}`,
+        sourceImpressions: 300 - i * 20,
+        sourcePosition: 12 + i,
+        title: `围绕「silicone hose supplier ${seq}」的采购说明`,
+        angle: "回答该关键词背后的采购疑问",
+        score: 80 - i * 4,
+        postId: `post-auto-${seq}`,
+        factCoverage: 100,
+        unverified: [],
+        createdAt: new Date().toISOString(),
+        annotatedBody:
+          `## 围绕「silicone hose supplier ${seq}」的采购说明\n\n` +
+          "我们的重磅卫衣克重为 320gsm[[f1]]。\n\n最小起订量为 500 件[[f2]]。",
+        factsUsed: MOCK_FACTS,
+      };
+    });
+    mockTopics = [...created, ...mockTopics];
+    return { created: created.length };
+  },
+
+  async rejectTopic(id: string): Promise<TopicCandidateDto> {
+    await delay(220);
+    const t = mockTopics.find((x) => x.id === id);
+    if (!t) throw new NotFoundError("选题不存在");
+    t.status = "REJECTED";
+    const { annotatedBody: _a, factsUsed: _f, ...rest } = t;
+    return rest;
+  },
+
+  async approveTopic(id: string): Promise<TopicCandidateDto> {
+    await delay(400);
+    const t = mockTopics.find((x) => x.id === id);
+    if (!t) throw new NotFoundError("选题不存在");
+    if (!t.postId) throw new Error("草稿还没生成，无法发布");
+    t.status = "PUBLISHED";
+    t.publishedAt = new Date().toISOString();
+    const { annotatedBody: _a, factsUsed: _f, ...rest } = t;
+    return rest;
   },
 };
 

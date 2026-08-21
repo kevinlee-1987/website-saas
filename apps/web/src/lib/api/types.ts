@@ -324,3 +324,19 @@ export type {
   GscAccountDto,
   UpsertGscAccountDto,
 } from "@contracts/growth.contract";
+
+// 增长第二期:内容闭环(选题 → 事实核验草稿 → 审批/无人值守发布)。
+export type {
+  ContentAutomationMode,
+  TopicStatus,
+  ContentAutomationDto,
+  UpdateContentAutomationDto,
+  UnverifiedReason,
+  UnverifiedClaimDto,
+  FactRefDto,
+  TopicCandidateDto,
+  TopicReviewDto,
+  TopicListQuery,
+  TopicListDto,
+  PlanTopicsResultDto,
+} from "@contracts/growth-content.contract";

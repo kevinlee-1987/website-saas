@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { GscService } from './gsc.service';
+import { ContentPlanService } from './content-plan.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 // 周期调度。只负责**入队**,不在 tick 里直接拉数据 ——
 // 几百个站串行拉会把单次 tick 拖死,而且失败无法单独重试。
@@ -30,6 +32,34 @@ export class GscScheduleService {
       await this.gsc.runRetention();
     } catch (e) {
       this.logger.warn(`GSC 明细清理失败: ${String(e)}`);
+    }
+  }
+}
+
+// 内容自动化的周期调度(增长第二期)。与 GSC 同放一处:都是"平台替租户定期做事"。
+@Injectable()
+export class ContentScheduleService {
+  private readonly logger = new Logger(ContentScheduleService.name);
+
+  constructor(private readonly plan: ContentPlanService, private readonly prisma: PrismaService) {}
+
+  // 每周一早上给所有开了自动化的租户规划一批选题。
+  // 同样只负责触发,真正的拟题/生成都在队列里 —— 几百个租户串行跑会把 tick 拖死。
+  @Cron(CronExpression.EVERY_WEEK)
+  async weeklyPlan(): Promise<void> {
+    if (process.env.JOB_WORKER_DISABLED === '1') return;
+    const tenants = await this.prisma.contentAutomation.findMany({
+      where: { enabled: true },
+      select: { tenantId: true },
+    });
+    for (const t of tenants) {
+      try {
+        const ctx = await this.plan.contextFor(t.tenantId);
+        await this.plan.planTopics(ctx);
+      } catch (e) {
+        // 单个租户失败不能影响其他租户 —— 这是跨租户任务的基本要求。
+        this.logger.warn(`租户 ${t.tenantId} 周度选题失败: ${String(e)}`);
+      }
     }
   }
 }

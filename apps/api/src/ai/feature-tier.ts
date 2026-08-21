@@ -18,4 +18,7 @@ export const TIER_BY_FEATURE: Record<AiFeature, AiModelTier> = {
   image: 'cheap',
   // Agent 规划:需结构化输出 + 理解租户数据快照,走质量档(只在 plan 阶段消耗)。
   agent: 'quality',
+  // 自动化文章:要读事实清单、逐句标注出处并保持可读性,便宜档做不到,
+  // 而且它是无人值守直接对外发布的内容,省这点钱不划算。
+  article: 'quality',
 };

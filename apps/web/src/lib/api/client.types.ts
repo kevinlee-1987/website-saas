@@ -172,6 +172,13 @@ import type {
   GscQueryListParams,
   GscAccountDto,
   UpsertGscAccountDto,
+  ContentAutomationDto,
+  UpdateContentAutomationDto,
+  TopicCandidateDto,
+  TopicReviewDto,
+  TopicListQuery,
+  TopicListDto,
+  PlanTopicsResultDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -530,4 +537,14 @@ export interface ApiClient {
   listGscAccounts(): Promise<GscAccountDto[]>;
   createGscAccount(dto: UpsertGscAccountDto): Promise<GscAccountDto>;
   deleteGscAccount(id: string): Promise<void>;
+
+  // ---- 增长: 内容自动化 (读 VIEWER+;立项/否决/批准 EDITOR+;改配置 ADMIN+) ----
+  // 改配置要 ADMIN 是因为它决定"以后不经人手就往站上发内容",不该让编辑单方面开启。
+  getContentAutomation(): Promise<ContentAutomationDto>;
+  updateContentAutomation(dto: UpdateContentAutomationDto): Promise<ContentAutomationDto>;
+  listTopics(params?: TopicListQuery): Promise<TopicListDto>;
+  getTopic(id: string): Promise<TopicReviewDto>;
+  planTopics(limit?: number): Promise<PlanTopicsResultDto>;
+  rejectTopic(id: string): Promise<TopicCandidateDto>;
+  approveTopic(id: string): Promise<TopicCandidateDto>;
 }

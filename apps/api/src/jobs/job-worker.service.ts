@@ -9,6 +9,7 @@ import { CustomTemplateService } from '../custom-template/custom-template.servic
 import { CacheService } from '../common/cache/cache.service';
 import { DerivativeService } from '../media/derivative.service';
 import { GscService } from '../growth/gsc.service';
+import { ContentPlanService } from '../growth/content-plan.service';
 
 @Injectable()
 export class JobWorkerService {
@@ -23,6 +24,7 @@ export class JobWorkerService {
     private readonly cache: CacheService,
     private readonly derivatives: DerivativeService,
     private readonly gsc: GscService,
+    private readonly contentPlan: ContentPlanService,
   ) {}
 
   @Interval(500)
@@ -120,6 +122,38 @@ export class JobWorkerService {
       const date = String(payload.date ?? '');
       if (!connectionId || !date) throw new Error('growth.gsc-sync 缺少 connectionId/date');
       await this.gsc.runSync(connectionId, date);
+      return;
+    }
+    if (job.type === 'growth.draft-generate') {
+      const payload = job.payload as Prisma.JsonObject;
+      const tenantId = String(payload.tenantId ?? '');
+      const candidateId = String(payload.candidateId ?? '');
+      if (!tenantId || !candidateId) {
+        throw new Error('growth.draft-generate 缺少 tenantId/candidateId');
+      }
+      try {
+        await this.contentPlan.runGenerate(tenantId, candidateId);
+      } catch (cause) {
+        // 生成失败要让老板在后台看见,而不是选题永远停在"生成中"。
+        // 但只在重试耗尽后才标 FAILED —— 额度不足、模型抖动这类都值得再试。
+        if (job.attempts >= job.maxAttempts) {
+          await this.prisma.topicCandidate.updateMany({
+            where: { id: candidateId, tenantId },
+            data: { status: 'FAILED', lastError: String((cause as Error)?.message ?? cause).slice(0, 500) },
+          });
+        }
+        throw cause;
+      }
+      return;
+    }
+    if (job.type === 'growth.auto-publish') {
+      const payload = job.payload as Prisma.JsonObject;
+      const tenantId = String(payload.tenantId ?? '');
+      const candidateId = String(payload.candidateId ?? '');
+      if (!tenantId || !candidateId) {
+        throw new Error('growth.auto-publish 缺少 tenantId/candidateId');
+      }
+      await this.contentPlan.runAutoPublish(tenantId, candidateId);
       return;
     }
     if (job.type === 'publish.scheduled') {

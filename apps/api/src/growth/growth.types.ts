@@ -11,3 +11,19 @@ export type {
   GscQueryListParams,
   GscAccountDto,
 } from '../../../../contracts/dist/growth.contract';
+
+// 第二期:内容闭环。同样纯再导出,不手抄。
+export type {
+  ContentAutomationMode,
+  TopicStatus,
+  ContentAutomationDto,
+  UpdateContentAutomationDto,
+  UnverifiedReason,
+  UnverifiedClaimDto,
+  FactRefDto,
+  TopicCandidateDto,
+  TopicReviewDto,
+  TopicListQuery,
+  TopicListDto,
+  PlanTopicsResultDto,
+} from '../../../../contracts/dist/growth-content.contract';

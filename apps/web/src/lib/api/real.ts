@@ -170,6 +170,13 @@ import type {
   GscQueryListParams,
   GscAccountDto,
   UpsertGscAccountDto,
+  ContentAutomationDto,
+  UpdateContentAutomationDto,
+  TopicCandidateDto,
+  TopicReviewDto,
+  TopicListQuery,
+  TopicListDto,
+  PlanTopicsResultDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -1079,4 +1086,28 @@ export const realClient: ApiClient = {
     request<GscAccountDto>("/platform/gsc-accounts", { method: "POST", body: dto }),
   deleteGscAccount: (id: string) =>
     requestVoid(`/platform/gsc-accounts/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  // ---- 增长: 内容自动化 ----
+  getContentAutomation: () => request<ContentAutomationDto>("/admin/content-automation"),
+  updateContentAutomation: (dto: UpdateContentAutomationDto) =>
+    request<ContentAutomationDto>("/admin/content-automation", { method: "PATCH", body: dto }),
+  listTopics: (params) =>
+    request<TopicListDto>(`/admin/content-automation/topics${insightsQs(params)}`),
+  getTopic: (id: string) =>
+    request<TopicReviewDto>(`/admin/content-automation/topics/${encodeURIComponent(id)}`),
+  planTopics: (limit?: number) =>
+    request<PlanTopicsResultDto>("/admin/content-automation/plan", {
+      method: "POST",
+      body: { limit },
+    }),
+  rejectTopic: (id: string) =>
+    request<TopicCandidateDto>(
+      `/admin/content-automation/topics/${encodeURIComponent(id)}/reject`,
+      { method: "POST" },
+    ),
+  approveTopic: (id: string) =>
+    request<TopicCandidateDto>(
+      `/admin/content-automation/topics/${encodeURIComponent(id)}/approve`,
+      { method: "POST" },
+    ),
 };

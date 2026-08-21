@@ -94,6 +94,43 @@ export function buildStubText(system: string | undefined, prompt: string): strin
       const msg = meta.message ?? '';
       return `感谢您的咨询。关于「${String(msg).slice(0, 80)}」,我们很乐意为您提供产品与询价支持,稍后客服会跟进。`;
     }
+    case 'article': {
+      // 自动化文章(增长第二期)。stub 必须产出**带引用标记**的正文,
+      // 否则来源核验永远判 0 分,"达标即自动发布"这条路径在本地就无从验证。
+      //
+      // 关键:只引用 META.factIds 里真实存在的 id,且句子里的数字直接取自事实原文
+      // (meta.factNumbers[id]),这样 stub 产物是"诚实"的——
+      // 它模拟的是一个守规矩的模型,而不是顺手把核验绕过去。
+      const title = String(meta.title ?? '文章');
+      const factIds: string[] = Array.isArray(meta.factIds) ? meta.factIds : [];
+      const factNumbers: Record<string, string[]> =
+        meta.factNumbers && typeof meta.factNumbers === 'object' ? meta.factNumbers : {};
+
+      // 标题里带 __FABRICATE__ 时,故意造一句**无出处的参数** ——
+      // 这是一个刻意留的测试缝:模拟"模型不守规矩"这种外部行为,
+      // 好让 e2e 能验证核验闸门真的拦得住、且不会自动发出去。
+      // stub 只在未配任何 provider key 时才会被用到,生产路径走不到这里。
+      const fabricate = title.includes('__FABRICATE__');
+
+      const paras: string[] = [
+        `## ${title}`,
+        `采购方在选型时最常问的就是这几个具体问题。下面按我们实际能提供的条件逐条说明。`,
+      ];
+      for (const id of factIds.slice(0, 6)) {
+        const nums = Array.isArray(factNumbers[id]) ? factNumbers[id] : [];
+        // 有数字就把数字写进句子(并引用其出处),没数字就只做定性陈述。
+        paras.push(
+          nums.length
+            ? `就这一项而言,我们的对应参数是 ${nums[0]}[[${id}]],可直接用于比价与打样确认。`
+            : `这一点我们可以明确承诺[[${id}]],不需要客户再来回确认。`,
+        );
+      }
+      if (fabricate) {
+        paras.push('此外,我们的工厂年产能达到 200 万件,交付从未延误。');
+      }
+      paras.push('如需完整规格书或打样,请通过站内询价表单联系我们。');
+      return paras.join('\n\n');
+    }
     case 'agent': {
       // Agent 规划:据指令 + 快照产出确定性计划 JSON(供本地/CI 跑通 plan→execute 链路)。
       // 真实模型会自行规划;stub 仅覆盖几类常见意图,保证非空、可校验。

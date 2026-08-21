@@ -77,6 +77,7 @@ export const FEATURE_LABEL: Record<AiFeature, string> = {
   image: 'AI 生图',
   chat: '询价客服',
   agent: 'AI 助手',
+  article: '自动化文章',
 };
 
 // 代表性单次「典型用量」(in+out tokens),仅用于 estCreditsPerCall 估算展示。
@@ -91,6 +92,8 @@ export const TYPICAL_TOKENS: Record<Exclude<AiFeature, 'image'>, number> = {
   chat: 600,
   // Agent plan:工具目录 + 租户数据快照 + 指令进 prompt,结构化 JSON 输出。
   agent: 3000,
+  // 整篇文章:事实清单进 prompt + 千字级正文输出,是所有功能里最重的一次调用。
+  article: 5000,
 };
 
 // 充值套餐档(静态;线下付款,refPriceRmb 仅展示参考)。

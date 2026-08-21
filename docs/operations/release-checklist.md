@@ -71,6 +71,35 @@
 - [ ] 👤 告警接收人、升级路径、值班表落实(仓库里的规则文件 ≠ 告警已送达)
 - [ ] 👤 定价数字敲定(营销页当前为建议价)
 
+## 7.5 增长模块联调(部署到服务器后做)
+
+> 四期增长功能的代码与自动化验证已全绿,但**外部服务全部走 stub**
+> (仓库既有惯例:无 key 即 stub)。以下每一项都必须配好凭据后**人工验一次**,
+> 否则功能在生产上是"看起来正常、实际什么也没连"。
+
+- [ ] 👤 **Search Console 接入(第一期)** —— 建 Google Cloud 项目,启用
+  **Google Search Console API** 与 **Site Verification API**;建 OAuth 客户端,
+  填 `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET`。
+  需要的 scope 两个:`auth/webmasters`(**不能用 `.readonly`** —— 要调 addSite 加 property)
+  和 `auth/siteverification`。
+  取 refresh token 时必须带 `access_type=offline` 与 `prompt=consent`,否则拿不到 refresh token。
+  **同意屏幕不要停在 Testing**:该模式下 refresh token 7 天失效,届时所有站点同步会安静地停摆。
+  发到 Production 时 `webmasters` 属敏感 scope,大概率要走应用验证(需授权域名 + 隐私政策地址,
+  所以这一步依赖域名先落地)。
+  **注意**:仓库里**没有实现 OAuth 授权回调** —— 取 token 是一次性手工动作,
+  拿到后粘进 `/platform/gsc-accounts`。每个池子账号做一次。
+  用**专用平台账号**,别用个人账号:每个 Google 账号最多绑 1000 个 property,账号即容量单位。
+- [ ] 👤 **文章生成质量(第二期)** —— 配好任一 AI provider key 后跑一批真实产出,
+  确认模型对 `[[fN]]` 出处标注规则的遵从度,据此判断默认 90% 的事实覆盖率阈值是否合适
+  (遵从度差会大量退回待审;遵从度好可以再收紧)。
+- [ ] 👤 **提醒邮件真发(第三期)** —— 配 `RESEND_API_KEY`,确认汇总邮件能实际送达
+  (无 key 时只打日志,后台看起来一切正常)。
+- [ ] 👤 **AEO 真实探测(第四期)** —— 配 `PERPLEXITY_API_KEY`(以及支持 web_search 的
+  OpenAI key),跑一轮真实探测,核对各引擎返回结构与判定准确率。
+  成本按「问题数 × 引擎数 × 每周一轮」估,问题数上限已压到 12。
+- [ ] 👤 **上线前跑一次 `/security-review`** —— 四期新增了对外内容生成与多个外部调用路径
+  (计费,需人工触发)。
+
 ## 8. 已知缺口(不阻塞发布,但要知情)
 
 - **支付网关未接** —— 充值走人工审批,套餐限额未强制。属销售驱动模型的有意现状。

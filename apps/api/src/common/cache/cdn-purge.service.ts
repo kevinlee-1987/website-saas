@@ -24,11 +24,23 @@ export class CdnPurgeService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  get isLive(): boolean {
-    return !!(
-      process.env.CLOUDFLARE_API_TOKEN?.trim() &&
-      process.env.CLOUDFLARE_ZONE_ID?.trim()
+  // 复用域名模块既有的 CF_* 变量(同一个 zone、同一个账号) ——
+  // 另起一套 CLOUDFLARE_* 只会让运维配了一半然后纳闷另一半为什么不生效。
+  // 只有在你想给"清缓存"单独发一个最小权限 token 时,才用 CDN_PURGE_TOKEN 覆盖。
+  private get token(): string {
+    return (
+      process.env.CDN_PURGE_TOKEN?.trim() ||
+      process.env.CF_API_TOKEN?.trim() ||
+      ''
     );
+  }
+
+  private get zoneId(): string {
+    return process.env.CF_ZONE_ID?.trim() || '';
+  }
+
+  get isLive(): boolean {
+    return !!(this.token && this.zoneId);
   }
 
   // 清掉某租户所有生效域名的边缘缓存。
@@ -46,11 +58,11 @@ export class CdnPurgeService {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      const res = await fetch(PURGE_ENDPOINT(process.env.CLOUDFLARE_ZONE_ID!.trim()), {
+      const res = await fetch(PURGE_ENDPOINT(this.zoneId), {
         method: 'POST',
         signal: ctrl.signal,
         headers: {
-          authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN!.trim()}`,
+          authorization: `Bearer ${this.token}`,
           'content-type': 'application/json',
         },
         // hosts 而不是 purge_everything —— 见文件顶部说明。

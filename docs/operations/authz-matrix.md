@@ -9,7 +9,7 @@
 >
 > 矩阵与真实响应的一致性由 `apps/api/test/authz-matrix.e2e.ts` 断言(每类角色实打实发请求)。
 
-共 233 条路由。
+共 235 条路由。
 
 ## 元数据看不见的门控(人工维护)
 
@@ -70,7 +70,7 @@
 | POST | `/auth/mfa/setup` | 任何已认证身份 | — | AuthController |
 | GET | `/auth/mfa/status` | 任何已认证身份 | — | AuthController |
 
-## 租户后台(JwtAuthGuard + TenantRoleGuard)(154)
+## 租户后台(JwtAuthGuard + TenantRoleGuard)(156)
 
 | 方法 | 路径 | 允许角色 | 模块门控 | 控制器 |
 | --- | --- | --- | --- | --- |
@@ -105,6 +105,8 @@
 | GET | `/admin/ai/usage` | EDITOR / ADMIN / OWNER | — | AdminAiController |
 | GET | `/admin/ai/usage-summary` | EDITOR / ADMIN / OWNER | — | AdminAiController |
 | GET | `/admin/audit-events` | ADMIN / OWNER | — | AdminAuditController |
+| GET | `/admin/autopilot` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminAutopilotController |
+| PATCH | `/admin/autopilot` | ADMIN / OWNER | — | AdminAutopilotController |
 | GET | `/admin/billing/plans` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminBillingController |
 | GET | `/admin/billing/subscription` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminBillingController |
 | GET | `/admin/brands` | VIEWER / EDITOR / ADMIN / OWNER | products | AdminBrandController |

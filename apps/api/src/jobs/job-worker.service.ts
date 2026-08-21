@@ -12,6 +12,7 @@ import { GscService } from '../growth/gsc.service';
 import { ContentPlanService } from '../growth/content-plan.service';
 import { MonitorService } from '../growth/monitor.service';
 import { AeoService } from '../growth/aeo.service';
+import { AutopilotService } from '../growth/autopilot.service';
 import type { AeoEngineId } from '../growth/aeo.client';
 
 @Injectable()
@@ -30,6 +31,7 @@ export class JobWorkerService {
     private readonly contentPlan: ContentPlanService,
     private readonly monitor: MonitorService,
     private readonly aeo: AeoService,
+    private readonly autopilot: AutopilotService,
   ) {}
 
   @Interval(500)
@@ -177,6 +179,13 @@ export class JobWorkerService {
         throw new Error('growth.aeo-probe 缺少 tenantId/questionId/engine');
       }
       await this.aeo.runProbe(tenantId, questionId, engine);
+      return;
+    }
+    if (job.type === 'growth.autopilot') {
+      const payload = job.payload as Prisma.JsonObject;
+      const tenantId = String(payload.tenantId ?? '');
+      if (!tenantId) throw new Error('growth.autopilot 缺少 tenantId');
+      await this.autopilot.reconcile(tenantId);
       return;
     }
     if (job.type === 'publish.scheduled') {

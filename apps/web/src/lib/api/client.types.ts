@@ -189,6 +189,8 @@ import type {
   AeoConfigDto,
   UpdateAeoConfigDto,
   SuggestAeoQuestionsResultDto,
+  AutopilotStatusDto,
+  UpdateAutopilotDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -574,4 +576,8 @@ export interface ApiClient {
   deleteAeoQuestion(id: string): Promise<void>;
   suggestAeoQuestions(): Promise<SuggestAeoQuestionsResultDto>;
   runAeoProbe(): Promise<{ queued: number }>;
+
+  // ---- 增长: 自动托管 (读 VIEWER+;开关 ADMIN+) ----
+  getAutopilot(): Promise<AutopilotStatusDto>;
+  updateAutopilot(dto: UpdateAutopilotDto): Promise<AutopilotStatusDto>;
 }

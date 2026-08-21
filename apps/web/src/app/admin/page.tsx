@@ -6,6 +6,7 @@ import { Card, Button } from "@site-builder/ui";
 import { api, USE_MOCK } from "@/lib/api";
 import type { SiteDto, ThemeConfigDto, TemplateDto } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { AutopilotCard } from "@/components/admin/AutopilotCard";
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -81,6 +82,10 @@ export default function DashboardPage() {
           这是你的租户工作台{USE_MOCK ? " · 当前为 Mock 数据" : ""}。
         </p>
       </div>
+
+      {/* 自动运营放在最上面:这是老板登录后最该先看到的东西 ——
+          "它一直在替我干活",而不是"这里有一堆功能等你配置"。 */}
+      <AutopilotCard />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map((s) => (

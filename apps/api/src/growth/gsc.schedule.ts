@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MonitorService } from './monitor.service';
 import { JobQueueService } from '../jobs/job-queue.service';
 import { AeoService } from './aeo.service';
+import { AutopilotService } from './autopilot.service';
 
 // 周期调度。只负责**入队**,不在 tick 里直接拉数据 ——
 // 几百个站串行拉会把单次 tick 拖死,而且失败无法单独重试。
@@ -116,6 +117,30 @@ export class AeoScheduleService {
         // 单个租户失败不能影响其他租户。
         this.logger.warn(`租户 ${r.tenantId} AEO 探测入队失败: ${String(e)}`);
       }
+    }
+  }
+}
+
+// 自动托管推进调度。
+@Injectable()
+export class AutopilotScheduleService {
+  private readonly logger = new Logger(AutopilotScheduleService.name);
+
+  constructor(
+    private readonly autopilot: AutopilotService,
+    private readonly jobs: JobQueueService,
+  ) {}
+
+  // 每天推一次。前置条件(域名生效、页面发布、资料补齐)什么时候满足不可预知,
+  // 所以要定期回来看 —— 不能指望老板补完资料后主动来点一下。
+  @Cron(CronExpression.EVERY_DAY_AT_7AM)
+  async dailyReconcile(): Promise<void> {
+    if (process.env.JOB_WORKER_DISABLED === '1') return;
+    try {
+      const n = await this.autopilot.enqueueDailyReconcile(this.jobs);
+      if (n > 0) this.logger.log(`自动托管:已入队 ${n} 个租户`);
+    } catch (e) {
+      this.logger.warn(`自动托管入队失败: ${String(e)}`);
     }
   }
 }

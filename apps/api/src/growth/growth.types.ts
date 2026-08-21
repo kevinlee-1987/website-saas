@@ -55,3 +55,12 @@ export type {
   CreateAeoQuestionDto,
   SuggestAeoQuestionsResultDto,
 } from '../../../../contracts/dist/growth-aeo.contract';
+
+// 自动托管:把四期串成"不用管"。同样纯再导出。
+export type {
+  AutopilotStepKey,
+  AutopilotStepState,
+  AutopilotStepDto,
+  AutopilotStatusDto,
+  UpdateAutopilotDto,
+} from '../../../../contracts/dist/growth-autopilot.contract';

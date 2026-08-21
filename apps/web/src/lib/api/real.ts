@@ -187,6 +187,8 @@ import type {
   AeoConfigDto,
   UpdateAeoConfigDto,
   SuggestAeoQuestionsResultDto,
+  AutopilotStatusDto,
+  UpdateAutopilotDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -1146,4 +1148,9 @@ export const realClient: ApiClient = {
   suggestAeoQuestions: () =>
     request<SuggestAeoQuestionsResultDto>("/admin/aeo/questions/suggest", { method: "POST" }),
   runAeoProbe: () => request<{ queued: number }>("/admin/aeo/run", { method: "POST" }),
+
+  // ---- 增长: 自动托管 ----
+  getAutopilot: () => request<AutopilotStatusDto>("/admin/autopilot"),
+  updateAutopilot: (dto: UpdateAutopilotDto) =>
+    request<AutopilotStatusDto>("/admin/autopilot", { method: "PATCH", body: dto }),
 };

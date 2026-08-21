@@ -542,6 +542,7 @@ export class ContentPlanService {
     if (row.status === 'PUBLISHED') return toDto(row);
 
     await this.publish(ctx, row.id, row.postId);
+    await this.nudgeAutopilot(ctx.tenantId, row.id);
     const updated = await this.prisma.topicCandidate.findUniqueOrThrow({ where: { id } });
     return toDto(updated);
   }
@@ -569,6 +570,25 @@ export class ContentPlanService {
 
     const ctx = await this.contextFor(tenantId);
     await this.publish(ctx, row.id, row.postId);
+  }
+
+  // 人工批准发布后立刻让自动托管回来看一眼:审批档下批过一篇 = 老板认可了质量,
+  // 该转无人值守了。等第二天的定时任务太迟 —— 他刚点完那一下正是最有感知的时候。
+  // 走队列而不是直接调 AutopilotService:后者依赖本服务,直接互调会成循环依赖。
+  private async nudgeAutopilot(tenantId: string, candidateId: string): Promise<void> {
+    try {
+      await this.jobs.enqueue({
+        type: 'growth.autopilot',
+        payload: { tenantId },
+        // 带上 candidateId 保证每次批准都是一个新任务(而不是被当天的定时任务去重掉)。
+        idempotencyKey: `growth.autopilot:approve:${candidateId}`,
+        tenantId,
+        maxAttempts: 3,
+      });
+    } catch (e) {
+      // 托管推进是锦上添花,失败绝不能让"发布文章"这件事回滚。
+      this.logger.warn(`托管推进入队失败(${tenantId}):${(e as Error).message}`);
+    }
   }
 
   private async publish(ctx: TenantContext, candidateId: string, postId: string): Promise<void> {

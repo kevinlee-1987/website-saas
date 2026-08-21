@@ -89,6 +89,7 @@ model Tenant {
   aeoQuestions      AeoQuestion[]
   aeoObservations   AeoObservation[]
   aeoConfig         AeoConfig?
+  growthAutopilot   GrowthAutopilot?
 
   @@index([status])
   @@index([resellerId])
@@ -1359,6 +1360,38 @@ model AeoConfig {
   lastRunAt  DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// ===========================================================================
+// 增长自动托管:把四期功能串成"不用管它自己会跑"
+//
+// 为什么不是简单把各处默认值改成 true:
+// 接搜索数据要先有生效域名和已发布页面,自动写文章要先有搜索数据和足够的站内事实。
+// 前置没满足时"开着"毫无意义。所以这里做的是**按条件自动往下推一步**,
+// 每推一步都用人话告诉老板 —— 目标客户是"建了站不会运营"的外贸老板,
+// 指望他自己去四个设置页挨个打开,等于这些功能白做。
+// ===========================================================================
+
+model GrowthAutopilot {
+  id       String  @id @default(cuid())
+  tenantId String  @unique
+  // 默认开。这是整个改版成立的前提:不会运营的老板不会主动去开任何东西。
+  enabled  Boolean @default(true)
+
+  // 各步骤的接管时间。为空=还没做到这一步(可能是前置没满足,也可能是刚开通)。
+  // 用时间戳而不是枚举阶段:步骤之间不是严格线性的,而且事后要能答"什么时候替他做的"。
+  gscConnectedAt   DateTime? // 自动接上了搜索数据
+  contentEnabledAt DateTime? // 自动开了写文章(审批档)
+  unattendedAt     DateTime? // 老板批过一篇后,自动转为无人值守
+
+  lastCheckedAt DateTime?
+  // 最近一次没能往下推的原因(缺域名/事实不够),供后台显示"还差什么"。
+  lastNote      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }

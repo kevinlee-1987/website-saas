@@ -369,3 +369,12 @@ export type {
   CreateAeoQuestionDto,
   SuggestAeoQuestionsResultDto,
 } from "@contracts/growth-aeo.contract";
+
+// 增长自动托管:按条件把四期串起来,老板不用去四个页面挨个开开关。
+export type {
+  AutopilotStepKey,
+  AutopilotStepState,
+  AutopilotStepDto,
+  AutopilotStatusDto,
+  UpdateAutopilotDto,
+} from "@contracts/growth-autopilot.contract";

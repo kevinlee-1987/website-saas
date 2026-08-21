@@ -196,6 +196,9 @@ import type {
   AeoConfigDto,
   UpdateAeoConfigDto,
   SuggestAeoQuestionsResultDto,
+  AutopilotStatusDto,
+  AutopilotStepDto,
+  UpdateAutopilotDto,
   CreatePortalQuoteDto,
 } from "./types";
 import { LEAD_STAGES } from "./types";
@@ -1993,6 +1996,51 @@ let mockAeoQuestions: AeoQuestionDto[] = [
     ],
   },
 ];
+
+
+// ---------------------------------------------------------------------------
+// 自动托管 mock
+//
+// 演示数据刻意做成"三件已经替你做了、一件在等你决定"的混合态:
+// UI 要传达的核心感觉是"它一直在替我干活",而不是一排待办清单。
+// AI 收录那一步永远是 MANUAL —— 它会花钱,产品上就不该替客户做主。
+// ---------------------------------------------------------------------------
+let mockAutopilotEnabled = true;
+
+function mockAutopilotSteps(): AutopilotStepDto[] {
+  const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+  return [
+    {
+      key: "SEARCH_DATA",
+      title: "接上了 Google 搜索数据",
+      state: "DONE",
+      detail: "现在能看到客户都搜什么词找到你。",
+      doneAt: ago(12),
+    },
+    {
+      key: "WRITING",
+      title: "开始自动写文章",
+      state: "DONE",
+      detail: "写好后会等你过目再发。",
+      doneAt: ago(9),
+    },
+    {
+      key: "UNATTENDED",
+      title: "转为自动发布",
+      state: "WAITING",
+      detail: "你批准一篇之后，我们就自动接手，以后不用再点。",
+    },
+    {
+      key: "AI_VISIBILITY",
+      title: "看看 AI 里搜不搜得到你",
+      state: "MANUAL",
+      detail:
+        "要去问 Perplexity、ChatGPT 这些 AI 助手，每次都会产生费用，所以由你自己决定开不开。",
+      actionHref: "/admin/aeo",
+      actionLabel: "去看看",
+    },
+  ];
+}
 
 export const mockClient: ApiClient = {
   async login(dto: LoginDto): Promise<AuthResult> {
@@ -4978,6 +5026,30 @@ export const mockClient: ApiClient = {
     return {
       queued: mockAeoQuestions.filter((q) => q.enabled).length * mockAeoConfig.engines.length,
     };
+  },
+
+  // ---- 增长: 自动托管 ----
+  async getAutopilot(): Promise<AutopilotStatusDto> {
+    await delay(200);
+    const steps = mockAutopilotEnabled ? mockAutopilotSteps() : [];
+    const done = steps.filter((s) => s.state === "DONE").length;
+    const waiting = steps.find((s) => s.state === "WAITING");
+    return {
+      enabled: mockAutopilotEnabled,
+      lastCheckedAt: new Date(Date.now() - 3600_000).toISOString(),
+      steps,
+      summary: !mockAutopilotEnabled
+        ? "自动托管已关闭，所有事情都要你自己来。"
+        : waiting
+          ? `已经替你做了 ${done} 件事。${waiting.detail}`
+          : `已经替你做了 ${done} 件事，正常运转中。`,
+    };
+  },
+
+  async updateAutopilot(dto: UpdateAutopilotDto): Promise<AutopilotStatusDto> {
+    await delay(280);
+    if (dto.enabled !== undefined) mockAutopilotEnabled = dto.enabled;
+    return this.getAutopilot();
   },
 
   async getAeoOverview(): Promise<AeoOverviewDto> {

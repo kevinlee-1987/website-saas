@@ -19,6 +19,7 @@ import { CacheModule } from './common/cache/cache.module';
 import { WriteInvalidateInterceptor } from './common/cache/write-invalidate.interceptor';
 import { CrmModule } from './crm/crm.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
+import { GrowthModule } from './growth/growth.module';
 import { FormModule } from './form/form.module';
 import { ComplianceModule } from './compliance/compliance.module';
 import { ResellerModule } from './reseller/reseller.module';
@@ -62,6 +63,7 @@ import { ContentRevisionModule } from './content-revision/content-revision.modul
     FormModule,
     CrmModule,
     PortfolioModule,
+    GrowthModule,
     ComplianceModule,
     ResellerModule,
   ],

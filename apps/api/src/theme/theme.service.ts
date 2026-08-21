@@ -410,6 +410,13 @@ export class ThemeService {
     const tokens = theme ? sanitizeTokens(theme.tokens) : {};
     const assets = theme ? sanitizeAssets(theme.assets) : {};
 
+    // Search Console 验证令牌:前台渲染成 meta 标签,Google 据此确认站点所有权。
+    // 直接查而不经 GscService,避免 ThemeModule 反向依赖 GrowthModule 造成循环。
+    const gsc = await this.prisma.gscConnection.findUnique({
+      where: { tenantId },
+      select: { verificationToken: true },
+    });
+
     return {
       site: this.toSiteDto(site),
       template: {
@@ -417,6 +424,7 @@ export class ThemeService {
         category: site.template.category as any,
       },
       theme: { tokens, assets },
+      siteVerification: gsc?.verificationToken ?? undefined,
     };
   }
 

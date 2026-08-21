@@ -166,6 +166,15 @@ import type {
   PortalProductPriceDto,
   PortalVariantPriceDto,
   PortalQuoteDto,
+  GscConnectionDto,
+  GscOverviewDto,
+  GscQueryRow,
+  GscPageRow,
+  GscRowList,
+  GscOpportunityRow,
+  GscQueryListParams,
+  GscAccountDto,
+  UpsertGscAccountDto,
   CreatePortalQuoteDto,
 } from "./types";
 import { LEAD_STAGES } from "./types";
@@ -1585,6 +1594,143 @@ let portfolioItems: PortfolioItemDto[] = seedPortfolio();
 const portfolioPublished = new Map<string, PortfolioItemDto>(
   portfolioItems.filter((i) => i.status === "PUBLISHED").map((i) => [i.id, { ...i }]),
 );
+
+
+// ---------------------------------------------------------------------------
+// 增长模块 mock:Search Console 接入与报表
+//
+// 数据是**确定性**的(按 query+日期做种),不是随机数——UI 开发时刷新页面数字不跳,
+// 排序、对比、机会词筛选这些逻辑才有稳定的东西可验。
+// 概览的合计由明细行汇总而来,不另外编一套数,免得 UI 拿着自相矛盾的数据调样式。
+// ---------------------------------------------------------------------------
+const GSC_TERMS = [
+  "silicone hose manufacturer",
+  "custom silicone tubing",
+  "food grade silicone tube",
+  "medical silicone hose supplier",
+  "silicone hose factory china",
+  "high temperature silicone hose",
+  "reinforced silicone tubing",
+  "platinum cured silicone tube",
+  "silicone hose oem",
+  "silicone tubing wholesale",
+  "extruded silicone profile",
+  "silicone hose price",
+];
+const GSC_PAGES = [
+  "/site/products/silicone-hose",
+  "/site/products/medical-tubing",
+  "/site/about",
+  "/site/blog/how-to-choose-silicone-hose",
+  "/site/contact",
+];
+
+let gscConn: GscConnectionDto = { status: "NOT_CONNECTED" };
+let gscAccounts: GscAccountDto[] = [
+  {
+    id: "gsc-acc-1",
+    email: "search-pool-01@platform.example",
+    status: "ACTIVE",
+    propertyCount: 137,
+    maxProperties: 950,
+    createdAt: new Date(Date.UTC(2026, 4, 12)).toISOString(),
+  },
+];
+
+// 稳定的伪随机:同样的输入永远得到同样的输出。
+function gscSeed(...parts: (string | number)[]): number {
+  let h = 2166136261;
+  const str = parts.join("|");
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967295;
+}
+
+function gscDays(from?: string, to?: string): string[] {
+  // GSC 数据有 2–3 天回填延迟,默认窗口也照这个口径退 3 天,别让 UI 显示"今天没数据"。
+  const end = to ? new Date(`${to}T00:00:00Z`) : new Date(Date.now() - 3 * 86_400_000);
+  const start = from
+    ? new Date(`${from}T00:00:00Z`)
+    : new Date(end.getTime() - 27 * 86_400_000);
+  const out: string[] = [];
+  for (let t = start.getTime(); t <= end.getTime(); t += 86_400_000) {
+    out.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return out;
+}
+
+interface GscCell {
+  query: string;
+  page: string;
+  clicks: number;
+  impressions: number;
+  position: number;
+}
+
+function gscCells(from?: string, to?: string): GscCell[] {
+  if (gscConn.status !== "ACTIVE") return [];
+  const cells: GscCell[] = [];
+  for (const date of gscDays(from, to)) {
+    for (const query of GSC_TERMS) {
+      const page = GSC_PAGES[Math.floor(gscSeed(query, "page") * GSC_PAGES.length)];
+      const impressions = Math.round(6 + gscSeed(query, date, "imp") * 180);
+      const position = Number((2 + gscSeed(query, date, "pos") * 24).toFixed(1));
+      // 排名越靠后点击越少,和真实 CTR 曲线同向,机会词那一屏才说得通。
+      const ctr = Math.max(0.002, 0.34 * Math.exp(-position / 5));
+      cells.push({
+        query,
+        page,
+        clicks: Math.round(impressions * ctr),
+        impressions,
+        position,
+      });
+    }
+  }
+  return cells;
+}
+
+// 按 key 汇总;排名用**展示量加权平均**,与后端 SQL 口径一致(不是算术平均)。
+function gscRollup<T extends { clicks: number; impressions: number; ctr: number; position: number }>(
+  cells: GscCell[],
+  keyOf: (c: GscCell) => string,
+  build: (key: string, agg: { clicks: number; impressions: number; ctr: number; position: number }) => T,
+): T[] {
+  const acc = new Map<string, { clicks: number; impressions: number; posWeighted: number }>();
+  for (const c of cells) {
+    const k = keyOf(c);
+    const cur = acc.get(k) ?? { clicks: 0, impressions: 0, posWeighted: 0 };
+    cur.clicks += c.clicks;
+    cur.impressions += c.impressions;
+    cur.posWeighted += c.position * c.impressions;
+    acc.set(k, cur);
+  }
+  return [...acc.entries()].map(([k, a]) =>
+    build(k, {
+      clicks: a.clicks,
+      impressions: a.impressions,
+      ctr: a.impressions ? a.clicks / a.impressions : 0,
+      position: a.impressions ? Number((a.posWeighted / a.impressions).toFixed(1)) : 0,
+    }),
+  );
+}
+
+type GscMetric = "clicks" | "impressions" | "position" | "ctr";
+
+function gscSort<T extends Record<GscMetric, number>>(rows: T[], sort?: GscMetric): T[] {
+  const key: GscMetric = sort ?? "clicks";
+  // 排名是越小越好,升序;其余指标降序。
+  const asc = key === "position";
+  return [...rows].sort((a, b) => (asc ? a[key] - b[key] : b[key] - a[key]));
+}
+
+function gscPaginate<T>(rows: T[], page = 1, pageSize = 25): GscRowList<T> {
+  const ps = Math.min(Math.max(1, pageSize), 200);
+  const p = Math.max(1, page);
+  const start = (p - 1) * ps;
+  return { items: rows.slice(start, start + ps), total: rows.length, page: p, pageSize: ps };
+}
 
 export const mockClient: ApiClient = {
   async login(dto: LoginDto): Promise<AuthResult> {
@@ -4186,6 +4332,124 @@ export const mockClient: ApiClient = {
     b2b.quoteOwner[q.id] = c.id;
     saveB2B();
     return { ...q, items: q.items.map((it) => ({ ...it })) };
+  },
+
+  // ---- 增长: Search Console ----
+  async getInsightsStatus(): Promise<GscConnectionDto> {
+    await delay(160);
+    return { ...gscConn };
+  },
+
+  async connectInsights(): Promise<GscConnectionDto> {
+    await delay(420);
+    // 真实链路是「入队 → 后台验证 → ACTIVE」,mock 直接给终态:
+    // UI 要能立刻看到接入后的样子,验证中的过渡态另有 status 轮询覆盖。
+    const days = gscDays();
+    gscConn = {
+      status: "ACTIVE",
+      siteUrl: "https://demo-factory.example/",
+      lastSyncedAt: new Date().toISOString(),
+      lastSyncDate: days[days.length - 1],
+    };
+    return { ...gscConn };
+  },
+
+  async getInsightsOverview(params): Promise<GscOverviewDto> {
+    await delay(240);
+    const days = gscDays(params?.from, params?.to);
+    const from = days[0];
+    const to = days[days.length - 1];
+    const cells = gscCells(from, to);
+    const [cur] = gscRollup(cells, () => "all", (_k, a) => a);
+
+    // 上一个等长周期,用于同比;窗口外没数据时留空,UI 就不画对比。
+    const span = days.length;
+    const prevTo = new Date(new Date(`${from}T00:00:00Z`).getTime() - 86_400_000);
+    const prevFrom = new Date(prevTo.getTime() - (span - 1) * 86_400_000);
+    const prevCells = gscCells(
+      prevFrom.toISOString().slice(0, 10),
+      prevTo.toISOString().slice(0, 10),
+    );
+    const [prev] = gscRollup(prevCells, () => "all", (_k, a) => a);
+
+    const empty = { clicks: 0, impressions: 0, ctr: 0, position: 0 };
+    const agg = cur ?? empty;
+    return {
+      from,
+      to,
+      clicks: agg.clicks,
+      impressions: agg.impressions,
+      ctr: agg.ctr,
+      position: agg.position,
+      previous: prev ? { ...prev } : undefined,
+      // 行数太少说明刚接入还在积数据,UI 该解释而不是显示一张空表。
+      warmingUp: gscConn.status === "ACTIVE" && cells.length < GSC_TERMS.length * 7,
+    };
+  },
+
+  async listInsightQueries(params?: GscQueryListParams): Promise<GscRowList<GscQueryRow>> {
+    await delay(240);
+    const cells = gscCells(params?.from, params?.to);
+    let rows = gscRollup<GscQueryRow>(cells, (c) => c.query, (query, a) => ({ query, ...a }));
+    const q = params?.q?.trim().toLowerCase();
+    if (q) rows = rows.filter((r) => r.query.toLowerCase().includes(q));
+    return gscPaginate(gscSort(rows, params?.sort), params?.page, params?.pageSize);
+  },
+
+  async listInsightPages(params?: GscQueryListParams): Promise<GscRowList<GscPageRow>> {
+    await delay(240);
+    const cells = gscCells(params?.from, params?.to);
+    let rows = gscRollup<GscPageRow>(cells, (c) => c.page, (page, a) => ({ page, ...a }));
+    const q = params?.q?.trim().toLowerCase();
+    if (q) rows = rows.filter((r) => r.page.toLowerCase().includes(q));
+    return gscPaginate(gscSort(rows, params?.sort), params?.page, params?.pageSize);
+  },
+
+  async listInsightOpportunities(params): Promise<GscOpportunityRow[]> {
+    await delay(280);
+    const cells = gscCells(params?.from, params?.to);
+    const minImpressions = params?.minImpressions ?? 50;
+    const base = gscRollup<GscQueryRow>(cells, (c) => c.query, (query, a) => ({ query, ...a }));
+
+    const rows = base
+      // 排名 8–20:Google 已经认为相关,差临门一脚——这是第二期自动选题的输入。
+      .filter((r) => r.position >= 8 && r.position <= 20 && r.impressions >= minImpressions)
+      .map((r) => {
+        const mine = cells.filter((c) => c.query === r.query);
+        const byPage = new Map<string, number>();
+        for (const c of mine) byPage.set(c.page, (byPage.get(c.page) ?? 0) + c.clicks);
+        const topPage = [...byPage.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+        return { ...r, topPage, pageCount: byPage.size };
+      })
+      .sort((a, b) => b.impressions - a.impressions);
+
+    return rows.slice(0, params?.limit ?? 20);
+  },
+
+  // ---- 平台: GSC 账号池 ----
+  async listGscAccounts(): Promise<GscAccountDto[]> {
+    await delay(200);
+    return gscAccounts.map((a) => ({ ...a }));
+  },
+
+  async createGscAccount(dto: UpsertGscAccountDto): Promise<GscAccountDto> {
+    await delay(300);
+    const acc: GscAccountDto = {
+      id: `gsc-acc-${gscAccounts.length + 1}`,
+      email: dto.email,
+      status: "ACTIVE",
+      propertyCount: 0,
+      // 留出余量:Google 的硬上限是每账号 1000 个 property。
+      maxProperties: dto.maxProperties ?? 950,
+      createdAt: new Date().toISOString(),
+    };
+    gscAccounts = [...gscAccounts, acc];
+    return { ...acc };
+  },
+
+  async deleteGscAccount(id: string): Promise<void> {
+    await delay(220);
+    gscAccounts = gscAccounts.filter((a) => a.id !== id);
   },
 };
 

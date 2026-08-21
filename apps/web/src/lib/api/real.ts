@@ -161,6 +161,15 @@ import type {
   CustomerSessionDto,
   PortalProductPriceDto,
   PortalQuoteDto,
+  GscConnectionDto,
+  GscOverviewDto,
+  GscQueryRow,
+  GscPageRow,
+  GscRowList,
+  GscOpportunityRow,
+  GscQueryListParams,
+  GscAccountDto,
+  UpsertGscAccountDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -308,6 +317,21 @@ function toQuery(obj: Record<string, unknown>): string {
   }
   const s = sp.toString();
   return s ? `?${s}` : "";
+}
+
+// 报表类端点共用的查询串拼装。只下发真正有值的参数——
+// 传 from=undefined 会变成字面量 "undefined",后端日期校验直接 400。
+function insightsQs(
+  params?: GscQueryListParams & { minImpressions?: number; limit?: number },
+): string {
+  if (!params) return "";
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === "") continue;
+    sp.set(k, String(v));
+  }
+  const qs = sp.toString();
+  return qs ? `?${qs}` : "";
 }
 
 async function request<T>(
@@ -1035,4 +1059,24 @@ export const realClient: ApiClient = {
       `/site/customer/quotes/${encodeURIComponent(id)}/reorder`,
       { method: "POST" },
     ),
+
+  // ---- 增长: Search Console ----
+  getInsightsStatus: () => request<GscConnectionDto>("/admin/insights/status"),
+  connectInsights: () =>
+    request<GscConnectionDto>("/admin/insights/connect", { method: "POST" }),
+  getInsightsOverview: (params) =>
+    request<GscOverviewDto>(`/admin/insights/overview${insightsQs(params)}`),
+  listInsightQueries: (params) =>
+    request<GscRowList<GscQueryRow>>(`/admin/insights/queries${insightsQs(params)}`),
+  listInsightPages: (params) =>
+    request<GscRowList<GscPageRow>>(`/admin/insights/pages${insightsQs(params)}`),
+  listInsightOpportunities: (params) =>
+    request<GscOpportunityRow[]>(`/admin/insights/opportunities${insightsQs(params)}`),
+
+  // ---- 平台: GSC 账号池 ----
+  listGscAccounts: () => request<GscAccountDto[]>("/platform/gsc-accounts"),
+  createGscAccount: (dto: UpsertGscAccountDto) =>
+    request<GscAccountDto>("/platform/gsc-accounts", { method: "POST", body: dto }),
+  deleteGscAccount: (id: string) =>
+    requestVoid(`/platform/gsc-accounts/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };

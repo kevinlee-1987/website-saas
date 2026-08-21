@@ -75,6 +75,8 @@ model Tenant {
   contentRevisions ContentRevision[]
   leads       Lead[]
   portfolioItems PortfolioItem[]
+  gscConnection  GscConnection?
+  gscKeywordRows GscKeywordDaily[]
   leadActivities LeadActivity[]
   subscription Subscription?
   reseller    Reseller?    @relation(fields: [resellerId], references: [id], onDelete: Restrict)
@@ -1035,4 +1037,84 @@ model PortfolioItem {
   @@unique([tenantId, publishedSlug])
   @@index([tenantId, status])
   @@index([tenantId, deletedAt])
+}
+
+// ============================================================
+// Search Console 接入(增长第一期)
+// ============================================================
+
+// 平台侧 Google 账号池。每个账号最多 1000 个 property(Google 硬上限),
+// 所以从第一天就按 propertyCount 分片,而不是等撞墙再改 —— 届时已验证的
+// property 要迁移到新账号,代价高得多。
+model GscAccount {
+  id            String   @id @default(cuid())
+  email         String   @unique                 // 该 Google 账号,便于人工排查
+  refreshToken  String   @db.Text                // 加密存储(见 common/secret-box.ts)
+  propertyCount Int      @default(0)             // 已占用 property 数;选片时挑最空的
+  maxProperties Int      @default(950)           // 留 50 个余量,不贴着 1000 用
+  status        GscAccountStatus @default(ACTIVE)
+  lastErrorAt   DateTime?
+  lastError     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  connections GscConnection[]
+
+  @@index([status, propertyCount])
+}
+
+enum GscAccountStatus {
+  ACTIVE      // 可用
+  EXHAUSTED   // 已达 maxProperties,不再分配新站
+  DISABLED    // 授权失效/被人工停用,待重新授权
+}
+
+// 租户站点 ↔ GSC property 的绑定。一个租户一个站,故按 tenantId 唯一。
+model GscConnection {
+  id           String   @id @default(cuid())
+  tenantId     String   @unique
+  accountId    String
+  siteUrl      String                            // GSC property,如 https://www.acme.com/
+  status       GscConnectionStatus @default(PENDING)
+  verificationToken String?                      // google-site-verification 的 meta 内容
+  lastSyncedAt DateTime?                         // 最近一次成功同步的执行时间
+  lastSyncDate DateTime? @db.Date                // 已同步到哪一天(数据日期,非执行时间)
+  lastError    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant  Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  account GscAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  rows    GscKeywordDaily[]
+
+  @@index([status, lastSyncedAt])
+}
+
+enum GscConnectionStatus {
+  PENDING    // 已登记,待验证
+  VERIFYING  // 验证任务进行中(Google 需要能抓到页面,新站常要等)
+  ACTIVE     // 已验证并加入 property,正常同步
+  FAILED     // 重试耗尽;可人工重连
+}
+
+// 明细:词 × 页 × 日。GSC 自身只保留 16 个月,我们滚动保留 13 个月。
+model GscKeywordDaily {
+  id           String   @id @default(cuid())
+  tenantId     String                            // 冗余一份:全仓查询一律按 tenantId 过滤
+  connectionId String
+  date         DateTime @db.Date
+  query        String
+  page         String   @db.Text                 // URL 可能很长
+  clicks       Int
+  impressions  Int
+  position     Float                             // GSC 给的是加权平均排名,不是精确排名
+  createdAt    DateTime @default(now())
+
+  tenant     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  connection GscConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  // 同一天重复拉必须覆盖而非插重复 —— 同步任务按这个键 upsert,天然幂等。
+  @@unique([connectionId, date, query, page])
+  @@index([tenantId, date])
+  @@index([tenantId, query, date])
 }

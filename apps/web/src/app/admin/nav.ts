@@ -69,6 +69,9 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/forms", label: "表单", icon: "form", minRoles: EDIT, enabled: true, module: "forms" },
       { href: "/admin/media", label: "媒体库", icon: "image", minRoles: EDIT, enabled: true },
       { href: "/admin/seo", label: "搜索优化", icon: "search", minRoles: EDIT, enabled: true },
+      // 搜索数据不做 module 门控:任何站点发布后都会产生搜索表现,和开了哪些模块无关。
+      // VIEWER 也能看——老板常给业务员开只读账号,数据本身没有改动风险。
+      { href: "/admin/insights", label: "搜索数据", icon: "chart", minRoles: ALL, enabled: true },
     ],
   },
   {
@@ -120,6 +123,8 @@ export const ICONS: Record<string, string> = {
   doc: "M14 3v5h5M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z",
   box: "M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8",
   search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
+  // chart — 搜索表现趋势。
+  chart: "M3 3v18h18M7 15l3-4 3 3 5-7",
   image: "M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6",
   invoice: "M6 2h9l5 5v15H6zM15 2v5h5M9 13h6M9 17h6M9 9h2",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11",

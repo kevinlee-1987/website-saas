@@ -1,0 +1,13 @@
+// 增长契约:复用 `contracts/growth.contract.ts`,不再手抄(见 crm.types.ts 的说明)。
+export type {
+  GscConnectionStatus,
+  GscAccountStatus,
+  GscConnectionDto,
+  GscOverviewDto,
+  GscQueryRow,
+  GscPageRow,
+  GscRowList,
+  GscOpportunityRow,
+  GscQueryListParams,
+  GscAccountDto,
+} from '../../../../contracts/dist/growth.contract';

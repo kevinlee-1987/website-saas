@@ -24,6 +24,8 @@ export const PLATFORM_NAV: PlatformNavItem[] = [
   { href: "/platform/custom-templates", label: "自定义模板", icon: "customTpl", roles: ["SUPER_ADMIN"] },
   { href: "/platform/staff", label: "员工管理", icon: "staff", roles: ["SUPER_ADMIN"] },
   { href: "/platform/ai-config", label: "API 配置", icon: "aiConfig", roles: ["SUPER_ADMIN"] },
+  // Search Console 账号池:单个 Google 账号最多绑 1000 个站点,租户上千要分片。
+  { href: "/platform/gsc-accounts", label: "搜索账号池", icon: "gscPool", roles: ["SUPER_ADMIN"] },
   { href: "/platform/security", label: "账号安全", icon: "security" },
   { href: "/platform/audit", label: "审计日志", icon: "audit", roles: ["SUPER_ADMIN", "SUPPORT"] },
   { href: "/platform/jobs", label: "后台任务", icon: "jobs", roles: ["SUPER_ADMIN"] },
@@ -48,6 +50,8 @@ export const PLATFORM_ICONS: Record<string, string> = {
   // sliders / settings — represents provider key & model configuration.
   aiConfig:
     "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
+  // stacked layers — Search Console 账号分片池。
+  gscPool: "M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5",
   // wallet / topup — 充值申请审批。
   topup: "M3 7h18v12H3zM3 7l3-4h12l3 4M16 13h2",
   // code brackets — 可复用自定义 HTML 模板库。

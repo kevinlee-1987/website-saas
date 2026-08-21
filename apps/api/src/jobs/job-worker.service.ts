@@ -8,6 +8,7 @@ import { ContentRevisionService, type RevisionEntityType } from '../content-revi
 import { CustomTemplateService } from '../custom-template/custom-template.service';
 import { CacheService } from '../common/cache/cache.service';
 import { DerivativeService } from '../media/derivative.service';
+import { GscService } from '../growth/gsc.service';
 
 @Injectable()
 export class JobWorkerService {
@@ -21,6 +22,7 @@ export class JobWorkerService {
     private readonly customTemplates: CustomTemplateService,
     private readonly cache: CacheService,
     private readonly derivatives: DerivativeService,
+    private readonly gsc: GscService,
   ) {}
 
   @Interval(500)
@@ -94,6 +96,30 @@ export class JobWorkerService {
         }
         throw cause;
       }
+      return;
+    }
+    if (job.type === 'growth.gsc-verify') {
+      const payload = job.payload as Prisma.JsonObject;
+      const tenantId = String(payload.tenantId ?? '');
+      if (!tenantId) throw new Error('growth.gsc-verify 缺少 tenantId');
+      try {
+        await this.gsc.runVerify(tenantId);
+      } catch (cause) {
+        // 新站要等 Google 抓到 meta 标签,前几次失败是正常的;重试耗尽才落 FAILED,
+        // 否则连接会永远停在 VERIFYING,后台看不出到底是"在等"还是"废了"。
+        if (job.attempts >= job.maxAttempts) {
+          await this.gsc.markVerifyFailed(tenantId);
+        }
+        throw cause;
+      }
+      return;
+    }
+    if (job.type === 'growth.gsc-sync') {
+      const payload = job.payload as Prisma.JsonObject;
+      const connectionId = String(payload.connectionId ?? '');
+      const date = String(payload.date ?? '');
+      if (!connectionId || !date) throw new Error('growth.gsc-sync 缺少 connectionId/date');
+      await this.gsc.runSync(connectionId, date);
       return;
     }
     if (job.type === 'publish.scheduled') {

@@ -168,6 +168,13 @@ export interface SiteRuntimeConfig {
   site: SiteDto;
   template: Pick<TemplateDto, 'key' | 'category'>;
   theme: { tokens: Record<string, string | number>; assets: Record<string, string> };
+  /**
+   * Search Console 站点所有权验证令牌(增长第一期)。
+   * 前台需把它渲染成 <meta name="google-site-verification" content="..."> ——
+   * Google 抓到这个标签才认可平台对该站点的所有权,老板因此无需任何操作。
+   * 未接入时为空。
+   */
+  siteVerification?: string;
 }
 
 // ---------- 路由约定 ----------

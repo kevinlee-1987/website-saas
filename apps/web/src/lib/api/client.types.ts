@@ -163,6 +163,15 @@ import type {
   CustomerSessionDto,
   PortalProductPriceDto,
   PortalQuoteDto,
+  GscConnectionDto,
+  GscOverviewDto,
+  GscQueryRow,
+  GscPageRow,
+  GscRowList,
+  GscOpportunityRow,
+  GscQueryListParams,
+  GscAccountDto,
+  UpsertGscAccountDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -500,4 +509,25 @@ export interface ApiClient {
   portalQuote(id: string): Promise<PortalQuoteDto>;
   createPortalQuote(dto: CreatePortalQuoteDto): Promise<PortalQuoteDto>;
   reorderPortalQuote(id: string): Promise<PortalQuoteDto>;
+
+  // ---- 增长: Search Console 接入与报表 (查看需 VIEWER+,接入需 ADMIN+) ----
+  // 站点托管在平台,所有权验证由平台程序化完成,老板不需要碰 Google 后台。
+  getInsightsStatus(): Promise<GscConnectionDto>;
+  connectInsights(): Promise<GscConnectionDto>;
+  getInsightsOverview(params?: { from?: string; to?: string }): Promise<GscOverviewDto>;
+  listInsightQueries(params?: GscQueryListParams): Promise<GscRowList<GscQueryRow>>;
+  listInsightPages(params?: GscQueryListParams): Promise<GscRowList<GscPageRow>>;
+  // 机会词:排名 8–20 且展示达标——已被 Google 认为相关,差临门一脚。
+  listInsightOpportunities(params?: {
+    from?: string;
+    to?: string;
+    minImpressions?: number;
+    limit?: number;
+  }): Promise<GscOpportunityRow[]>;
+
+  // ---- 平台: GSC 账号池 (SUPERADMIN) ----
+  // 单个 Google 账号最多绑 1000 个 property,所以要分片管理。
+  listGscAccounts(): Promise<GscAccountDto[]>;
+  createGscAccount(dto: UpsertGscAccountDto): Promise<GscAccountDto>;
+  deleteGscAccount(id: string): Promise<void>;
 }

@@ -9,7 +9,7 @@
 >
 > 矩阵与真实响应的一致性由 `apps/api/test/authz-matrix.e2e.ts` 断言(每类角色实打实发请求)。
 
-共 205 条路由。
+共 214 条路由。
 
 ## 元数据看不见的门控(人工维护)
 
@@ -70,7 +70,7 @@
 | POST | `/auth/mfa/setup` | 任何已认证身份 | — | AuthController |
 | GET | `/auth/mfa/status` | 任何已认证身份 | — | AuthController |
 
-## 租户后台(JwtAuthGuard + TenantRoleGuard)(129)
+## 租户后台(JwtAuthGuard + TenantRoleGuard)(135)
 
 | 方法 | 路径 | 允许角色 | 模块门控 | 控制器 |
 | --- | --- | --- | --- | --- |
@@ -132,6 +132,12 @@
 | GET | `/admin/forms/:id` | EDITOR / ADMIN / OWNER | forms | AdminFormController |
 | PATCH | `/admin/forms/:id` | EDITOR / ADMIN / OWNER | forms | AdminFormController |
 | GET | `/admin/forms/:id/submissions` | ADMIN / OWNER | forms | AdminFormController |
+| POST | `/admin/insights/connect` | ADMIN / OWNER | — | AdminInsightsController |
+| GET | `/admin/insights/opportunities` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminInsightsController |
+| GET | `/admin/insights/overview` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminInsightsController |
+| GET | `/admin/insights/pages` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminInsightsController |
+| GET | `/admin/insights/queries` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminInsightsController |
+| GET | `/admin/insights/status` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminInsightsController |
 | GET | `/admin/leads` | ADMIN / OWNER | — | AdminLeadController |
 | POST | `/admin/leads` | ADMIN / OWNER | — | AdminLeadController |
 | GET | `/admin/leads/:id` | ADMIN / OWNER | — | AdminLeadController |
@@ -213,7 +219,7 @@
 | POST | `/reseller/workspaces` | ADMIN | — | ResellerWorkspaceController |
 | GET | `/reseller/workspaces/:id` | VIEWER | — | ResellerWorkspaceController |
 
-## 平台后台(PlatformRoleGuard)(37)
+## 平台后台(PlatformRoleGuard)(40)
 
 | 方法 | 路径 | 允许角色 | 模块门控 | 控制器 |
 | --- | --- | --- | --- | --- |
@@ -232,6 +238,9 @@
 | GET | `/platform/custom-templates/:id` | SUPER_ADMIN | — | PlatformCustomTemplateController |
 | PATCH | `/platform/custom-templates/:id` | SUPER_ADMIN | — | PlatformCustomTemplateController |
 | PATCH | `/platform/custom-templates/:id/publish` | SUPER_ADMIN | — | PlatformCustomTemplateController |
+| GET | `/platform/gsc-accounts` | SUPER_ADMIN | — | PlatformGscController |
+| POST | `/platform/gsc-accounts` | SUPER_ADMIN | — | PlatformGscController |
+| DELETE | `/platform/gsc-accounts/:id` | SUPER_ADMIN | — | PlatformGscController |
 | GET | `/platform/jobs` | SUPER_ADMIN | — | JobsController |
 | POST | `/platform/jobs` | SUPER_ADMIN | — | JobsController |
 | POST | `/platform/jobs/:id/retry` | SUPER_ADMIN | — | JobsController |

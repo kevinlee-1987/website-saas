@@ -308,3 +308,19 @@ export type {
   PortfolioListQuery,
   PortfolioIndustryStat,
 } from "@contracts/portfolio.contract";
+
+// 增长模块第一期:Search Console 接入与关键词报表。
+// 同样单一来源于 contracts/,不在 web 侧重新声明。
+export type {
+  GscConnectionStatus,
+  GscAccountStatus,
+  GscConnectionDto,
+  GscOverviewDto,
+  GscQueryRow,
+  GscPageRow,
+  GscRowList,
+  GscOpportunityRow,
+  GscQueryListParams,
+  GscAccountDto,
+  UpsertGscAccountDto,
+} from "@contracts/growth.contract";

@@ -72,7 +72,9 @@ export interface SetPageStatusDto {
   publishAt?: string;       // SCHEDULED 用
 }
 
-export type RevisionEntityType = 'page' | 'product' | 'post';
+// 四类可发布内容共用一套版本历史。案例(portfolio)此前是唯一没有时间线的一类,
+// 改错了只能手工找回 —— 与其余三类行为不一致本身就是个坑。
+export type RevisionEntityType = 'page' | 'product' | 'post' | 'portfolio';
 export interface ContentRevisionDto {
   id: string;
   entityType: RevisionEntityType;

@@ -13,6 +13,7 @@ import {
 } from "@site-builder/ui";
 import { api, mediaSrc } from "@/lib/api";
 import type { PortfolioItemDto, PublishStatus } from "@/lib/api";
+import { RevisionHistoryPanel } from "@/components/admin/RevisionHistoryPanel";
 import { RoleGate } from "@/components/admin/RoleGate";
 import { Toast } from "@/components/admin/Toast";
 import { useToast } from "@/components/admin/useToast";
@@ -476,6 +477,20 @@ export default function PortfolioPage() {
                 onChange={(e) => setDraft({ ...draft, content: e.target.value })}
               />
             </Field>
+
+            {/* 版本历史。案例此前是四类可发布内容里唯一没有时间线的,
+                改错了只能手工找回 —— 与页面/产品/文章保持一致。
+                新建时还没有 id,自然也没有历史可看。 */}
+            {editing && (
+              <RevisionHistoryPanel
+                type="portfolio"
+                entityId={editing.id}
+                onRestored={async () => {
+                  await load();
+                  setEditing(null);
+                }}
+              />
+            )}
           </div>
         </Modal>
       </div>

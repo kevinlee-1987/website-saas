@@ -104,9 +104,10 @@
 
 - **支付网关未接** —— 充值走人工审批,套餐限额未强制。属销售驱动模型的有意现状。
 - **Prisma `$extends` 结构化租户隔离未做** —— 138 处手写 `where tenantId`,当前无实际泄漏(已验证),属防未来。
-- **portfolio 未接版本历史** —— 案例模块已补齐(后台 CRUD + 公开前台 + 发布快照 + SEO 收录),
-  但未接入 ContentRevision 版本时间线/恢复:那是 page/product/post 的闭合联合,加第四类要改契约。
-  影响:案例没有「看历史版本/回滚」,其余发布语义与三者一致。
+- **portfolio 版本历史已补齐(2026-08-21)** —— 案例接入 ContentRevision,
+  与 page/product/post 同一套:创建即落基线、编辑记 EDIT、恢复以旧内容建新版本(不抹历史)、
+  发布时记下线上跑的是第几版。`RevisionEntityType` 加了第四类;
+  顺带把 API 侧手抄的那份联合类型改成再导出契约 —— 之前它不会随契约变,漂移只能靠人眼发现。
 - **AI 内容审核已接入(2026-08-21)** —— `callRealModeration()` 已接 OpenAI `/v1/moderations`
   (免费端点)。key 取 `AI_MODERATION_API_KEY`,没配则复用 `OPENAI_API_KEY`;
   两者都没有时回退启发式,行为与接入前一致。

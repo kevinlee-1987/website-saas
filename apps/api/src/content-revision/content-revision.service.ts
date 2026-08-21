@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TenantContext } from '../common/contract.types';
 
-export type RevisionEntityType = 'page' | 'product' | 'post';
+// 单一来源:直接再导出契约,不再手抄联合类型 ——
+// 之前这里抄了一份,契约加第四类时它不会跟着变,漂移只能靠人眼发现。
+export type { RevisionEntityType } from '../../../../contracts/dist/content.contract';
+import type { RevisionEntityType } from '../../../../contracts/dist/content.contract';
 type DbClient = Prisma.TransactionClient | PrismaService;
 
 @Injectable()
@@ -26,6 +29,13 @@ export class ContentRevisionService {
         id: variant.id, sku: variant.sku, attrs: variant.attrs,
         basePrice: variant.basePrice.toString(), image: variant.image ?? null,
       })),
+    } : type === 'portfolio' ? {
+      title: entity.title, slug: entity.slug, summary: entity.summary ?? null,
+      client: entity.client ?? null, industry: entity.industry ?? null,
+      location: entity.location ?? null, year: entity.year ?? null, scale: entity.scale ?? null,
+      coverImage: entity.coverImage ?? null, images: entity.images ?? null,
+      content: entity.content, sortOrder: entity.sortOrder ?? 0,
+      translations: entity.translations ?? null,
     } : {
       title: entity.title, slug: entity.slug, excerpt: entity.excerpt ?? null,
       author: entity.author ?? null, coverImage: entity.coverImage ?? null,
@@ -117,6 +127,17 @@ export class ContentRevisionService {
           basePrice: item.basePrice, image: item.image ?? null,
         })) });
         entity = await tx.product.findUniqueOrThrow({ where: { id: entityId }, include: { variants: true } });
+      } else if (entityType === 'portfolio') {
+        entity = await tx.portfolioItem.update({ where: { id: entityId }, data: {
+          title: snapshot.title, slug: snapshot.slug, summary: snapshot.summary ?? null,
+          client: snapshot.client ?? null, industry: snapshot.industry ?? null,
+          location: snapshot.location ?? null, year: snapshot.year ?? null,
+          scale: snapshot.scale ?? null, coverImage: snapshot.coverImage ?? null,
+          images: snapshot.images ?? Prisma.JsonNull, content: snapshot.content ?? '',
+          sortOrder: typeof snapshot.sortOrder === 'number' ? snapshot.sortOrder : 0,
+          translations: snapshot.translations ?? Prisma.JsonNull,
+          revisionVersion: { increment: 1 },
+        } });
       } else {
         const [categories, tags] = await Promise.all([
           tx.postCategory.findMany({ where: { tenantId: ctx.tenantId, id: { in: this.ids(snapshot.categoryIds) } }, select: { id: true } }),
@@ -139,8 +160,15 @@ export class ContentRevisionService {
   }
 
   type(value: string): RevisionEntityType {
-    if (value === 'page' || value === 'product' || value === 'post') return value;
-    throw new BadRequestException('entityType 必须是 page/product/post');
+    if (
+      value === 'page' ||
+      value === 'product' ||
+      value === 'post' ||
+      value === 'portfolio'
+    ) {
+      return value;
+    }
+    throw new BadRequestException('entityType 必须是 page/product/post/portfolio');
   }
 
   private async assertOwned(db: DbClient, tenantId: string, type: RevisionEntityType, id: string) {
@@ -148,7 +176,11 @@ export class ContentRevisionService {
       ? await db.page.findFirst({ where: { id, tenantId }, select: { id: true } })
       : type === 'product'
         ? await db.product.findFirst({ where: { id, tenantId }, select: { id: true } })
-        : await db.post.findFirst({ where: { id, tenantId }, select: { id: true } });
+        : type === 'portfolio'
+          // 回收站里的案例也允许看历史/恢复内容版本 —— 那是两件事,
+          // 不放 deletedAt 条件,否则误删后连历史都查不到。
+          ? await db.portfolioItem.findFirst({ where: { id, tenantId }, select: { id: true } })
+          : await db.post.findFirst({ where: { id, tenantId }, select: { id: true } });
     if (!entity) throw new NotFoundException('内容不存在');
   }
 

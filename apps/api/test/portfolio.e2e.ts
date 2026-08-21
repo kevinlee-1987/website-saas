@@ -349,6 +349,89 @@ async function main() {
   const crossToken = await req('GET', '/admin/portfolio', { token: other, slug });
   check('他站 token 带本站 slug → 拒', crossToken.status === 401 || crossToken.status === 403, crossToken.status);
 
+  console.log('=== 版本历史(与 page/product/post 同一套) ===');
+  {
+    // 案例此前是四类可发布内容里**唯一没有版本时间线**的:改错了只能手工找回。
+    const item = await req('POST', '/admin/portfolio', {
+      token: owner, slug,
+      body: {
+        title: '版本历史用例 v1',
+        slug: `rev-${uniq}`,
+        summary: '第一版摘要',
+        industry: '化工',
+        content: '第一版正文',
+      },
+    });
+    check('建案例 201', item.status === 201, item.json ?? item.status);
+    const id = item.json?.id;
+
+    const list0 = await req('GET', `/admin/content-revisions/portfolio/${id}`, {
+      token: owner, slug,
+    });
+    check('版本列表 200', list0.status === 200, list0.status);
+    // 建的时候就要落基线 —— 没有它,第一次编辑后就再也回不到最初的样子。
+    check('创建即有第 1 版', (list0.json?.items ?? []).length === 1, list0.json);
+    check('动作是 CREATE', list0.json?.items?.[0]?.action === 'CREATE', list0.json?.items?.[0]);
+
+    const edit = await req('PATCH', `/admin/portfolio/${id}`, {
+      token: owner, slug,
+      // PATCH 也要带 title+slug —— 与 post/product 同一约定(见 UpsertPostDto),
+      // 局部性体现在"没传的可选字段不会被清空",不是"什么都可以不传"。
+      body: {
+        title: '版本历史用例 v2',
+        slug: `rev-${uniq}`,
+        summary: '第二版摘要',
+        content: '第二版正文',
+      },
+    });
+    check('编辑 200', edit.status === 200, edit.status);
+
+    const list1 = await req('GET', `/admin/content-revisions/portfolio/${id}`, {
+      token: owner, slug,
+    });
+    check('编辑后有两版', (list1.json?.items ?? []).length === 2, list1.json);
+
+    const diff = await req(
+      'GET',
+      `/admin/content-revisions/portfolio/${id}/diff?from=1&to=2`,
+      { token: owner, slug },
+    );
+    check('差异 200', diff.status === 200, diff.status);
+    check(
+      '差异指出标题变了',
+      JSON.stringify(diff.json ?? {}).includes('版本历史用例 v2'),
+      diff.json,
+    );
+
+    const restore = await req(
+      'POST',
+      `/admin/content-revisions/portfolio/${id}/1/restore`,
+      { token: owner, slug },
+    );
+    check('恢复成功', [200, 201].includes(restore.status), restore.json ?? restore.status);
+    const after = await req('GET', `/admin/portfolio/${id}`, { token: owner, slug });
+    check('内容回到第一版', after.json?.title === '版本历史用例 v1', after.json?.title);
+    check('摘要也回来了', after.json?.summary === '第一版摘要', after.json?.summary);
+    // 恢复是"以旧内容建新版本",不是把历史抹掉 —— 否则恢复本身就不可撤销。
+    const list2 = await req('GET', `/admin/content-revisions/portfolio/${id}`, {
+      token: owner, slug,
+    });
+    check('恢复产生第 3 版而非删除历史', (list2.json?.items ?? []).length === 3, list2.json);
+    check(
+      '记录了从哪一版恢复',
+      (list2.json?.items ?? []).some(
+      (r: any) => r.action === 'RESTORE' && r.restoredFromVersion === 1,
+    ),
+      list2.json,
+    );
+
+    // 非法类型必须被拒 —— 这个参数会进查询分支。
+    const badType = await req('GET', `/admin/content-revisions/bogus/${id}`, {
+      token: owner, slug,
+    });
+    check('非法 entityType → 400', badType.status === 400, badType.status);
+  }
+
   console.log('=== RBAC:VIEWER 不能写 ===');
   // 新租户默认 free 计划(members=1),不升配额邀请会 402 —— 这是权益系统在正常工作,
   // 不是缺陷;这里由平台侧升到 pro 后再验角色门控。

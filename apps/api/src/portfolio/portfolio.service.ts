@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ContentRevisionService } from '../content-revision/content-revision.service';
 import type { TenantContext } from '../common/contract.types';
 import type { ResolvedTenant } from '../common/request.types';
 import { assertPublishTransition } from '../common/publish-state';
@@ -62,6 +63,7 @@ export class PortfolioService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly srcsets: SrcsetService,
+    private readonly revisions: ContentRevisionService,
   ) {}
 
   // ---------- 后台 CRUD ----------
@@ -118,11 +120,25 @@ export class PortfolioService {
     dto: UpsertPortfolioItemDto,
   ): Promise<PortfolioItemDto> {
     try {
-      const row = await this.prisma.portfolioItem.create({
-        data: {
+      const row = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.portfolioItem.create({
+          data: {
+            tenantId: ctx.tenantId,
+            ...this.writableFields(dto),
+            revisionVersion: 1,
+          },
+        });
+        // 建的时候就落第 1 版:没有基线的话,第一次编辑后就再也回不到最初的样子。
+        await this.revisions.record(tx, {
           tenantId: ctx.tenantId,
-          ...this.writableFields(dto),
-        },
+          entityType: 'portfolio',
+          entityId: created.id,
+          version: created.revisionVersion,
+          actorId: ctx.userId,
+          action: 'CREATE',
+          snapshot: this.revisions.snapshot('portfolio', created),
+        });
+        return created;
       });
       return this.toDto(row);
     } catch (e) {
@@ -139,9 +155,21 @@ export class PortfolioService {
   ): Promise<PortfolioItemDto> {
     await this.assertOwned(ctx, id);
     try {
-      const row = await this.prisma.portfolioItem.update({
-        where: { id },
-        data: this.patchFields(dto),
+      const row = await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.portfolioItem.update({
+          where: { id },
+          data: { ...this.patchFields(dto), revisionVersion: { increment: 1 } },
+        });
+        await this.revisions.record(tx, {
+          tenantId: ctx.tenantId,
+          entityType: 'portfolio',
+          entityId: id,
+          version: updated.revisionVersion,
+          actorId: ctx.userId,
+          action: 'EDIT',
+          snapshot: this.revisions.snapshot('portfolio', updated),
+        });
+        return updated;
       });
       return this.toDto(row);
     } catch (e) {
@@ -208,11 +236,15 @@ export class PortfolioService {
       // 冻结快照 + 固定公开 slug:发布后继续编辑不改动线上。
       data.publishedSlug = row.slug;
       data.publishedSnapshot = this.snapshot(row);
+      // 记下线上跑的是哪一版 —— 与 page/product/post 同口径,
+      // 后台才能显示"当前线上是第 N 版",而不是只有一份没有出处的快照。
+      data.publishedRevisionVersion = row.revisionVersion;
     } else {
       // 回草稿 / 归档:下线,清掉公开快照与 slug。
       data.publishedAt = null;
       data.publishedSlug = null;
       data.publishedSnapshot = Prisma.DbNull;
+      data.publishedRevisionVersion = null;
     }
 
     try {

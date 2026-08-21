@@ -1016,29 +1016,33 @@ enum LeadActivityType {
 // 发布语义与 Page/Product/Post 一致:发布时冻结 publishedSnapshot + publishedSlug,
 // 发布后继续编辑不会改动线上,重新发布才替换。
 model PortfolioItem {
-  id                String        @id @default(cuid())
-  tenantId          String
-  title             String
-  slug              String
-  summary           String? // 一句话摘要(列表卡片 + OG 描述)
-  client            String? // 客户/业主名称(可留空:很多项目不便具名)
-  industry          String? // 所属行业(列表可按此筛选)
-  location          String? // 国家/地区
-  year              Int? // 交付年份
-  scale             String? // 规模描述(产能/数量/金额区间,自由文本)
-  coverImage        String? // 封面(列表缩略 + 详情头图 + OG)
-  images            Json? // 图集 URL 数组
-  content           String        @default("") // 正文 markdown
-  status            PublishStatus @default(DRAFT)
-  seoMetaId         String?       @unique
-  translations      Json? // 多语言覆盖:{ "en": {title,summary,content} }
-  publishedAt       DateTime?
-  publishedSlug     String?
-  publishedSnapshot Json?
-  sortOrder         Int           @default(0) // 人工置顶/排序,越大越靠前
-  deletedAt         DateTime? // 软删除(回收站)
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  id                       String        @id @default(cuid())
+  tenantId                 String
+  title                    String
+  slug                     String
+  summary                  String? // 一句话摘要(列表卡片 + OG 描述)
+  client                   String? // 客户/业主名称(可留空:很多项目不便具名)
+  industry                 String? // 所属行业(列表可按此筛选)
+  location                 String? // 国家/地区
+  year                     Int? // 交付年份
+  scale                    String? // 规模描述(产能/数量/金额区间,自由文本)
+  coverImage               String? // 封面(列表缩略 + 详情头图 + OG)
+  images                   Json? // 图集 URL 数组
+  content                  String        @default("") // 正文 markdown
+  status                   PublishStatus @default(DRAFT)
+  seoMetaId                String?       @unique
+  translations             Json? // 多语言覆盖:{ "en": {title,summary,content} }
+  publishedAt              DateTime?
+  publishedSlug            String?
+  publishedSnapshot        Json?
+  // 版本历史(与 page/product/post 同一套 ContentRevision)。
+  // 此前案例是四类可发布内容里唯一没有版本时间线的,改错了只能手工找回。
+  revisionVersion          Int           @default(0)
+  publishedRevisionVersion Int?
+  sortOrder                Int           @default(0) // 人工置顶/排序,越大越靠前
+  deletedAt                DateTime? // 软删除(回收站)
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
 
   tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   seoMeta SeoMeta? @relation(fields: [seoMetaId], references: [id])

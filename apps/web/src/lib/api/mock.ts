@@ -199,6 +199,7 @@ import type {
   AutopilotStatusDto,
   AutopilotStepDto,
   UpdateAutopilotDto,
+  GrowthDigestDto,
   CreatePortalQuoteDto,
 } from "./types";
 import { LEAD_STAGES } from "./types";
@@ -5050,6 +5051,53 @@ export const mockClient: ApiClient = {
     await delay(280);
     if (dto.enabled !== undefined) mockAutopilotEnabled = dto.enabled;
     return this.getAutopilot();
+  },
+
+  // ---- 增长: 周报 ----
+  async getGrowthDigest(): Promise<GrowthDigestDto> {
+    await delay(260);
+    // 演示数据刻意做成"有产出、有涨有跌、有一件要处理的事"的混合态:
+    // 这一屏的三种形态(报忧优先 / 报喜 / 一切正常)都要能在调样式时看到。
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    return {
+      from: day(10).slice(0, 10),
+      to: day(3).slice(0, 10),
+      // headline 由后端拼好,前端直接显示 —— mock 也照这个口径,
+      // 否则前端会养成自己拼这句话的习惯,页面和邮件就会说出两种话。
+      headline: "有 1 件事建议你尽快看一下；这周还替你发了 2 篇文章。",
+      content: {
+        published: 2,
+        pendingReview: 1,
+        latest: [
+          {
+            title: "起订量 500 件起：定制卫衣的采购条件说明",
+            publishedAt: day(2),
+            postId: "post-auto-1",
+          },
+          { title: "重磅卫衣克重怎么选", publishedAt: day(5), postId: "post-auto-2" },
+        ],
+      },
+      search: {
+        clicks: 144,
+        previousClicks: 118,
+        impressions: 3200,
+        previousImpressions: 2900,
+        gainers: [{ query: "silicone hose supplier", from: 12.4, to: 6.1 }],
+        losers: [{ query: "custom silicone tubing", from: 14.2, to: 21.6 }],
+        warmingUp: false,
+      },
+      alerts: {
+        open: 2,
+        critical: 1,
+        top: {
+          id: "alert-1",
+          title: "「silicone hose factory」完全搜不到了",
+          severity: "CRITICAL",
+        },
+      },
+      goal: { target: 1200, current: 430, projected: 921, onTrack: false },
+      aeo: { cited: 1, mentioned: 3, total: 9 },
+    };
   },
 
   async getAeoOverview(): Promise<AeoOverviewDto> {

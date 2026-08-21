@@ -7,6 +7,7 @@ import { api, USE_MOCK } from "@/lib/api";
 import type { SiteDto, ThemeConfigDto, TemplateDto } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { AutopilotCard } from "@/components/admin/AutopilotCard";
+import { WeeklyDigest } from "@/components/admin/WeeklyDigest";
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -86,6 +87,10 @@ export default function DashboardPage() {
       {/* 自动运营放在最上面:这是老板登录后最该先看到的东西 ——
           "它一直在替我干活",而不是"这里有一堆功能等你配置"。 */}
       <AutopilotCard />
+
+      {/* 托管卡说"它替我做了什么事",小结说"结果怎么样" —— 合起来才是
+          改版要卖的那句话:你不用管,而且跑得怎么样我会告诉你。 */}
+      <WeeklyDigest />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map((s) => (

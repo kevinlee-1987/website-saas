@@ -378,3 +378,10 @@ export type {
   AutopilotStatusDto,
   UpdateAutopilotDto,
 } from "@contracts/growth-autopilot.contract";
+
+// 增长周报:仪表盘第一屏的「这周它替你做了什么」。
+export type {
+  DigestArticleDto,
+  DigestMoverDto,
+  GrowthDigestDto,
+} from "@contracts/growth-digest.contract";

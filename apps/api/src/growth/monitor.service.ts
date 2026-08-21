@@ -424,6 +424,42 @@ export class MonitorService {
     return owner?.user?.email ?? null;
   }
 
+  // 供周报复用:同一份"本周 vs 上周"的按词对比,不再写第三份同样的 SQL。
+  // 沿用监测那套噪声门槛(展示量不足的词不参与) —— 一个一周只被看到 5 次的词
+  // "进步了 10 名"毫无意义,放进周报只会让老板高兴错。
+  async weeklyMovers(
+    tenantId: string,
+    limit = 3,
+  ): Promise<{
+    gainers: { query: string; from: number; to: number }[];
+    losers: { query: string; from: number; to: number }[];
+  }> {
+    const settledEnd = startOfUtcDay(daysBefore(new Date(), SYNC_LAG_DAYS - 1));
+    const curStart = daysBefore(settledEnd, WINDOW_DAYS);
+    const prevStart = daysBefore(curStart, WINDOW_DAYS);
+    const rows = await this.queryWindows(tenantId, prevStart, curStart, settledEnd);
+
+    // 只看两个窗口都有量的词:一边为 0 时"排名变化"不是变化,是出现或消失。
+    const comparable = rows.filter((r) => r.impressions > 0 && r.prevImpressions > 0);
+    const byDelta = [...comparable].sort(
+      (a, b) => a.position - a.prevPosition - (b.position - b.prevPosition),
+    );
+    const shape = (r: (typeof rows)[number]) => ({
+      query: r.query,
+      from: Number(r.prevPosition.toFixed(1)),
+      to: Number(r.position.toFixed(1)),
+    });
+    return {
+      // position 越小越好:排在最前的是进步最多的。
+      gainers: byDelta.filter((r) => r.position < r.prevPosition - 1).slice(0, limit).map(shape),
+      losers: byDelta
+        .filter((r) => r.position > r.prevPosition + 1)
+        .slice(-limit)
+        .reverse()
+        .map(shape),
+    };
+  }
+
   // ---------- 窗口聚合 ----------
 
   private async siteWindows(tenantId: string, prevStart: Date, curStart: Date, end: Date) {

@@ -10,6 +10,8 @@ import {
 } from './gsc.schedule';
 import { AutopilotService } from './autopilot.service';
 import { AdminAutopilotController } from './admin-autopilot.controller';
+import { DigestService } from './digest.service';
+import { AdminDigestController } from './admin-digest.controller';
 import { AeoService } from './aeo.service';
 import { AeoClient } from './aeo.client';
 import { AdminAeoController } from './admin-aeo.controller';
@@ -46,6 +48,7 @@ import { PlatformGscController } from './platform-gsc.controller';
     AeoScheduleService,
     AutopilotService,
     AutopilotScheduleService,
+    DigestService,
   ],
   controllers: [
     AdminInsightsController,
@@ -54,6 +57,7 @@ import { PlatformGscController } from './platform-gsc.controller';
     AdminMonitorController,
     AdminAeoController,
     AdminAutopilotController,
+    AdminDigestController,
   ],
   exports: [GscService, ContentPlanService, MonitorService, AeoService, AutopilotService],
 })

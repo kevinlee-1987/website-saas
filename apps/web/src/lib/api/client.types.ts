@@ -191,6 +191,7 @@ import type {
   SuggestAeoQuestionsResultDto,
   AutopilotStatusDto,
   UpdateAutopilotDto,
+  GrowthDigestDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -580,4 +581,7 @@ export interface ApiClient {
   // ---- 增长: 自动托管 (读 VIEWER+;开关 ADMIN+) ----
   getAutopilot(): Promise<AutopilotStatusDto>;
   updateAutopilot(dto: UpdateAutopilotDto): Promise<AutopilotStatusDto>;
+
+  // ---- 增长: 周报(仪表盘第一屏,只读) ----
+  getGrowthDigest(): Promise<GrowthDigestDto>;
 }

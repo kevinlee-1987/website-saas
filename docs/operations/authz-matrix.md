@@ -9,7 +9,7 @@
 >
 > 矩阵与真实响应的一致性由 `apps/api/test/authz-matrix.e2e.ts` 断言(每类角色实打实发请求)。
 
-共 235 条路由。
+共 236 条路由。
 
 ## 元数据看不见的门控(人工维护)
 
@@ -70,7 +70,7 @@
 | POST | `/auth/mfa/setup` | 任何已认证身份 | — | AuthController |
 | GET | `/auth/mfa/status` | 任何已认证身份 | — | AuthController |
 
-## 租户后台(JwtAuthGuard + TenantRoleGuard)(156)
+## 租户后台(JwtAuthGuard + TenantRoleGuard)(157)
 
 | 方法 | 路径 | 允许角色 | 模块门控 | 控制器 |
 | --- | --- | --- | --- | --- |
@@ -149,6 +149,7 @@
 | GET | `/admin/forms/:id` | EDITOR / ADMIN / OWNER | forms | AdminFormController |
 | PATCH | `/admin/forms/:id` | EDITOR / ADMIN / OWNER | forms | AdminFormController |
 | GET | `/admin/forms/:id/submissions` | ADMIN / OWNER | forms | AdminFormController |
+| GET | `/admin/growth/digest` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminDigestController |
 | POST | `/admin/insights/connect` | ADMIN / OWNER | — | AdminInsightsController |
 | GET | `/admin/insights/opportunities` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminInsightsController |
 | GET | `/admin/insights/overview` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminInsightsController |

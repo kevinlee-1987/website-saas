@@ -64,3 +64,10 @@ export type {
   AutopilotStatusDto,
   UpdateAutopilotDto,
 } from '../../../../contracts/dist/growth-autopilot.contract';
+
+// 增长周报:仪表盘第一屏的「这周它替你做了什么」。
+export type {
+  DigestArticleDto,
+  DigestMoverDto,
+  GrowthDigestDto,
+} from '../../../../contracts/dist/growth-digest.contract';

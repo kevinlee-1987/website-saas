@@ -189,6 +189,7 @@ import type {
   SuggestAeoQuestionsResultDto,
   AutopilotStatusDto,
   UpdateAutopilotDto,
+  GrowthDigestDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -1153,4 +1154,7 @@ export const realClient: ApiClient = {
   getAutopilot: () => request<AutopilotStatusDto>("/admin/autopilot"),
   updateAutopilot: (dto: UpdateAutopilotDto) =>
     request<AutopilotStatusDto>("/admin/autopilot", { method: "PATCH", body: dto }),
+
+  // ---- 增长: 周报 ----
+  getGrowthDigest: () => request<GrowthDigestDto>("/admin/growth/digest"),
 };

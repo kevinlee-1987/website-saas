@@ -340,3 +340,16 @@ export type {
   TopicListDto,
   PlanTopicsResultDto,
 } from "@contracts/growth-content.contract";
+
+// 增长第三期:监测与提醒(下滑预警 + 目标跟踪)。
+export type {
+  GrowthAlertKind,
+  GrowthAlertSeverity,
+  GrowthAlertStatus,
+  GrowthAlertDto,
+  GrowthAlertListQuery,
+  GrowthAlertListDto,
+  GrowthMonitorDto,
+  UpdateGrowthMonitorDto,
+  GoalProgressDto,
+} from "@contracts/growth-monitor.contract";

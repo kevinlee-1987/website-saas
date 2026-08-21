@@ -9,7 +9,7 @@
 >
 > 矩阵与真实响应的一致性由 `apps/api/test/authz-matrix.e2e.ts` 断言(每类角色实打实发请求)。
 
-共 221 条路由。
+共 225 条路由。
 
 ## 元数据看不见的门控(人工维护)
 
@@ -70,7 +70,7 @@
 | POST | `/auth/mfa/setup` | 任何已认证身份 | — | AuthController |
 | GET | `/auth/mfa/status` | 任何已认证身份 | — | AuthController |
 
-## 租户后台(JwtAuthGuard + TenantRoleGuard)(142)
+## 租户后台(JwtAuthGuard + TenantRoleGuard)(146)
 
 | 方法 | 路径 | 允许角色 | 模块门控 | 控制器 |
 | --- | --- | --- | --- | --- |
@@ -158,6 +158,10 @@
 | POST | `/admin/members/invite` | OWNER | — | AdminMemberController |
 | PATCH | `/admin/members/password` | OWNER | — | AdminMemberController |
 | PATCH | `/admin/members/role` | OWNER | — | AdminMemberController |
+| GET | `/admin/monitor` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminMonitorController |
+| PATCH | `/admin/monitor` | ADMIN / OWNER | — | AdminMonitorController |
+| GET | `/admin/monitor/alerts` | VIEWER / EDITOR / ADMIN / OWNER | — | AdminMonitorController |
+| POST | `/admin/monitor/alerts/:id/acknowledge` | EDITOR / ADMIN / OWNER | — | AdminMonitorController |
 | GET | `/admin/orders` | VIEWER / EDITOR / ADMIN / OWNER | quote | AdminOrderController |
 | GET | `/admin/orders/:id` | VIEWER / EDITOR / ADMIN / OWNER | quote | AdminOrderController |
 | PATCH | `/admin/orders/:id` | ADMIN / OWNER | quote | AdminOrderController |

@@ -84,6 +84,8 @@ model Tenant {
   aiCredits         Int                @default(0) // AI 额度余额(credits;平台/销售充值,调用扣减)
   contentAutomation ContentAutomation?
   topicCandidates   TopicCandidate[]
+  growthMonitor     GrowthMonitor?
+  growthAlerts      GrowthAlert[]
 
   @@index([status])
   @@index([resellerId])
@@ -1201,4 +1203,74 @@ model TopicCandidate {
   @@unique([tenantId, sourceQuery])
   @@index([tenantId, status])
   @@index([tenantId, createdAt])
+}
+
+// ===========================================================================
+// 增长第三期:监测与提醒(流量/关键词下滑预警 + 目标跟踪)
+// ===========================================================================
+
+enum GrowthAlertKind {
+  TRAFFIC_DROP // 站点整体进站点击下滑
+  KEYWORD_DROP // 某个词排名明显变差
+  KEYWORD_LOST // 某个原本有量的词彻底没量了
+  PAGE_LOST // 某个页面流量归零(常见于页面挂了或被取消收录)
+  GOAL_AT_RISK // 按当前速度,本月目标要落空
+}
+
+enum GrowthAlertSeverity {
+  WARNING // 值得看一眼
+  CRITICAL // 大概率是真出问题了,要尽快处理
+}
+
+enum GrowthAlertStatus {
+  OPEN
+  ACKNOWLEDGED // 老板看过了,先不处理
+  RESOLVED // 指标已回升,系统自动关闭
+}
+
+// 每租户一份监测配置。
+model GrowthMonitor {
+  id                 String    @id @default(cuid())
+  tenantId           String    @unique
+  // 默认开启:老板不会主动去开,而"掉了有人告诉我"恰恰是他最需要的东西。
+  enabled            Boolean   @default(true)
+  // 收件人;为空则发给租户 OWNER。
+  notifyEmail        String?
+  // 月度进站点击目标(可空=不设目标)。设了才会做进度跟踪与 GOAL_AT_RISK 预警。
+  monthlyClickTarget Int?
+  lastCheckedAt      DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model GrowthAlert {
+  id             String              @id @default(cuid())
+  tenantId       String
+  kind           GrowthAlertKind
+  severity       GrowthAlertSeverity
+  status         GrowthAlertStatus   @default(OPEN)
+  // 去重键(kind + 对象,如 KEYWORD_DROP:silicone hose)。
+  // 同一个问题只留一条并累加出现次数,而不是每天新建一条 ——
+  // 否则一周后列表里全是同一件事的 7 条重复,老板直接不看了。
+  dedupeKey      String
+  title          String
+  // 人话说明 + 建议动作。读者是不看数据的老板,不能只甩一个百分比。
+  body           String
+  // 判定当时的指标快照(前后两窗口的值),供前端展示与事后复查。
+  metrics        Json?
+  occurrences    Int                 @default(1)
+  firstSeenAt    DateTime            @default(now())
+  lastSeenAt     DateTime            @default(now())
+  // 上次发过邮件的时间。冷却期靠它,避免同一问题反复打扰。
+  notifiedAt     DateTime?
+  acknowledgedAt DateTime?
+  resolvedAt     DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, dedupeKey])
+  @@index([tenantId, status, severity])
+  @@index([tenantId, lastSeenAt])
 }

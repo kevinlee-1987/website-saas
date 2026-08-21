@@ -3,6 +3,8 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { GscService } from './gsc.service';
 import { ContentPlanService } from './content-plan.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { MonitorService } from './monitor.service';
+import { JobQueueService } from '../jobs/job-queue.service';
 
 // 周期调度。只负责**入队**,不在 tick 里直接拉数据 ——
 // 几百个站串行拉会把单次 tick 拖死,而且失败无法单独重试。
@@ -60,6 +62,31 @@ export class ContentScheduleService {
         // 单个租户失败不能影响其他租户 —— 这是跨租户任务的基本要求。
         this.logger.warn(`租户 ${t.tenantId} 周度选题失败: ${String(e)}`);
       }
+    }
+  }
+}
+
+// 下滑监测调度(增长第三期)。
+@Injectable()
+export class MonitorScheduleService {
+  private readonly logger = new Logger(MonitorScheduleService.name);
+
+  constructor(
+    private readonly monitor: MonitorService,
+    private readonly jobs: JobQueueService,
+  ) {}
+
+  // 每天检测一次。数据是按天沉淀的,天级足够;
+  // 而真出问题时(页面挂了、被降权)老板需要尽快知道,周级太迟。
+  // 频繁误报的风险不在这里防 —— 在 alert-rules 的阈值和这里的去重/冷却里防。
+  @Cron(CronExpression.EVERY_DAY_AT_6AM)
+  async dailyCheck(): Promise<void> {
+    if (process.env.JOB_WORKER_DISABLED === '1') return;
+    try {
+      const n = await this.monitor.enqueueDailyCheck(this.jobs);
+      if (n > 0) this.logger.log(`下滑监测:已入队 ${n} 个站点`);
+    } catch (e) {
+      this.logger.warn(`下滑监测入队失败: ${String(e)}`);
     }
   }
 }

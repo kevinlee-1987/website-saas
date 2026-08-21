@@ -27,3 +27,16 @@ export type {
   TopicListDto,
   PlanTopicsResultDto,
 } from '../../../../contracts/dist/growth-content.contract';
+
+// 第三期:监测与提醒。同样纯再导出。
+export type {
+  GrowthAlertKind,
+  GrowthAlertSeverity,
+  GrowthAlertStatus,
+  GrowthAlertDto,
+  GrowthAlertListQuery,
+  GrowthAlertListDto,
+  GrowthMonitorDto,
+  UpdateGrowthMonitorDto,
+  GoalProgressDto,
+} from '../../../../contracts/dist/growth-monitor.contract';

@@ -75,6 +75,8 @@ export const NAV_GROUPS: NavGroup[] = [
       // 自动写文章:读放 VIEWER,改配置在页面内按 ADMIN 门控(后端也卡 ADMIN)。
       // 不做 module 门控:它产出的是文章,而文章模块几乎所有站点都开。
       { href: "/admin/content-automation", label: "自动写文章", icon: "robot", minRoles: ALL, enabled: true },
+      // 网站体检:掉了主动提醒。同样不做 module 门控,任何站点都可能出问题。
+      { href: "/admin/monitor", label: "网站体检", icon: "pulse", minRoles: ALL, enabled: true },
     ],
   },
   {
@@ -130,6 +132,8 @@ export const ICONS: Record<string, string> = {
   chart: "M3 3v18h18M7 15l3-4 3 3 5-7",
   // robot — 内容自动化(站点自己写文章)。
   robot: "M12 2v3M7 8h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM9 13h.01M15 13h.01M9 17h6",
+  // pulse — 网站体检(异常预警)。
+  pulse: "M3 12h4l2-7 4 14 2-7h6",
   image: "M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6",
   invoice: "M6 2h9l5 5v15H6zM15 2v5h5M9 13h6M9 17h6M9 9h2",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11",

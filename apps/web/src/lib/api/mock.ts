@@ -184,6 +184,11 @@ import type {
   PlanTopicsResultDto,
   TopicStatus,
   FactRefDto,
+  GrowthAlertDto,
+  GrowthAlertListQuery,
+  GrowthAlertListDto,
+  GrowthMonitorDto,
+  UpdateGrowthMonitorDto,
   CreatePortalQuoteDto,
 } from "./types";
 import { LEAD_STAGES } from "./types";
@@ -1819,6 +1824,78 @@ let mockTopics: TopicReviewDto[] = [
       "最小起订量为 500 件[[f2]]。\n\n" +
       "此外,我们的工厂年产能达到 200 万件,交付从未延误。",
     factsUsed: MOCK_FACTS,
+  },
+];
+
+
+// ---------------------------------------------------------------------------
+// 增长第三期 mock:监测与提醒
+//
+// 示例数据刻意做成"有轻有重、有已解决"的混合态:UI 的重点是让老板一眼分出
+// 哪条要马上处理、哪条只是看一眼,所以调样式时必须同时看得到三种状态。
+// 每条 body 都是人话 + 下一步动作,不是干巴巴的百分比 —— 这是产品要求而非文案偏好。
+// ---------------------------------------------------------------------------
+let mockMonitor: GrowthMonitorDto = {
+  enabled: true,
+  monthlyClickTarget: 1200,
+};
+
+let mockAlerts: GrowthAlertDto[] = [
+  {
+    id: "alert-1",
+    kind: "KEYWORD_LOST",
+    severity: "CRITICAL",
+    status: "OPEN",
+    title: "「silicone hose factory」完全搜不到了",
+    body:
+      "上一周这个词还给你带来 320 次曝光，最近 7 天一次都没有了。" +
+      "这种情况通常是对应页面被删了、网址改了，或者被搜索引擎取消收录。建议先确认那个页面还在不在。",
+    metrics: { query: "silicone hose factory", previousImpressions: 320 },
+    occurrences: 2,
+    firstSeenAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    lastSeenAt: new Date(Date.now() - 3600_000).toISOString(),
+  },
+  {
+    id: "alert-2",
+    kind: "TRAFFIC_DROP",
+    severity: "WARNING",
+    status: "OPEN",
+    title: "进站访问量在下降",
+    body:
+      "最近 7 天从搜索进来的人比上一周少了 34%（218 次 → 144 次）。" +
+      "可以先看看是哪些词的排名掉了，针对性补一篇内容。",
+    metrics: { currentClicks: 144, previousClicks: 218, dropPercent: 34 },
+    occurrences: 1,
+    firstSeenAt: new Date(Date.now() - 86_400_000).toISOString(),
+    lastSeenAt: new Date(Date.now() - 3600_000).toISOString(),
+  },
+  {
+    id: "alert-3",
+    kind: "KEYWORD_DROP",
+    severity: "WARNING",
+    status: "ACKNOWLEDGED",
+    title: "「custom silicone tubing」排名掉了",
+    body:
+      "这个词的平均位置从第 14.2 位掉到第 21.6 位。建议看看对应页面的内容是不是该更新了。",
+    metrics: { query: "custom silicone tubing", position: 21.6, previousPosition: 14.2 },
+    occurrences: 5,
+    firstSeenAt: new Date(Date.now() - 6 * 86_400_000).toISOString(),
+    lastSeenAt: new Date(Date.now() - 3600_000).toISOString(),
+  },
+  {
+    id: "alert-4",
+    kind: "PAGE_LOST",
+    severity: "CRITICAL",
+    status: "RESOLVED",
+    title: "有个页面突然没流量了",
+    body:
+      "/site/products/medical-tubing 上一周还带来 26 次访问，最近 7 天完全没有了。" +
+      "请确认这个页面还能正常打开、网址没有改过。",
+    metrics: { page: "/site/products/medical-tubing", previousClicks: 26 },
+    occurrences: 3,
+    firstSeenAt: new Date(Date.now() - 12 * 86_400_000).toISOString(),
+    lastSeenAt: new Date(Date.now() - 5 * 86_400_000).toISOString(),
+    resolvedAt: new Date(Date.now() - 4 * 86_400_000).toISOString(),
   },
 ];
 
@@ -4649,6 +4726,89 @@ export const mockClient: ApiClient = {
     t.publishedAt = new Date().toISOString();
     const { annotatedBody: _a, factsUsed: _f, ...rest } = t;
     return rest;
+  },
+
+  // ---- 增长: 监测与提醒 ----
+  async getMonitor(): Promise<GrowthMonitorDto> {
+    await delay(180);
+    const blockedReason =
+      gscConn.status === "ACTIVE"
+        ? undefined
+        : "需要先接入搜索数据，否则没有可监测的指标。";
+    const target = mockMonitor.monthlyClickTarget;
+    return {
+      ...mockMonitor,
+      blockedReason,
+      lastCheckedAt: new Date(Date.now() - 3600_000).toISOString(),
+      progress:
+        target && !blockedReason
+          ? {
+              target,
+              current: 430,
+              // 按当前速度外推整月 —— 和后端同口径,不是另编一个数。
+              projected: Math.round((430 / 14) * 30),
+              daysElapsed: 14,
+              daysInMonth: 30,
+              onTrack: Math.round((430 / 14) * 30) >= target,
+            }
+          : undefined,
+    };
+  },
+
+  async updateMonitor(dto: UpdateGrowthMonitorDto): Promise<GrowthMonitorDto> {
+    await delay(300);
+    if (dto.notifyEmail !== undefined && dto.notifyEmail) {
+      if (!/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(dto.notifyEmail)) {
+        throw new Error("邮箱格式不对");
+      }
+    }
+    if (
+      dto.monthlyClickTarget !== undefined &&
+      dto.monthlyClickTarget !== null &&
+      (!Number.isInteger(dto.monthlyClickTarget) || dto.monthlyClickTarget < 1)
+    ) {
+      throw new Error("月度目标要是正整数");
+    }
+    mockMonitor = {
+      ...mockMonitor,
+      ...(dto.enabled !== undefined ? { enabled: dto.enabled } : {}),
+      ...(dto.notifyEmail !== undefined ? { notifyEmail: dto.notifyEmail ?? undefined } : {}),
+      ...(dto.monthlyClickTarget !== undefined
+        ? { monthlyClickTarget: dto.monthlyClickTarget ?? undefined }
+        : {}),
+    };
+    return this.getMonitor();
+  },
+
+  async listAlerts(params?: GrowthAlertListQuery): Promise<GrowthAlertListDto> {
+    await delay(240);
+    // 默认不显示已解决的:老板打开页面要看的是"现在有什么事",不是历史。
+    let rows = params?.status
+      ? mockAlerts.filter((a) => a.status === params.status)
+      : mockAlerts.filter((a) => a.status !== "RESOLVED");
+    // 严重的排前面,同级按最近一次出现 —— 与后端排序一致。
+    rows = [...rows].sort((a, b) => {
+      if (a.severity !== b.severity) return a.severity === "CRITICAL" ? -1 : 1;
+      return b.lastSeenAt.localeCompare(a.lastSeenAt);
+    });
+    const pageSize = Math.min(Math.max(1, params?.pageSize ?? 20), 100);
+    const page = Math.max(1, params?.page ?? 1);
+    const start = (page - 1) * pageSize;
+    return {
+      items: rows.slice(start, start + pageSize),
+      total: rows.length,
+      page,
+      pageSize,
+      openCount: mockAlerts.filter((a) => a.status === "OPEN").length,
+    };
+  },
+
+  async acknowledgeAlert(id: string): Promise<GrowthAlertDto> {
+    await delay(220);
+    const a = mockAlerts.find((x) => x.id === id);
+    if (!a) throw new NotFoundError("提醒不存在");
+    a.status = "ACKNOWLEDGED";
+    return { ...a };
   },
 };
 

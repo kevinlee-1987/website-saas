@@ -179,6 +179,11 @@ import type {
   TopicListQuery,
   TopicListDto,
   PlanTopicsResultDto,
+  GrowthAlertDto,
+  GrowthAlertListQuery,
+  GrowthAlertListDto,
+  GrowthMonitorDto,
+  UpdateGrowthMonitorDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -547,4 +552,10 @@ export interface ApiClient {
   planTopics(limit?: number): Promise<PlanTopicsResultDto>;
   rejectTopic(id: string): Promise<TopicCandidateDto>;
   approveTopic(id: string): Promise<TopicCandidateDto>;
+
+  // ---- 增长: 监测与提醒 (读 VIEWER+;标记已知悉 EDITOR+;改配置 ADMIN+) ----
+  getMonitor(): Promise<GrowthMonitorDto>;
+  updateMonitor(dto: UpdateGrowthMonitorDto): Promise<GrowthMonitorDto>;
+  listAlerts(params?: GrowthAlertListQuery): Promise<GrowthAlertListDto>;
+  acknowledgeAlert(id: string): Promise<GrowthAlertDto>;
 }

@@ -177,6 +177,11 @@ import type {
   TopicListQuery,
   TopicListDto,
   PlanTopicsResultDto,
+  GrowthAlertDto,
+  GrowthAlertListQuery,
+  GrowthAlertListDto,
+  GrowthMonitorDto,
+  UpdateGrowthMonitorDto,
   CreatePortalQuoteDto,
 } from "./types";
 
@@ -1108,6 +1113,18 @@ export const realClient: ApiClient = {
   approveTopic: (id: string) =>
     request<TopicCandidateDto>(
       `/admin/content-automation/topics/${encodeURIComponent(id)}/approve`,
+      { method: "POST" },
+    ),
+
+  // ---- 增长: 监测与提醒 ----
+  getMonitor: () => request<GrowthMonitorDto>("/admin/monitor"),
+  updateMonitor: (dto: UpdateGrowthMonitorDto) =>
+    request<GrowthMonitorDto>("/admin/monitor", { method: "PATCH", body: dto }),
+  listAlerts: (params) =>
+    request<GrowthAlertListDto>(`/admin/monitor/alerts${insightsQs(params)}`),
+  acknowledgeAlert: (id: string) =>
+    request<GrowthAlertDto>(
+      `/admin/monitor/alerts/${encodeURIComponent(id)}/acknowledge`,
       { method: "POST" },
     ),
 };

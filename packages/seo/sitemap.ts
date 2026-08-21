@@ -97,6 +97,36 @@ export function generateSitemap(input: SitemapInput): string {
     .concat('\n');
 }
 
+// ---------- sitemap index ----------
+// 单个 sitemap 有 50000 条 URL / 50MB 的硬上限,超了搜索引擎直接不收。
+// 内容一多就必须拆成多个分片 + 一个索引文件指向它们。
+//
+// 之前的做法是每类取前 25000 条然后**静默截断**(只打一条 warn):
+// 站点内容一多,后面的页面就永远不会被收录,而且没有任何对外迹象 ——
+// 客户只会觉得"我发的东西 Google 搜不到",查不到原因。
+export function generateSitemapIndex(input: {
+  /** 各分片的完整 URL */
+  sitemaps: { loc: string; lastmod?: string }[];
+}): string {
+  const nodes = input.sitemaps
+    .map((s) => {
+      const bits = [`    <loc>${escapeXml(s.loc)}</loc>`];
+      if (s.lastmod) bits.push(`    <lastmod>${escapeXml(s.lastmod)}</lastmod>`);
+      return ['  <sitemap>', ...bits, '  </sitemap>'].join('\n');
+    })
+    .join('\n');
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    nodes,
+    '</sitemapindex>',
+  ]
+    .filter((l) => l !== '')
+    .join('\n')
+    .concat('\n');
+}
+
 // ---------- robots.txt ----------
 export function generateRobots(input: RobotsInput): string {
   const { site } = input;

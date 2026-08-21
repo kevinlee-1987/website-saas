@@ -230,12 +230,29 @@ const PROMPT_LEAK_MARKERS: RegExp[] = [
   /\b(my|the)\s+system\s+prompt\s+(is|says)\b/gi,
 ];
 
+// 审核串在响应链路上,超时要短:慢一秒就是客户等一秒。
+const MODERATION_TIMEOUT_MS = 4000;
+// 送审文本上限。审核只需要看内容本身,不必把整段上下文外传。
+const MODERATION_MAX_CHARS = 4000;
+
 @Injectable()
 export class AiSafetyService {
   private readonly logger = new Logger(AiSafetyService.name);
 
-  // 真实 moderation API key(env)。有则后续走真实 API;当前实现先返回 null 占位走启发式。
-  private readonly moderationKey = process.env.AI_MODERATION_API_KEY?.trim() || null;
+  // 真实 moderation API key。专用 key 优先;没配就复用 OPENAI_API_KEY ——
+  // OpenAI 的 /v1/moderations 是免费端点,已经有 OpenAI key 却不用它做审核没有道理,
+  // 而且"默认更安全"比"默认省事"重要。
+  private get moderationKey(): string | null {
+    // 测试要确定性:AI_FORCE_STUB 下不打任何真实 API,与其他 provider 同口径。
+    if (process.env.NODE_ENV !== 'production' && process.env.AI_FORCE_STUB === '1') {
+      return null;
+    }
+    return (
+      process.env.AI_MODERATION_API_KEY?.trim() ||
+      process.env.OPENAI_API_KEY?.trim() ||
+      null
+    );
+  }
 
   // 审核模型输出。命中有害内容或疑似 prompt 泄露 → allowed:false(调用方降级/兜底)。
   // env 有 key 时优先走真实 moderation API(留接口);失败/无 key 回退启发式。
@@ -247,14 +264,18 @@ export class AiSafetyService {
       return { allowed: true, categories: [] };
     }
 
-    // 真实 API 优先(env 有 key)。当前留接口:真实实现接入前回退启发式,
-    // 保证行为可预期且不阻断业务。接入真实 API 时在此 await 调用并合并 categories。
+    // 启发式永远要跑,不能因为接了真实 API 就跳过 ——
+    // OpenAI moderation 管的是有害内容,**不管 prompt 泄露**(那是公开客服最要防的一类)。
+    // 只用真实 API 的结论等于把这层防护丢掉了,反而比不接更不安全。
+    const heuristic = this.heuristicModeration(text, kind);
+
     if (this.moderationKey) {
-      const real = await this.callRealModeration(text, kind);
-      if (real) return real;
+      const real = await this.callRealModeration(text);
+      // 调用失败返回 null → 只用启发式(降级,不阻断业务)。
+      if (real) return mergeModeration(heuristic, real);
     }
 
-    return this.heuristicModeration(text, kind);
+    return heuristic;
   }
 
   // 同步启发式扫描(供流式逐段防护用):不走真实 API,纯启发式即时判定。
@@ -297,21 +318,68 @@ export class AiSafetyService {
   }
 
   // 真实 moderation API 接入点(预留)。返回 null = 未接入/调用失败 → 调用方回退启发式。
-  // 接入时:用 this.moderationKey 调用(如 OpenAI moderations),映射为 ModerationResult。
-  // 任何异常都吞掉返回 null(审核失败绝不阻断业务,回退启发式)。
-  private async callRealModeration(
-    _text: string,
-    _kind: ModerationKind,
-  ): Promise<ModerationResult | null> {
+  // OpenAI /v1/moderations(免费端点)。
+  //
+  // 返回 null = 没接/调用失败 → 调用方只用启发式。这个失效方向是**有意**的:
+  // 审核服务抖动不该让客户的站点客服整个停摆;而且退回的是启发式,
+  // 不是"全部放行" —— 仍有一层兜底。
+  //
+  // 超时压得很短:审核串在响应链路上,慢一秒就是客户等一秒。
+  private async callRealModeration(text: string): Promise<ModerationResult | null> {
+    const key = this.moderationKey;
+    if (!key) return null;
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), MODERATION_TIMEOUT_MS);
     try {
-      // TODO(接真实 API):此处用 this.moderationKey 调用第三方 moderation,
-      // 把结果映射为 { allowed, categories }。未接入前返回 null 走启发式。
-      return null;
+      const res = await fetch('https://api.openai.com/v1/moderations', {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: {
+          authorization: `Bearer ${key}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: process.env.AI_MODERATION_MODEL ?? 'omni-moderation-latest',
+          // 只送待审文本本身,且截断 —— 不把整段上下文外传。
+          input: text.slice(0, MODERATION_MAX_CHARS),
+        }),
+      });
+      if (!res.ok) {
+        this.logger.warn(`moderation API 返回 ${res.status},回退启发式`);
+        return null;
+      }
+      const data: any = await res.json();
+      const result = data?.results?.[0];
+      if (!result) return null;
+
+      // 只收下被标记的类别名,不透传分数 —— 分数进日志没用,还多一份外部结构耦合。
+      const categories = Object.entries(result.categories ?? {})
+        .filter(([, hit]) => hit === true)
+        .map(([name]) => name);
+
+      return { allowed: result.flagged !== true, categories };
     } catch (e) {
+      // 超时/网络异常都吞掉:审核失败绝不阻断业务。
       this.logger.warn(`真实 moderation 调用失败,回退启发式: ${String(e)}`);
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   }
+}
+
+// 两路审核取并集:任何一路判定不允许,结果就是不允许。
+// 单独抽出来是为了能直接单测 —— 这是"接了真实 API 反而丢掉 prompt 泄露防护"
+// 那个坑的唯一守门人。
+export function mergeModeration(
+  a: ModerationResult,
+  b: ModerationResult,
+): ModerationResult {
+  return {
+    allowed: a.allowed && b.allowed,
+    categories: [...new Set([...a.categories, ...b.categories])],
+  };
 }
 
 // 正则元字符转义(用于动态构造折叠占位的正则)。

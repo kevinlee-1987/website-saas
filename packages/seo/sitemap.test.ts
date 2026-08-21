@@ -2,7 +2,12 @@
 // 纯函数单测,不依赖服务器 / DB。运行: npx tsx packages/seo/sitemap.test.ts
 // 覆盖:URL 正确包含、PUBLISHED 过滤(noIndex)、XML 转义、hreflang 输出、canonical 防重复、robots。
 
-import { generateSitemap, generateRobots, escapeXml } from './index';
+import {
+  generateSitemap,
+  generateSitemapIndex,
+  generateRobots,
+  escapeXml,
+} from './index';
 import type { SitemapEntry } from './index';
 
 let pass = 0;
@@ -133,6 +138,45 @@ check(
 const robotsBlocked = generateRobots({ site: { baseUrl }, allowIndexing: false });
 check('整站不收录时 Disallow /', robotsBlocked.includes('Disallow: /'));
 check('整站不收录时无 Allow', !robotsBlocked.includes('Allow: /'), robotsBlocked);
+
+console.log('=== sitemap index(分片) ===');
+{
+  // 单个 sitemap 有 50000 条 / 50MB 硬上限。以前的做法是每类取前 25000 条
+  // 然后**静默截断** —— 内容一多,后面的页面永远不会被收录,而且毫无对外迹象,
+  // 客户只会觉得"我发的东西 Google 搜不到",根本查不到原因。
+  const idx = generateSitemapIndex({
+    sitemaps: [
+      { loc: 'https://demo.example.com/site/sitemap-posts-1.xml' },
+      { loc: 'https://demo.example.com/site/sitemap-posts-2.xml', lastmod: '2026-08-01' },
+    ],
+  });
+  check('是 sitemapindex 而非 urlset', idx.includes('<sitemapindex'), idx);
+  check('不含 urlset', !idx.includes('<urlset'), idx);
+  check('列出第一个分片', idx.includes('sitemap-posts-1.xml'), idx);
+  check('列出第二个分片', idx.includes('sitemap-posts-2.xml'), idx);
+  check('lastmod 可选', idx.includes('<lastmod>2026-08-01</lastmod>'), idx);
+  check(
+    '声明了命名空间',
+    idx.includes('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'),
+    idx,
+  );
+}
+{
+  // URL 里的 & 必须转义,否则整个 XML 解析失败,搜索引擎会直接丢弃这份 sitemap。
+  const idx = generateSitemapIndex({
+    sitemaps: [{ loc: 'https://demo.example.com/site/sitemap.xml?a=1&b=2' }],
+  });
+  check('URL 里的 & 被转义', idx.includes('&amp;b=2'), idx);
+  check('不残留裸 &', !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(idx), idx);
+}
+{
+  const idx = generateSitemapIndex({ sitemaps: [] });
+  check(
+    '空分片列表仍是合法 XML',
+    idx.includes('<sitemapindex') && idx.includes('</sitemapindex>'),
+    idx,
+  );
+}
 
 console.log('\n========================================');
 console.log(`结果: ${pass} 通过, ${fail} 失败`);

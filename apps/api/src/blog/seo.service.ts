@@ -9,6 +9,7 @@ import type { TenantContext } from '../common/contract.types';
 import {
   generateRobots,
   generateSitemap,
+  generateSitemapIndex,
   type SitemapEntry,
 } from '../../../../packages/seo/dist';
 import { AttachSeoDto } from './dto';
@@ -20,7 +21,16 @@ import {
 } from './seo-sanitize';
 
 // P2-5:单个 sitemap 文件 URL 上限(协议上限 5 万)。MVP 各类型各封顶,超量记日志提示。
-const SITEMAP_TYPE_CAP = 25_000;
+// 每个分片的 URL 条数。单个 sitemap 的硬上限是 50000 条 / 50MB,
+// 取 10000 是给带 hreflang 的长条目留足体积余量,同时让每个文件小、抓取快。
+const SITEMAP_SHARD_SIZE = 10_000;
+// 总量不超过这个数就还是出一个扁平 sitemap —— 绝大多数站点属于此列,
+// 没必要让它们多一跳索引。
+const SITEMAP_FLAT_MAX = SITEMAP_SHARD_SIZE;
+
+// 可收录的四类内容。顺序即分片命名顺序,改动会让已提交给搜索引擎的分片 URL 失效。
+const SITEMAP_TYPES = ['pages', 'posts', 'products', 'portfolio'] as const;
+export type SitemapType = (typeof SITEMAP_TYPES)[number];
 
 // 前台 storefront 挂在 /site 下(canonical 也是 `https://{host}/site/...`)。
 // sitemap / robots 的路径必须带这个前缀 —— 否则条目全部指向 404,且与 canonical 不一致时
@@ -121,8 +131,149 @@ export class SeoService {
   }
 
   // ---------- GET /site/sitemap.xml ----------
-  // 聚合「当前租户」全部 status=PUBLISHED 的 Post + Product。绝不跨租户。
+  // 内容不多时出扁平 sitemap;超过一个分片的量就出 **sitemap index**,
+  // 指向 /site/sitemap-{类型}-{页码}.xml。
+  //
+  // 以前是每类取前 25000 条然后静默截断(只打一条 warn)。那意味着内容一多,
+  // 后面的页面永远不会被收录,而且没有任何对外迹象 ——
+  // 客户只会觉得"我发的东西 Google 搜不到",根本查不到原因。
   async buildSitemap(tenantId: string, baseUrl: string): Promise<string> {
+    const counts = await this.publishedCounts(tenantId);
+    const total = SITEMAP_TYPES.reduce((n, t) => n + counts[t], 0);
+
+    if (total > SITEMAP_FLAT_MAX) {
+      const sitemaps: { loc: string }[] = [];
+      for (const type of SITEMAP_TYPES) {
+        const shards = Math.ceil(counts[type] / SITEMAP_SHARD_SIZE);
+        for (let i = 1; i <= shards; i++) {
+          sitemaps.push({ loc: `${baseUrl}${STOREFRONT_BASE}/sitemap-${type}-${i}.xml` });
+        }
+      }
+      return generateSitemapIndex({ sitemaps });
+    }
+
+    return this.buildFlatSitemap(tenantId, baseUrl);
+  }
+
+  // 各类已发布内容的条数。只用于决定要不要分片、分几片。
+  private async publishedCounts(
+    tenantId: string,
+  ): Promise<Record<SitemapType, number>> {
+    const [pages, posts, products, portfolio] = await Promise.all([
+      this.prisma.page.count({ where: { tenantId, status: 'PUBLISHED' } }),
+      this.prisma.post.count({ where: { tenantId, status: 'PUBLISHED' } }),
+      this.prisma.product.count({ where: { tenantId, status: 'PUBLISHED' } }),
+      this.prisma.portfolioItem.count({
+        where: { tenantId, status: 'PUBLISHED', deletedAt: null },
+      }),
+    ]);
+    return { pages, posts, products, portfolio };
+  }
+
+  // 单个分片:某一类内容的第 page 页。
+  async buildSitemapShard(
+    tenantId: string,
+    baseUrl: string,
+    type: SitemapType,
+    page: number,
+  ): Promise<string> {
+    const skip = (Math.max(1, page) - 1) * SITEMAP_SHARD_SIZE;
+    const entries = await this.entriesFor(tenantId, type, skip, SITEMAP_SHARD_SIZE);
+    return generateSitemap({
+      site: { baseUrl },
+      entries,
+    });
+  }
+
+  private async entriesFor(
+    tenantId: string,
+    type: SitemapType,
+    skip: number,
+    take: number,
+  ): Promise<SitemapEntry[]> {
+    const contentSelect = {
+      slug: true,
+      publishedSlug: true,
+      publishedAt: true,
+      seoMeta: { select: { noIndex: true, canonicalUrl: true, hreflang: true } },
+    } as const;
+    // 排序必须稳定且带 tiebreaker:publishedAt 可能重复,
+    // 只按它排会让同一条内容在不同分片间漂移 —— 有的分片重复、有的漏掉。
+    const order = [{ publishedAt: 'desc' as const }, { slug: 'asc' as const }];
+
+    switch (type) {
+      case 'pages': {
+        const rows = await this.prisma.page.findMany({
+          where: { tenantId, status: 'PUBLISHED' },
+          select: contentSelect,
+          orderBy: order,
+          skip,
+          take,
+        });
+        return rows.map((p) =>
+          this.toEntry(
+            `${STOREFRONT_BASE}/pages/${p.publishedSlug ?? p.slug}`,
+            p.publishedAt,
+            p.seoMeta,
+            0.6,
+          ),
+        );
+      }
+      case 'posts': {
+        const rows = await this.prisma.post.findMany({
+          where: { tenantId, status: 'PUBLISHED' },
+          select: contentSelect,
+          orderBy: order,
+          skip,
+          take,
+        });
+        return rows.map((p) =>
+          this.toEntry(
+            `${STOREFRONT_BASE}/blog/${p.publishedSlug ?? p.slug}`,
+            p.publishedAt,
+            p.seoMeta,
+            0.7,
+          ),
+        );
+      }
+      case 'products': {
+        const rows = await this.prisma.product.findMany({
+          where: { tenantId, status: 'PUBLISHED' },
+          select: contentSelect,
+          orderBy: order,
+          skip,
+          take,
+        });
+        return rows.map((p) =>
+          this.toEntry(
+            `${STOREFRONT_BASE}/products/${p.publishedSlug ?? p.slug}`,
+            p.publishedAt,
+            p.seoMeta,
+            0.8,
+          ),
+        );
+      }
+      case 'portfolio': {
+        const rows = await this.prisma.portfolioItem.findMany({
+          where: { tenantId, status: 'PUBLISHED', deletedAt: null },
+          select: contentSelect,
+          orderBy: order,
+          skip,
+          take,
+        });
+        return rows.map((p) =>
+          this.toEntry(
+            `${STOREFRONT_BASE}/portfolio/${p.publishedSlug ?? p.slug}`,
+            p.publishedAt,
+            p.seoMeta,
+            0.6,
+          ),
+        );
+      }
+    }
+  }
+
+  private async buildFlatSitemap(tenantId: string, baseUrl: string): Promise<string> {
     const contentSelect = {
       slug: true,
       publishedSlug: true,
@@ -137,42 +288,26 @@ export class SeoService {
         where: { tenantId, status: 'PUBLISHED' },
         select: contentSelect,
         orderBy: { publishedAt: 'desc' },
-        take: SITEMAP_TYPE_CAP,
       }),
       // 只读共享 schema 查 product,不 import B 的 service
       this.prisma.product.findMany({
         where: { tenantId, status: 'PUBLISHED' },
         select: contentSelect,
         orderBy: { publishedAt: 'desc' },
-        take: SITEMAP_TYPE_CAP,
       }),
       // 通用页(关于/服务…)同属可收录内容,此前一直漏收 —— 节点 7 验收补上。
       this.prisma.page.findMany({
         where: { tenantId, status: 'PUBLISHED' },
         select: contentSelect,
         orderBy: { publishedAt: 'desc' },
-        take: SITEMAP_TYPE_CAP,
       }),
       // 案例/工程业绩:B2B 采购方常直接搜「行业 + 案例」,必须可收录。
       this.prisma.portfolioItem.findMany({
         where: { tenantId, status: 'PUBLISHED', deletedAt: null },
         select: contentSelect,
         orderBy: { publishedAt: 'desc' },
-        take: SITEMAP_TYPE_CAP,
       }),
     ]);
-
-    // P2-5:命中上限说明被截断,记日志提示(后续应上 sitemap index 分片)。
-    if (
-      posts.length === SITEMAP_TYPE_CAP ||
-      products.length === SITEMAP_TYPE_CAP ||
-      pages.length === SITEMAP_TYPE_CAP ||
-      portfolio.length === SITEMAP_TYPE_CAP
-    ) {
-      this.logger.warn(
-        `sitemap 截断 (tenant=${tenantId}): posts=${posts.length} products=${products.length} pages=${pages.length} portfolio=${portfolio.length} 命中上限 ${SITEMAP_TYPE_CAP},需上 sitemap index 分片`,
-      );
-    }
 
     const entries: SitemapEntry[] = [
       // 站点首页(此前 sitemap 里没有首页)。

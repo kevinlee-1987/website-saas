@@ -107,16 +107,22 @@
 - **portfolio 未接版本历史** —— 案例模块已补齐(后台 CRUD + 公开前台 + 发布快照 + SEO 收录),
   但未接入 ContentRevision 版本时间线/恢复:那是 page/product/post 的闭合联合,加第四类要改契约。
   影响:案例没有「看历史版本/回滚」,其余发布语义与三者一致。
-- **AI 内容审核真实 API 未接(已评估,有意暂缓)** —— `ai/safety.ts` 的 `callRealModeration()` 恒返 null,
-  生产仅有启发式关键词兜底 + 流式逐段 `quickScan`。风险面:
-  - 公开 AI 客服(`/site/ai-chat`)会把模型输出直接吐给**匿名访客**,关键词表挡不住改写/多语言/隐晦表达;
-  - 审核失败(含未接入)一律「放行 + 回退启发式」,即失效方向是**开放**而非保守 —— 这是有意选择
-    (审核不得阻断业务),但意味着没有真实审核时不存在兜底拦截。
-  缓解:公开 AI 可按租户关闭(`publicAiEnabled`)并有日请求上限;接入点已预留,
-  接 OpenAI `/v1/moderations`(免费端点)约半小时,无 key 时自动回退现有启发式。
-  **有实际合规要求或放开公开 AI 给不可信流量前,应先接。**
+- **AI 内容审核已接入(2026-08-21)** —— `callRealModeration()` 已接 OpenAI `/v1/moderations`
+  (免费端点)。key 取 `AI_MODERATION_API_KEY`,没配则复用 `OPENAI_API_KEY`;
+  两者都没有时回退启发式,行为与接入前一致。
+  **关键设计**:真实 API 与启发式取**并集**,不是替换 —— OpenAI moderation 管有害内容,
+  **不管 prompt 泄露**(公开客服最需要防的一类)。写成 `if (real) return real` 会把这层防护丢掉,
+  反而比不接更不安全;`src/ai/moderation-merge.spec.ts` 就是这个坑的守门人。
+  失效方向仍是「回退启发式」而非全部放行:审核服务抖动不该让客户站点客服停摆。
+  超时 4s(串在响应链路上),送审文本截断 4000 字。
+  **上线待办**:配 key 后人工验一次真实调用(本地 `AI_FORCE_STUB=1` 下不打真实 API)。
 - **CDN purge 未接** —— 发布失效只作用于本层缓存,边缘靠短 `s-maxage` 自然过期。
-- **sitemap 未分片** —— 单类型上限 25000 条,超出会截断并打日志。
+- **sitemap 已分片(2026-08-21)** —— 总量超过 10000 条时 `/site/sitemap.xml` 返回
+  **sitemap index**,指向 `/site/sitemap-{类型}-{页码}.xml`(pages/posts/products/portfolio)。
+  以前是每类取前 25000 条然后**静默截断**:内容一多后面的页面永远不会被收录,
+  而且毫无对外迹象,客户只会觉得"发的东西 Google 搜不到"却查不到原因。
+  分片查询带 `slug` 作为排序 tiebreaker —— 只按 `publishedAt` 排会让同一条内容
+  在分片间漂移(有的重复、有的漏掉)。分片路由的类型与页码严格白名单校验(非法 → 404)。
 
 ## 签署
 

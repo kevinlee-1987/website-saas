@@ -231,6 +231,26 @@ async function main() {
   });
   check('jsonLd 原型污染键被拒 400', evilSeo.status === 400, evilSeo.status);
 
+  console.log('=== sitemap 分片路由 ===');
+  {
+    // 内容不多时 sitemap.xml 仍是扁平 urlset(绝大多数站点属于此列),
+    // 但分片路由本身要能用 —— 它是内容变多后唯一的收录通道。
+    const shard = await req('GET', '/site/sitemap-posts-1.xml', { slug: 'demo', raw: true });
+    check('分片 200', shard.status === 200, shard.status);
+    check('分片是 urlset', shard.text.includes('<urlset'), shard.text.slice(0, 80));
+
+    // 类型名会进 Prisma 查询分支,页码会进 skip —— 都是公开端点上的输入,
+    // 不能信任原样值。非法输入必须 404 而不是 500 或空 200。
+    const badType = await req('GET', '/site/sitemap-bogus-1.xml', { slug: 'demo', raw: true });
+    check('非法类型 → 404', badType.status === 404, badType.status);
+    const badPage = await req('GET', '/site/sitemap-posts-0.xml', { slug: 'demo', raw: true });
+    check('页码 0 → 404', badPage.status === 404, badPage.status);
+    const negPage = await req('GET', '/site/sitemap-posts-abc.xml', { slug: 'demo', raw: true });
+    check('页码非数字 → 404', negPage.status === 404, negPage.status);
+    const hugePage = await req('GET', '/site/sitemap-posts-999999.xml', { slug: 'demo', raw: true });
+    check('页码超范围 → 404', hugePage.status === 404, hugePage.status);
+  }
+
   console.log('=== T1.9 / sitemap.xml ===');
   const sitemap = await req('GET', '/site/sitemap.xml', { slug: 'demo', raw: true });
   check('sitemap 200', sitemap.status === 200, sitemap.status);

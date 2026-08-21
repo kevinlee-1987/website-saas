@@ -1,5 +1,10 @@
 // 聚合 e2e 运行器:顺序跑 test/*.e2e.ts 全部用例 + 纯函数单测,汇总通过/失败。
-// 前提:API 已在 :3001 运行(建议 THROTTLE_DISABLED=1)且 DB 已 seed。
+// 前提:API 已在 :3001 运行且 DB 已 seed。**起 API 时要带两个环境变量**
+// (它们作用在 API 进程上,不是测试进程,所以写在这里而不是 npm script 里):
+//   THROTTLE_DISABLED=1  登录限流 5 次/分钟,不关会让大半套件报 429 假失败;
+//   AI_FORCE_STUB=1      AI 一律走 stub。本机 .env 里若有真 provider key,
+//                        AI 套件会去打真实 API —— key 失效就全红,key 有效就烧钱,
+//                        两种都不该发生在测试里。
 // 用法:cd apps/api && npm run test:e2e:all
 // CI 见 .github/workflows/ci.yml(自动起 PG + seed + 起 API + 跑本脚本)。
 import { execSync } from 'node:child_process';

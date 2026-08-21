@@ -44,6 +44,9 @@ jobs:
       # CI 专用强密钥(>=32 字符,满足 env.bootstrap fail-fast);非生产值。
       JWT_SECRET: ci_only_jwt_secret_please_change_in_production_0123456789
       THROTTLE_DISABLED: "1"
+      # 确定性:AI 一律走 stub。CI 现在没有 provider key,但一旦有人往 secrets 里
+      # 加了一个,测试就会开始烧真钱且结果不再可复现 —— 显式声明比依赖"碰巧没有"可靠。
+      AI_FORCE_STUB: "1"
       PLATFORM_ADMIN_EMAIL: admin@ci.local
       PLATFORM_ADMIN_PASSWORD: ci-admin-pass
       NODE_ENV: test

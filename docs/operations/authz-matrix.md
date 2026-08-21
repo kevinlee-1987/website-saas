@@ -9,7 +9,7 @@
 >
 > 矩阵与真实响应的一致性由 `apps/api/test/authz-matrix.e2e.ts` 断言(每类角色实打实发请求)。
 
-共 236 条路由。
+共 237 条路由。
 
 ## 元数据看不见的门控(人工维护)
 
@@ -20,7 +20,7 @@
 - 租户后台角色是**分级**的:守卫比较 membership 角色的 rank ≥ 装饰器要求的最低 rank,
   且 token 携带的 membership 必须命中当前解析出的 tenantId(跨租户的核心防线)。
 
-## 公开(无认证守卫;租户由 Host / X-Tenant-Slug 解析)(24)
+## 公开(无认证守卫;租户由 Host / X-Tenant-Slug 解析)(25)
 
 | 方法 | 路径 | 允许角色 | 模块门控 | 控制器 |
 | --- | --- | --- | --- | --- |
@@ -47,6 +47,7 @@
 | POST | `/site/quotes` | 任何人 | quote | SiteQuoteController |
 | GET | `/site/robots.txt` | 任何人 | — | SiteSeoController |
 | GET | `/site/runtime-config` | 任何人 | — | SiteRuntimeController |
+| GET | `/site/sitemap-:type-:page.xml` | 任何人 | — | SiteSeoController |
 | GET | `/site/sitemap.xml` | 任何人 | — | SiteSeoController |
 
 ## 买家门户(第三身份;CustomerAuthGuard)(6)

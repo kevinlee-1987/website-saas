@@ -3,6 +3,8 @@ import {
   ForbiddenException,
   Get,
   Header,
+  NotFoundException,
+  Param,
   Req,
   UseInterceptors,
 } from '@nestjs/common';
@@ -27,6 +29,34 @@ export class SiteSeoController {
     const resolved = this.requireTenant(req);
     const baseUrl = await this.resolveBaseUrl(req, resolved);
     return this.seo.buildSitemap(resolved.tenantId, baseUrl);
+  }
+
+  // 分片:/site/sitemap-{类型}-{页码}.xml,由上面的 sitemap index 指向。
+  // 参数严格白名单校验 —— 这是公开端点,类型名会进 Prisma 查询分支,
+  // 页码会进 skip;两者都不能信任请求方给的原样值。
+  @Get('sitemap-:type-:page.xml')
+  @Header('Content-Type', 'application/xml; charset=utf-8')
+  async sitemapShard(
+    @Req() req: AppRequest,
+    @Param('type') type: string,
+    @Param('page') page: string,
+  ): Promise<string> {
+    const resolved = this.requireTenant(req);
+    const allowed = ['pages', 'posts', 'products', 'portfolio'] as const;
+    if (!allowed.includes(type as (typeof allowed)[number])) {
+      throw new NotFoundException('sitemap 分片不存在');
+    }
+    const n = Number(page);
+    if (!Number.isInteger(n) || n < 1 || n > 10_000) {
+      throw new NotFoundException('sitemap 分片不存在');
+    }
+    const baseUrl = await this.resolveBaseUrl(req, resolved);
+    return this.seo.buildSitemapShard(
+      resolved.tenantId,
+      baseUrl,
+      type as (typeof allowed)[number],
+      n,
+    );
   }
 
   @Get('robots.txt')

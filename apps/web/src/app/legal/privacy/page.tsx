@@ -48,9 +48,33 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
+      {/* 下面这几个期限**必须与代码实际行为一致**,改代码就要回来改这里:
+          · 审计日志 —— apps/api/src/audit/audit.service.ts 的 AUDIT_RETENTION_MONTHS
+          · 搜索数据 —— apps/api/src/growth/gsc.service.ts 的 RETENTION_MONTHS
+          写着一套、做着另一套,比不写更糟:那是可被追责的不实陈述。
+          具体月数属于需法务确认的商业决定,确认后同时改代码常量与本页。 */}
       <Section n="5" title="数据留存与安全">
-        我们仅在实现目的所必需及法律要求的期限内保留个人信息。安全措施包括传输加密、口令加盐哈希、多租户数据隔离、
-        访问控制与限流等;但没有任何系统能保证绝对安全。
+        我们仅在实现目的所必需及法律要求的期限内保留个人信息。具体而言:
+        <ul className="mt-3 list-disc space-y-1 pl-5">
+          <li>
+            <strong>安全审计日志</strong>(登录、权限变更等操作记录,含操作者邮箱与 IP):
+            保留 <strong>24 个月</strong>,到期自动清理。
+            该类记录用于安全取证与合规追溯,属于我们的合法利益;
+            <strong>因此在你行使删除权后仍会保留至上述期限届满</strong>。
+          </li>
+          <li>
+            <strong>搜索表现数据</strong>(关键词、页面、点击量等,不含个人身份信息):
+            滚动保留 13 个月,到期自动清理。
+          </li>
+          <li>
+            <strong>其他个人信息</strong>:在账号存续期间保留;账号注销或你行使删除权后,
+            按《数据主体权利》一节所述处理。
+          </li>
+        </ul>
+        <p className="mt-3">
+          安全措施包括传输加密、口令加盐哈希、多租户数据隔离、访问控制与限流等;
+          但没有任何系统能保证绝对安全。
+        </p>
       </Section>
 
       <Section n="6" title="跨境传输 / Cookie / 变更">

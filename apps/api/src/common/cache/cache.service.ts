@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { JobQueueService } from '../../jobs/job-queue.service';
 import Redis from 'ioredis';
 
 // 公开读缓存(节点 7.3)。
@@ -40,7 +41,9 @@ export class CacheService implements OnModuleDestroy {
 
   readonly enabled = process.env.PUBLIC_CACHE_DISABLED !== '1';
 
-  constructor() {
+  // JobQueueService 来自 @Global 的 JobsModule。CDN 清除走队列 ——
+  // 它是外部 HTTP 调用,不该挂在写请求的响应路径上,失败也要能重试。
+  constructor(private readonly jobs: JobQueueService) {
     const url = process.env.REDIS_URL;
     if (!this.enabled) {
       this.logger.log('公开读缓存:已禁用(PUBLIC_CACHE_DISABLED=1)');
@@ -155,7 +158,13 @@ export class CacheService implements OnModuleDestroy {
   // 发布/内容变更后调用:该租户全部公开读缓存立即失效(代际号 +1)。
   // 失败只告警 —— 宁可短暂陈旧(TTL 内)也不要让发布本身报错。
   async invalidateTenant(tenantId: string): Promise<void> {
-    if (!this.enabled || !tenantId) return;
+    if (!tenantId) return;
+    // 边缘缓存要单独清:代际号只作用于本层。以前边缘只能靠短 s-maxage 自然过期,
+    // 客户发布后会看到"我改了但线上没变"。放在 enabled 判断之前 ——
+    // 本层缓存关掉不代表 CDN 前面就没有缓存了。
+    void this.enqueueCdnPurge(tenantId);
+
+    if (!this.enabled) return;
     if (this.redis) {
       try {
         await this.redis.incr(`${GEN_PREFIX}:${tenantId}`);
@@ -165,5 +174,27 @@ export class CacheService implements OnModuleDestroy {
       return;
     }
     this.memoryGen.set(tenantId, (this.memoryGen.get(tenantId) ?? 0) + 1);
+  }
+
+  // 走队列而不是直接调:清除是外部 HTTP 调用,不该挂在写请求的响应路径上,
+  // 失败也需要能重试。
+  //
+  // 幂等键按**分钟**分桶:发布往往是连着来的(改标题、改正文、再发布),
+  // 而 purge 接口有速率限制。一分钟内的多次失效收敛成一次清除,
+  // 代价是最坏情况下边缘多陈旧几十秒 —— 比被限流后彻底清不掉划算得多。
+  private async enqueueCdnPurge(tenantId: string): Promise<void> {
+    try {
+      const bucket = new Date().toISOString().slice(0, 16); // YYYY-MM-DDTHH:mm
+      await this.jobs.enqueue({
+        type: 'cache.cdn-purge',
+        payload: { tenantId },
+        idempotencyKey: `cache.cdn-purge:${tenantId}:${bucket}`,
+        tenantId,
+        maxAttempts: 3,
+      });
+    } catch (e) {
+      // 清不掉最多是边缘短暂陈旧,绝不能让发布本身失败。
+      this.logger.warn(`CDN 清除入队失败 tenant=${tenantId}: ${String(e)}`);
+    }
   }
 }

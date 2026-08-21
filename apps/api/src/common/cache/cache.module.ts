@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { CacheService } from './cache.service';
+import { CdnPurgeService } from './cdn-purge.service';
 import { PublicCacheInterceptor } from './public-cache.interceptor';
 import { WriteInvalidateInterceptor } from './write-invalidate.interceptor';
 
@@ -7,7 +8,17 @@ import { WriteInvalidateInterceptor } from './write-invalidate.interceptor';
 // 做发布失效,公开读控制器直接 @UseInterceptors(PublicCacheInterceptor)。
 @Global()
 @Module({
-  providers: [CacheService, PublicCacheInterceptor, WriteInvalidateInterceptor],
-  exports: [CacheService, PublicCacheInterceptor, WriteInvalidateInterceptor],
+  providers: [
+    CacheService,
+    CdnPurgeService,
+    PublicCacheInterceptor,
+    WriteInvalidateInterceptor,
+  ],
+  exports: [
+    CacheService,
+    CdnPurgeService,
+    PublicCacheInterceptor,
+    WriteInvalidateInterceptor,
+  ],
 })
 export class CacheModule {}

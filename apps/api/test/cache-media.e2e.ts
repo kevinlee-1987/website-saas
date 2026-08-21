@@ -16,6 +16,9 @@
 
 const BASE = process.env.API_BASE ?? 'http://localhost:3001';
 
+// 边缘缓存清除是投到后台队列的,断言要直接看队列 —— HTTP 层看不见它。
+import { PrismaClient } from '@prisma/client';
+
 let pass = 0;
 let fail = 0;
 function check(name: string, cond: boolean, extra?: unknown) {
@@ -238,6 +241,51 @@ async function main() {
   check('demo 的发布不影响第二租户缓存', t2Third.headers.get('x-cache') === 'HIT', t2Third.headers.get('x-cache'));
 
   // ---------------------------------------------------------------
+  console.log('=== 边缘缓存清除:入队且按分钟收敛 ===');
+  {
+    // 代际号只作用于本层缓存,边缘(CDN)得单独清 ——
+    // 以前边缘只能靠短 s-maxage 自然过期,客户发布后会看到"我改了但线上没变"。
+    const prisma = new PrismaClient();
+    try {
+      const demo = await prisma.tenant.findUnique({
+        where: { slug: 'demo' },
+        select: { id: true },
+      });
+      const before = await prisma.backgroundJob.count({
+        where: { type: 'cache.cdn-purge', tenantId: demo!.id },
+      });
+
+      // 连着改两次:模拟"改标题、再改正文"这种真实节奏。
+      for (const title of ['清除用例 A', '清除用例 B']) {
+        await req('PATCH', `/admin/pages/${pageId}`, {
+          token: ownerToken,
+          slug: 'demo',
+          body: { title, slug: pageSlug, content: '正文' },
+        });
+      }
+
+      const after = await prisma.backgroundJob.count({
+        where: { type: 'cache.cdn-purge', tenantId: demo!.id },
+      });
+      // 前面的发布步骤已经投过任务,所以 before 通常不是 0 ——
+      // 断言"接线是通的"要看总数是否 ≥1,而不是本次是否新增。
+      check('清除任务确实被投出来了', after >= 1, { before, after });
+      // purge 接口有速率限制,而发布往往连着来(改标题、改正文、再发布)。
+      // 幂等键按分钟分桶,一分钟内的多次失效最多只产生一个任务 ——
+      // 否则客户一顿编辑就能把配额打满。
+      // 注意 before 可能已落在当前分钟桶里,那样正确结果就是**一个都不新增**。
+      check('**连续改动最多只新增一个清除任务**', after - before <= 1, { before, after });
+
+      // 没配 CLOUDFLARE_* 时是 no-op:任务要正常跑完,不能变成失败堆在队列里。
+      const failed = await prisma.backgroundJob.count({
+        where: { type: 'cache.cdn-purge', tenantId: demo!.id, status: 'FAILED' },
+      });
+      check('未配凭据时任务不报错(no-op)', failed === 0, failed);
+    } finally {
+      await prisma.$disconnect();
+    }
+  }
+
   console.log('=== 图片管线:上传 → 后台转码三档 WebP ===');
   const up = await uploadFile(ownerToken, 'demo', `pixel-${uniq}.png`, 'image/png', solidPng());
   check('上传图片 201', up.status === 201, up.status);

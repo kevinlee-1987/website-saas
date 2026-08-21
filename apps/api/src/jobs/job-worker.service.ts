@@ -13,6 +13,7 @@ import { ContentPlanService } from '../growth/content-plan.service';
 import { MonitorService } from '../growth/monitor.service';
 import { AeoService } from '../growth/aeo.service';
 import { AutopilotService } from '../growth/autopilot.service';
+import { CdnPurgeService } from '../common/cache/cdn-purge.service';
 import type { AeoEngineId } from '../growth/aeo.client';
 
 @Injectable()
@@ -32,6 +33,7 @@ export class JobWorkerService {
     private readonly monitor: MonitorService,
     private readonly aeo: AeoService,
     private readonly autopilot: AutopilotService,
+    private readonly cdn: CdnPurgeService,
   ) {}
 
   @Interval(500)
@@ -186,6 +188,13 @@ export class JobWorkerService {
       const tenantId = String(payload.tenantId ?? '');
       if (!tenantId) throw new Error('growth.autopilot 缺少 tenantId');
       await this.autopilot.reconcile(tenantId);
+      return;
+    }
+    if (job.type === 'cache.cdn-purge') {
+      const payload = job.payload as Prisma.JsonObject;
+      const tenantId = String(payload.tenantId ?? '');
+      if (!tenantId) throw new Error('cache.cdn-purge 缺少 tenantId');
+      await this.cdn.purgeTenant(tenantId);
       return;
     }
     if (job.type === 'publish.scheduled') {

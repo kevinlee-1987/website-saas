@@ -254,8 +254,8 @@ export class AiFeaturesService {
         `生成 ${productCount} 个产品、${postCount} 篇文章。\n` +
         this.blueprintPromptGuide() +
         '请用 JSON 格式返回,字段: ' +
-        '{"blueprint":"b2b-classic|blog-editorial|corp-clean(按业务最贴切的一个)",' +
-        '"skin":"pro-blue|mono-ink|corp-calm|warm-trust|tech-dark|bold-studio(按品牌气质挑一个)",' +
+        `{"blueprint":"${this.blueprintEnum()}(按业务最贴切的一个)",` +
+        `"skin":"${this.skinEnum()}(按品牌气质挑一个)",` +
         '"products":[{"title":string,"slug":string(小写连字符),"description":string,"moq":number,"leadTime":string,"variants":[{"sku":string,"attrs":object,"basePrice":number}]}],' +
         '"posts":[{"title":string,"slug":string(小写连字符),"excerpt":string,"content":string}]' +
         '}' +
@@ -330,13 +330,22 @@ export class AiFeaturesService {
   }
 
   // P4:把 LLM 给的蓝图 key 收敛到白名单;非法/缺失 → 按业务描述关键词启发式 → 兜底 b2b-classic。
+  // LLM 给了合法 key 就用;否则按业务描述做关键词兜底。
+  // 关键词来自各蓝图自带的 fitKeywords —— 原来是写死的两条 if,
+  // 新增蓝图永远进不了兜底匹配,只能靠 LLM 恰好点名。
+  //
+  // 命中最多关键词的胜出(不是第一个命中的):业务描述里同时出现"工厂"和"咨询"时,
+  // 按命中数量判断比按数组顺序判断更接近本意。
   private resolveBlueprint(raw: unknown, businessDesc: string): string {
     if (typeof raw === 'string' && getBlueprint(raw.trim())) return raw.trim();
     const d = (businessDesc || '').toLowerCase();
-    const isBlog = /(博客|blog|资讯|媒体|杂志|作品集|portfolio|创作|writer|自媒体)/.test(d);
-    if (isBlog && getBlueprint('blog-editorial')) return 'blog-editorial';
-    const isCorp = /(咨询|服务|consult|agency|代理|事务所|案例|service|studio|机构)/.test(d);
-    if (isCorp && getBlueprint('corp-clean')) return 'corp-clean';
+    let best: { key: string; hits: number } | null = null;
+    for (const bp of BLUEPRINTS) {
+      const hits = bp.fitKeywords.filter((k) => d.includes(k.toLowerCase())).length;
+      if (hits > 0 && (!best || hits > best.hits)) best = { key: bp.key, hits };
+    }
+    if (best) return best.key;
+    // 兜底默认仍是 B2B:这是产品的主场景,猜不出来时按主场景走。
     return getBlueprint('b2b-classic') ? 'b2b-classic' : BLUEPRINTS[0].key;
   }
 
@@ -347,13 +356,28 @@ export class AiFeaturesService {
   }
 
   // P4:给 LLM 的蓝图/皮肤选型提示(只描述语义,真正落地全走白名单)。
+  // 蓝图/皮肤清单**从数据生成**,不再手抄进 prompt 字符串。
+  //
+  // 手抄的后果不会报错:新增一套行业蓝图后,手动选型器立刻能看到(listBlueprints
+  // 是数据驱动的),AI 却完全不知道它存在 —— 做了十套行业蓝图 AI 一套都选不到,
+  // 表现成"AI 选型很差",查起来根本不会想到是 prompt 里少了一行。
   private blueprintPromptGuide(): string {
+    const bps = BLUEPRINTS.map((b) => `${b.key}:${b.fit}`).join(';');
+    const skins = SKINS.map((s) => `${s.id} ${s.label}`).join('、');
     return (
       '先按业务判断最贴切的「行业蓝图」与「皮肤」:\n' +
-      '- 蓝图 b2b-classic:外贸/制造/批发,有产品与询价;blog-editorial:博客/内容/作品集;corp-clean:咨询/服务/机构官网。\n' +
-      '- 皮肤按品牌气质:pro-blue 专业稳重、mono-ink 极简黑白、corp-calm 沉稳企业、warm-trust 暖色亲和、tech-dark 科技深色、bold-studio 大胆现代。\n' +
+      `- 蓝图 ${bps}。\n` +
+      `- 皮肤按品牌气质:${skins}。\n` +
       '页面版式与导航由所选蓝图统一提供,你只需产出产品与文章内容。\n'
     );
+  }
+
+  // JSON schema 里的取值枚举,同样从数据生成(与上面同一个理由)。
+  private blueprintEnum(): string {
+    return BLUEPRINTS.map((b) => b.key).join('|');
+  }
+  private skinEnum(): string {
+    return SKINS.map((s) => s.id).join('|');
   }
 
   // 建主题:复用 ThemeService.createTheme(经 json-sanitize;仅 hex 颜色)。

@@ -10,6 +10,14 @@ export interface BpPage { title: string; slug: string; blocks: BpBlock[] }
 export interface Blueprint {
   key: string;            // = Template.key
   label: string;
+  // 适合什么业务(一句话)。**给 AI 选型用,不是注释** ——
+  // 蓝图清单原来硬编码在 prompt 字符串里,新增蓝图对手动选型器立刻可见
+  // (listBlueprints 是数据驱动的),对 AI 却完全隐形:它压根不知道有这个选项。
+  // 做了十套行业蓝图、AI 一套都选不到,这种坑不会报错,只会让人觉得"AI 选得真差"。
+  fit: string;
+  // 关键词兜底:LLM 没给或给了非法值时,用业务描述做匹配。
+  // 中英文都放,租户的业务描述可能是任一种。
+  fitKeywords: string[];
   modules: ModuleId[];
   defaultSkin: SkinId;
   header: BpNav[];
@@ -189,6 +197,8 @@ export const SKINS: Skin[] = [
 const B2B: Blueprint = {
   key: 'b2b-classic',
   label: 'B2B 定制现货展示',
+  fit: '外贸 / 制造 / 批发,有产品目录与询价流程',
+  fitKeywords: ['外贸', '工厂', '制造', '批发', '供应', 'oem', 'odm', 'factory', 'manufactur', 'wholesale', 'supplier', 'export'],
   modules: ['products', 'quote', 'priceTier', 'customerGroup', 'blog', 'portfolio', 'pages', 'forms'],
   defaultSkin: 'pro-blue',
   header: [
@@ -237,6 +247,8 @@ const B2B: Blueprint = {
 const BLOG: Blueprint = {
   key: 'blog-editorial',
   label: '博客 · 作品集',
+  fit: '博客 / 内容 / 媒体 / 作品集,以文章和案例为主',
+  fitKeywords: ['博客', '资讯', '媒体', '杂志', '作品集', '创作', '自媒体', 'blog', 'portfolio', 'writer', 'magazine', 'journal'],
   modules: ['blog', 'portfolio', 'pages', 'forms'],
   defaultSkin: 'mono-ink',
   header: [
@@ -279,6 +291,8 @@ const BLOG: Blueprint = {
 const CORP: Blueprint = {
   key: 'corp-clean',
   label: '企业官网',
+  fit: '咨询 / 服务 / 机构官网,重品牌介绍不重产品目录',
+  fitKeywords: ['咨询', '服务', '代理', '事务所', '机构', 'consult', 'agency', 'service', 'studio', 'firm'],
   modules: ['pages', 'blog', 'forms'],
   defaultSkin: 'corp-calm',
   header: [

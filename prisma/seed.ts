@@ -263,16 +263,20 @@ async function main() {
       defaultLocale: 'en',
       locales: ['en'],
       // 导航范本:头部 5 项 / 底部 5 项(含隐私政策),作为标准示范站的信息架构。
+      // 导航里必须有案例:模块开着、库里也有内容,漏在导航外等于白做。
+      // (询价 CTA 不在这里 —— 它由 SiteShell 常驻渲染,不受这份配置影响。)
       headerNav: [
         { label: 'Home', url: '/site' },
         { label: 'About Us', url: '/site/pages/about' },
         { label: 'Products', url: '/site/products' },
+        { label: 'Projects', url: '/site/portfolio' },
         { label: 'Blog', url: '/site/blog' },
         { label: 'Contact', url: '/site/pages/contact' },
       ],
       footerNav: [
         { label: 'About Us', url: '/site/pages/about' },
         { label: 'Products', url: '/site/products' },
+        { label: 'Projects', url: '/site/portfolio' },
         { label: 'Blog', url: '/site/blog' },
         { label: 'Contact', url: '/site/pages/contact' },
         { label: 'Privacy Policy', url: '/site/pages/privacy' },
@@ -616,23 +620,6 @@ async function main() {
     },
   });
 
-  // 4.3) 把上面这些页面真正"发布"出去。
-  //
-  // 公开读路径(PageService.getPublicPageBySlug)匹配的是 **publishedSlug**,不是 slug ——
-  // 发布是一个动作:走 status 接口时才会把 slug 冻结进 publishedSlug 并存快照。
-  // seed 直接 create 出 status:'PUBLISHED' 的行,看起来是发布态,publishedSlug 却是 null,
-  // 结果全站前台一个页面都打不开:/site/pages/about 404,首页因为找不到 'home'
-  // 一直回退到自动首页 —— 我们精心搭的示范首页从来没人看见过。
-  //
-  // 症状极具迷惑性:后台页面列表显示"已发布",数据库里 status 也确实是 PUBLISHED,
-  // 只有前台是空的。这里补上这一步,让 seed 的产物和走接口发布的结果一致。
-  for (const pg of await prisma.page.findMany({
-    where: { tenantId: tenant.id, status: 'PUBLISHED' },
-    select: { id: true, slug: true },
-  })) {
-    await prisma.page.update({ where: { id: pg.id }, data: { publishedSlug: pg.slug } });
-  }
-
   // 4) 样例已发布内容(让公开前台 /site 开箱即有可浏览的产品与文章)
   const apparel = await prisma.category.create({
     data: { tenantId: tenant.id, name: 'Apparel', slug: 'apparel' },
@@ -714,9 +701,100 @@ async function main() {
     },
   });
 
+  // 4.4) 案例(portfolio)。
+  // demo 站开着案例模块,库里却一条案例都没有 —— 导航上挂着"案例"点进去是空的,
+  // 这是拿去给客户看的演示站,不该有死链接。
+  const portfolioSeed = [
+    {
+      title: 'Outdoor Jacket Line for a Nordic Retail Chain',
+      slug: 'nordic-outdoor-jacket-line',
+      summary:
+        'Full OEM run from pattern development to shipment, delivered across two seasons.',
+      client: 'Nordic outdoor retailer',
+      industry: 'Apparel',
+      location: 'Sweden',
+      year: 2024,
+      scale: '42,000 pcs / 2 seasons',
+      coverImage: 'https://picsum.photos/seed/sb-case-nordic/1200/900',
+      content:
+        '## Background\n\nThe customer needed a supplier able to handle pattern development, bulk production, and export documentation for a two-season outdoor jacket program.\n\n## What we did\n\n- Pattern development and three rounds of fit samples\n- Bulk production across two seasons, 42,000 pcs total\n- Full pre-shipment inspection on every batch\n\n## Result\n\nBoth seasons shipped on the agreed dates, with a defect rate below the customer threshold across all inspected batches.',
+    },
+    {
+      title: 'Custom Packaging Program for a US E-commerce Brand',
+      slug: 'us-ecommerce-packaging-program',
+      summary: 'Low-MOQ custom packaging with a four-week repeat cycle.',
+      client: undefined,
+      industry: 'Accessories',
+      location: 'United States',
+      year: 2025,
+      scale: '18,000 sets / year',
+      coverImage: 'https://picsum.photos/seed/sb-case-packaging/1200/900',
+      content:
+        '## Background\n\nA fast-moving e-commerce brand needed custom packaging in small, frequent batches rather than one large annual run.\n\n## What we did\n\n- Reworked the tooling so a batch could run at 1,500 sets\n- Set up a rolling four-week production and shipping cycle\n\n## Result\n\nThe brand cut packaging inventory while keeping restock lead time inside four weeks.',
+    },
+    {
+      title: 'Industrial Components for a German Machinery Supplier',
+      slug: 'german-machinery-components',
+      summary: 'Drawing-based manufacturing with third-party inspection on every lot.',
+      client: undefined,
+      industry: 'Industrial',
+      location: 'Germany',
+      year: 2023,
+      scale: '6 part numbers',
+      coverImage: 'https://picsum.photos/seed/sb-case-industrial/1200/900',
+      content:
+        '## Background\n\nThe customer supplied technical drawings for six part numbers and required third-party inspection before each shipment.\n\n## What we did\n\n- First-article inspection reports for all six part numbers\n- Third-party inspection arranged on every lot\n\n## Result\n\nAll lots passed third-party inspection on first submission.',
+    },
+  ];
+  for (const [i, c] of portfolioSeed.entries()) {
+    await prisma.portfolioItem.create({
+      data: {
+        tenantId: tenant.id,
+        title: c.title,
+        slug: c.slug,
+        summary: c.summary,
+        client: c.client,
+        industry: c.industry,
+        location: c.location,
+        year: c.year,
+        scale: c.scale,
+        coverImage: c.coverImage,
+        content: c.content,
+        status: 'PUBLISHED',
+        publishedAt: new Date(),
+        sortOrder: portfolioSeed.length - i,
+      },
+    });
+  }
+
+  // 5) 把上面这些内容真正"发布"出去。
+  //
+  // 四类可发布内容(页面/产品/文章/案例)的公开**详情**读取匹配的都是 publishedSlug,
+  // 而"发布"是一个动作 —— 走 status 接口时才会把 slug 冻进 publishedSlug 并存快照。
+  // seed 直接 create 出 status:'PUBLISHED' 的行,publishedSlug 是 null,结果是:
+  //   · /site/pages/about|contact|privacy 全部 404
+  //   · 首页找不到 'home' 页,一直回退到自动首页(精心搭的示范首页从没人看见过)
+  //   · 产品和文章的**详情页**打不开,列表却正常 —— 因为列表只按 status 过滤
+  //
+  // 症状极具迷惑性:后台显示"已发布",库里 status 也确实是 PUBLISHED,只有前台是空的。
+  // 这里补上这一步,让 seed 的产物和走接口发布的结果一致。
+  for (const model of ['page', 'product', 'post', 'portfolioItem'] as const) {
+    const delegate = prisma[model] as unknown as {
+      findMany(args: unknown): Promise<{ id: string; slug: string }[]>;
+      update(args: unknown): Promise<unknown>;
+    };
+    const rows = await delegate.findMany({
+      where: { tenantId: tenant.id, status: 'PUBLISHED', publishedSlug: null },
+      select: { id: true, slug: true },
+    });
+    for (const r of rows) {
+      await delegate.update({ where: { id: r.id }, data: { publishedSlug: r.slug } });
+    }
+  }
+
   console.log(
     '✅ Seed done (dev): 1 platform admin, 8 templates, 1 tenant (demo, owner@demo.com/demo1234), ' +
-      '2 categories + 2 published products + 1 published post + 3 pages + 1 form\n' +
+      '2 categories + 2 published products + 1 published post + 3 cases + 4 pages + 1 form\n' +
       '   注意:demo 账号是固定弱口令,仅供本地/CI;生产环境(NODE_ENV=production)会自动跳过这一段。',
   );
 }

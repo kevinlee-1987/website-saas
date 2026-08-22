@@ -12,7 +12,9 @@ import {
 import type { PublicPortfolioDetail } from "@/lib/api";
 import { Markdown } from "@/components/site/Markdown";
 import { JsonLd } from "@/components/site/JsonLd";
-import { siteCanonical } from "@/lib/site/list-meta";
+import { siteCanonical, siteMetaContext } from "@/lib/site/list-meta";
+import { st } from "@/lib/site/i18n";
+import { SiteImage } from "@/components/site/SiteImage";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +44,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const item = await fetchItem(slug, langOf(await (searchParams ?? Promise.resolve(undefined))));
-  if (!item) return { title: "案例不存在" };
+  if (!item) return { title: st(langOf(await (searchParams ?? Promise.resolve(undefined))), "portfolio.notFound") };
   return {
     title: item.seo?.metaTitle ?? item.title,
     description: item.seo?.metaDesc ?? item.summary,
@@ -65,6 +67,13 @@ export default async function PortfolioDetailPage({
   const item = await fetchItem(slug, langOf(await (searchParams ?? Promise.resolve(undefined))));
   if (!item) notFound();
 
+  // 外壳文案(面包屑、事实表标签、图片 alt)此前全是写死的中文。
+  // 案例正文本身是有多语言译文的 —— 正文切成了英文,外面一圈标签还是中文,
+  // 比整页中文更显得没做完。
+  const { lang } = await siteMetaContext(
+    searchParams as Promise<{ lang?: string | string[] }> | undefined,
+  );
+
   // 结构化数据:案例本质是"创作/项目",用 CreativeWork 比 Article 更贴切。
   const jsonLd = {
     "@context": "https://schema.org",
@@ -77,11 +86,11 @@ export default async function PortfolioDetailPage({
   };
 
   const facts: Array<[string, string | undefined]> = [
-    ["客户", item.client],
-    ["行业", item.industry],
-    ["地区", item.location],
-    ["年份", item.year ? String(item.year) : undefined],
-    ["规模", item.scale],
+    [st(lang, "portfolio.factClient"), item.client],
+    [st(lang, "portfolio.factIndustry"), item.industry],
+    [st(lang, "portfolio.factLocation"), item.location],
+    [st(lang, "portfolio.factYear"), item.year ? String(item.year) : undefined],
+    [st(lang, "portfolio.factScale"), item.scale],
   ];
 
   return (
@@ -90,7 +99,7 @@ export default async function PortfolioDetailPage({
 
       <nav className="text-sm text-text-soft">
         <Link href="/site/portfolio" className="hover:text-text">
-          案例与业绩
+          {st(lang, "portfolio.title")}
         </Link>
         <span className="mx-1.5">/</span>
         <span className="text-text">{item.title}</span>
@@ -100,12 +109,14 @@ export default async function PortfolioDetailPage({
       {item.summary && <p className="mt-2 text-lg text-text-soft">{item.summary}</p>}
 
       {item.coverImage && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        // 封面挂了就整块不要 —— 案例页顶上横着一行 alt 原文,观感等同于页面坏了。
+        <SiteImage
           src={mediaSrc(item.coverImage)}
           srcSet={mediaSrcSet(item.coverImageSrcset)}
           sizes="(max-width: 768px) 100vw, 768px"
           alt={item.title}
+          loading="eager"
+          fallback={null}
           className="mt-6 aspect-[16/9] w-full rounded-2xl border border-border object-cover"
         />
       )}
@@ -132,12 +143,11 @@ export default async function PortfolioDetailPage({
       {item.images && item.images.length > 0 && (
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {item.images.map((src, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <SiteImage
               key={`${src}-${i}`}
               src={mediaSrc(src)}
-              alt={`${item.title} 图 ${i + 1}`}
-              loading="lazy"
+              alt={st(lang, "portfolio.imageAlt", { title: item.title, n: String(i + 1) })}
+              fallback={null}
               className="w-full rounded-xl border border-border object-cover"
             />
           ))}

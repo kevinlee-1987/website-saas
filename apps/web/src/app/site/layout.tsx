@@ -30,10 +30,16 @@ export async function generateMetadata(): Promise<Metadata> {
 // variables are available app-wide), so no font wiring is needed here.
 // SiteLangProvider 提供前台语言上下文(读 runtime-config.locales + ?lang/localStorage)。
 // useSearchParams 需要 Suspense 边界。
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+// 在服务端预取一次 runtime-config 并注入 provider。
+// 不预取的话,SSR 那一遍 cfg 为 null,外壳语言兜底成英文 —— 中文站被爬到的
+// 就是一份英文导航/页脚的 HTML。详见 SiteLangProvider 的注释。
+// 取不到就传 null,provider 会退回原来的客户端拉取路径,不影响页面可用。
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const host = (await headers()).get("host");
+  const cfg = await api.getRuntimeConfig(resolvePublicTenantSlug(host)).catch(() => null);
   return (
     <Suspense fallback={null}>
-      <SiteLangProvider>
+      <SiteLangProvider initialCfg={cfg}>
         <SiteShell>{children}</SiteShell>
       </SiteLangProvider>
     </Suspense>

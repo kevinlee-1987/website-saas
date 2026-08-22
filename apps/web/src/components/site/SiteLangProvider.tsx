@@ -35,11 +35,26 @@ const Ctx = createContext<SiteLangCtx | null>(null);
 
 // 前台语言上下文。来源:runtime-config.site.{locales,defaultLocale}。
 // 选择优先级:?lang= 查询串 > localStorage(按租户) > 默认语言。
-export function SiteLangProvider({ children }: { children: React.ReactNode }) {
+// initialCfg 由 /site 的 server layout 预取后注入。
+//
+// 不注入时会有一个不容易被发现的问题:cfg 只在客户端 useEffect 里取,
+// 服务端渲染那一遍 cfg 是 null → defaultLocale 兜底成 "en" → **整个外壳先用英文渲染**,
+// 水合之后才闪成租户的真实语言。对一个 defaultLocale=zh 的站点,
+// 用户看到语言闪一下事小,爬虫抓到的那份 HTML 里导航、页脚、按钮全是英文事大。
+export function SiteLangProvider({
+  children,
+  initialCfg = null,
+}: {
+  children: React.ReactNode;
+  initialCfg?: SiteRuntimeConfig | null;
+}) {
   const router = useRouter();
   const params = useSearchParams();
-  const [cfg, setCfg] = useState<SiteRuntimeConfig | null>(null);
-  const [lang, setLangState] = useState<string>("");
+  const [cfg, setCfg] = useState<SiteRuntimeConfig | null>(initialCfg);
+  // 首帧就用预取配置里的默认语言,而不是空串(空串会让 st() 落到英文)。
+  const [lang, setLangState] = useState<string>(
+    initialCfg?.site.defaultLocale?.trim() || "",
+  );
 
   const tenant = getPublicTenantSlug();
   const queryLang = params.get("lang") ?? undefined;
@@ -59,11 +74,12 @@ export function SiteLangProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    loadConfig();
+    // 已经有预取配置就不必在挂载时再拉一次(省一次往返);focus 时仍会刷新。
+    if (!initialCfg) loadConfig();
     const onFocus = () => loadConfig(); // 返回页面时拾取后台语言/主题变化
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
-  }, [loadConfig]);
+  }, [loadConfig, initialCfg]);
 
   // 配置就绪后定下当前语言:?lang= > localStorage > 默认。落在启用列表内才采用。
   useEffect(() => {

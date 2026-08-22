@@ -99,7 +99,18 @@ export class DigestService {
     if (d.alerts.open > 0) bits.push(`${d.alerts.open} 条提醒待处理`);
 
     if (bits.length === 0) {
-      return '这周没有需要你处理的事，网站在正常运转。';
+      // "什么都没有"和"一切正常"是两回事。
+      // 新租户还没接搜索数据、也没产出过内容,这时说"网站在正常运转"是句空话 ——
+      // 而且下面紧跟着"还没有可以汇总的数据",自相矛盾。
+      const neverStarted =
+        !d.search &&
+        d.content.published === 0 &&
+        d.content.pendingReview === 0 &&
+        d.content.latest.length === 0 &&
+        d.alerts.open === 0;
+      return neverStarted
+        ? '还没有可以汇总的数据。接上搜索数据、开始产出内容之后，这里会告诉你效果。'
+        : '这周没有需要你处理的事，网站在正常运转。';
     }
     return `这周${bits.join('，')}。`;
   }

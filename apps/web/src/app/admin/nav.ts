@@ -35,6 +35,23 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [{ href: "/admin", label: "仪表盘", icon: "grid", minRoles: ALL, enabled: true }],
   },
   {
+    // 增长单独成组,且排在内容之前。
+    //
+    // 这四项原本塞在「内容」里,那组一下变成 11 项,而且语义不搭 ——
+    // 内容是"改网站上的东西",增长是"看效果、让它自己干活",
+    // 老板的心智模型里这是两件事。
+    // 排在前面是因为改版之后它才是他每天该看的那一屏。
+    title: "增长",
+    items: [
+      // 都不做 module 门控:任何站点都关心搜索表现和异常,与开了哪些业务模块无关。
+      // 都放 VIEWER:老板常给业务员开只读账号看数据(后端同口径)。
+      { href: "/admin/insights", label: "搜索数据", icon: "chart", minRoles: ALL, enabled: true },
+      { href: "/admin/content-automation", label: "自动写文章", icon: "robot", minRoles: ALL, enabled: true },
+      { href: "/admin/monitor", label: "网站体检", icon: "pulse", minRoles: ALL, enabled: true },
+      { href: "/admin/aeo", label: "AI 搜索", icon: "sparkles", minRoles: ALL, enabled: true },
+    ],
+  },
+  {
     title: "内容",
     items: [
       {
@@ -71,14 +88,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/seo", label: "搜索优化", icon: "search", minRoles: EDIT, enabled: true },
       // 搜索数据不做 module 门控:任何站点发布后都会产生搜索表现,和开了哪些模块无关。
       // VIEWER 也能看——老板常给业务员开只读账号,数据本身没有改动风险。
-      { href: "/admin/insights", label: "搜索数据", icon: "chart", minRoles: ALL, enabled: true },
-      // 自动写文章:读放 VIEWER,改配置在页面内按 ADMIN 门控(后端也卡 ADMIN)。
-      // 不做 module 门控:它产出的是文章,而文章模块几乎所有站点都开。
-      { href: "/admin/content-automation", label: "自动写文章", icon: "robot", minRoles: ALL, enabled: true },
-      // 网站体检:掉了主动提醒。同样不做 module 门控,任何站点都可能出问题。
-      { href: "/admin/monitor", label: "网站体检", icon: "pulse", minRoles: ALL, enabled: true },
-      // AI 里搜不搜得到你。不做 module 门控:任何站点都关心这件事。
-      { href: "/admin/aeo", label: "AI 搜索", icon: "sparkles", minRoles: ALL, enabled: true },
     ],
   },
   {

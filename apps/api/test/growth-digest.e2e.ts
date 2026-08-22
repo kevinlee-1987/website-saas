@@ -105,9 +105,16 @@ async function main() {
   const d0 = await req('GET', '/admin/growth/digest', { token: ownerA, slug: slugA });
   check('周报 200', d0.status === 200, d0.status);
   check('有统计窗口', !!d0.json?.from && !!d0.json?.to, d0.json);
+  // 全新租户"什么都没有"不等于"一切正常" —— 说"网站在正常运转"是句空话,
+  // 而且会和下面"还没有可以汇总的数据"自相矛盾。
   check(
-    '明确说没有需要处理的事',
-    (d0.json?.headline ?? '').includes('没有需要你处理'),
+    '全新租户说的是"还没有数据",不是"一切正常"',
+    (d0.json?.headline ?? '').includes('还没有可以汇总的数据'),
+    d0.json?.headline,
+  );
+  check(
+    '不谎称正常运转',
+    !(d0.json?.headline ?? '').includes('正常运转'),
     d0.json?.headline,
   );
   check('内容块存在且为 0', d0.json?.content?.published === 0, d0.json?.content);

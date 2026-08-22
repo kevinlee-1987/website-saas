@@ -14,6 +14,7 @@ import type {
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { PageHeader, Spinner, EmptyState } from "@/components/admin/PageHeader";
+import { RowActions } from "@/components/admin/RowActions";
 import { Toast } from "@/components/admin/Toast";
 import { useToast } from "@/components/admin/useToast";
 
@@ -147,13 +148,14 @@ export default function PlatformTenantsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-text-soft">
-                  <th className="px-4 py-3 font-medium">用户</th>
-                  <th className="px-4 py-3 font-medium">状态</th>
-                  <th className="px-4 py-3 font-medium">套餐</th>
-                  <th className="px-4 py-3 font-medium">成员</th>
-                  <th className="px-4 py-3 font-medium">站点</th>
-                  <th className="px-4 py-3 font-medium">创建时间</th>
-                  <th className="px-4 py-3 text-right font-medium">操作</th>
+                  {/* 一律不折行:中文表头两个字被压成竖排是这张表最早的症状。 */}
+                  <th className="whitespace-nowrap px-4 py-3 font-medium">用户</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-medium">状态</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-medium">套餐</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right font-medium">成员</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right font-medium">站点</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-medium">创建时间</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right font-medium">操作</th>
                 </tr>
               </thead>
               <tbody>
@@ -166,19 +168,28 @@ export default function PlatformTenantsPage() {
                         <div className="font-medium text-text">{t.name}</div>
                         <div className="font-mono text-[11px] text-text-soft">{t.slug}</div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3">
                         <Badge tone={STATUS_TONE[t.status]}>{STATUS_LABEL[t.status]}</Badge>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3">
                         <span className="rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[11px] uppercase text-text-soft">
                           {t.plan}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-text-soft">{t.memberCount}</td>
-                      <td className="px-4 py-3 text-text-soft">{t.siteCount}</td>
-                      <td className="px-4 py-3 text-text-soft">{fmtDate(t.createdAt)}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-2">
+                      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-text-soft">
+                        {t.memberCount}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-text-soft">
+                        {t.siteCount}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-text-soft">
+                        {fmtDate(t.createdAt)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {/* 只留最常用的「详情」平铺,其余收进菜单。
+                            5 个按钮平铺时横向放不下,每个都会被压到最小宽度后折行;
+                            而且「封禁」「删除用户」两个红按钮直接摆在每一行,鼠标一滑就点错。 */}
+                        <div className="flex items-center justify-end gap-2">
                           <Button
                             size="sm"
                             variant="secondary"
@@ -186,38 +197,39 @@ export default function PlatformTenantsPage() {
                           >
                             详情
                           </Button>
-                          <Button
-                            size="sm"
-                            variant={suspended ? "primary" : "danger"}
-                            loading={busyId === t.id && !deleteFor}
-                            onClick={() => setConfirm({ tenant: t, next })}
-                          >
-                            {suspended ? "恢复" : "封禁"}
-                          </Button>
-                          <Button size="sm" variant="secondary" onClick={() => setCreditFor(t)}>
-                            充值 AI 额度
-                          </Button>
-                          {isSuper && (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                onClick={() => setOwnerPwFor(t)}
-                              >
-                                重置管理密码
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="danger"
-                                onClick={() => {
-                                  setDeleteConfirmText("");
-                                  setDeleteFor(t);
-                                }}
-                              >
-                                删除用户
-                              </Button>
-                            </>
-                          )}
+                          <RowActions
+                            actions={[
+                              {
+                                label: "充值 AI 额度",
+                                onClick: () => setCreditFor(t),
+                              },
+                              ...(isSuper
+                                ? [
+                                    {
+                                      label: "重置管理密码",
+                                      onClick: () => setOwnerPwFor(t),
+                                    },
+                                  ]
+                                : []),
+                              {
+                                label: suspended ? "恢复用户" : "封禁用户",
+                                onClick: () => setConfirm({ tenant: t, next }),
+                                danger: !suspended,
+                              },
+                              ...(isSuper
+                                ? [
+                                    {
+                                      label: "删除用户",
+                                      onClick: () => {
+                                        setDeleteConfirmText("");
+                                        setDeleteFor(t);
+                                      },
+                                      danger: true,
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
                         </div>
                       </td>
                     </tr>

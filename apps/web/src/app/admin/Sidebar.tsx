@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_GROUPS, ICONS } from "./nav";
@@ -36,22 +36,48 @@ export function Sidebar() {
   const moduleOn = (m?: ModuleId) => !m || modules === null || modules.includes(m);
 
   // 分组折叠。二十几项全铺开时侧栏是一面墙,想找哪个都得从头扫一遍;
-  // 收起后只剩「仪表盘 + 6 个分组」,展开哪个看哪个。
+  // 收起后只剩「仪表盘 + 6 个分组」。
   //
-  // 记住用户手动展开的分组(localStorage) —— 每次跳页都重置回收起状态,
-  // 等于逼他每点一次菜单就重新展开一次,比不折叠还烦。
-  const [opened, setOpened] = useState<Set<string>>(new Set());
+  // 三种展开来源,优先级从高到低:
+  //   1. 当前页所在分组 —— 始终展开,且不可收起。否则会出现
+  //      "我明明在这个页面,侧栏却看不到它在哪"。
+  //   2. **固定**(点击标题)—— 持久化到 localStorage,跨页面保持。
+  //      跳一次页就重置回收起,等于逼用户每点一次菜单重新展开一次,比不折叠还烦。
+  //   3. **悬停**(鼠标移上去)—— 临时展开,移走即收。只想扫一眼时不必点。
+  const [pinned, setPinned] = useState<Set<string>>(new Set());
+  const [hovered, setHovered] = useState<string | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(NAV_OPEN_KEY);
-      if (raw) setOpened(new Set(JSON.parse(raw) as string[]));
+      if (raw) setPinned(new Set(JSON.parse(raw) as string[]));
     } catch {
       /* 存储不可用时按默认(全收起)走,不影响使用 */
     }
   }, []);
 
-  function toggleGroup(title: string) {
-    setOpened((prev) => {
+  // 组件卸载时清掉待触发的收起,避免在已卸载组件上 setState。
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+  }, []);
+
+  function onGroupEnter(title: string) {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    setHovered(title);
+  }
+
+  function onGroupLeave() {
+    // 延迟收起。鼠标从标题斜着移向子项时会短暂离开元素边界,
+    // 立即收起会导致菜单在手底下闪一下就没了 —— 这是悬停菜单最常见的手感问题。
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setHovered(null), 180);
+  }
+
+  // 点击 = 固定/取消固定。取消后若鼠标还在上面,仍由悬停维持展开,
+  // 移走才真的收起 —— 这符合"我点掉了,但我还在看"的直觉。
+  function togglePin(title: string) {
+    setPinned((prev) => {
       const next = new Set(prev);
       if (next.has(title)) next.delete(title);
       else next.add(title);
@@ -90,18 +116,40 @@ export function Sidebar() {
               ? pathname === "/admin"
               : pathname.startsWith(item.href),
           );
-          const expanded = !group.title || holdsActive || opened.has(group.title);
+          const isPinned = pinned.has(group.title);
+          const expanded =
+            !group.title || holdsActive || isPinned || hovered === group.title;
+          // 固定和悬停展开必须看得出区别,否则用户不知道自己那一下点上没有。
+          const held = holdsActive || isPinned;
 
           return (
-            <div key={group.title || "_top"} className="mb-1 space-y-0.5">
+            <div
+              key={group.title || "_top"}
+              className="mb-1 space-y-0.5"
+              onMouseEnter={group.title ? () => onGroupEnter(group.title) : undefined}
+              onMouseLeave={group.title ? onGroupLeave : undefined}
+            >
               {group.title && (
                 <button
                   type="button"
-                  onClick={() => toggleGroup(group.title)}
+                  onClick={() => togglePin(group.title)}
+                  // 键盘用户拿不到 hover,聚焦时也要展开。
+                  onFocus={() => onGroupEnter(group.title)}
+                  onBlur={onGroupLeave}
                   aria-expanded={expanded}
-                  className="flex w-full items-center justify-between rounded-lg px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-text-soft/60 transition-colors hover:text-text-soft"
+                  title={isPinned ? "点击取消固定" : "点击固定展开"}
+                  className={cn(
+                    "flex w-full items-center justify-between rounded-lg px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider transition-colors",
+                    held ? "text-text-soft" : "text-text-soft/60 hover:text-text-soft",
+                  )}
                 >
-                  <span>{group.title}</span>
+                  <span className="flex items-center gap-1.5">
+                    {group.title}
+                    {/* 固定标记:一个小圆点。当前页所在分组是被动展开的,不算固定,不显示。 */}
+                    {isPinned && !holdsActive && (
+                      <span className="h-1 w-1 rounded-full bg-brand" />
+                    )}
+                  </span>
                   <svg
                     width="12"
                     height="12"

@@ -3,7 +3,7 @@
 // Slice 1:内容生成 / SEO / 文章选题 / 产品页优化 + 额度查询 + 平台充值。
 // 归属实现: Sub-agent AI Product Expert(后端)+ Sub-agent C(前端)。Phase 2+ 扩展,Commander 冻结。
 import type { BlockNode } from './blocks.contract';
-import type { ThemeConsoleTokens } from './theme.contract';
+import type { SkinId, ThemeConsoleTokens } from './theme.contract';
 
 export type AiFeature =
   | 'content'
@@ -71,6 +71,14 @@ export interface AiSiteProposal {
   style: string;            // 风格关键词
   description: string;      // 方案描述
   theme: AiSiteProposalTheme; // 整套设计 token(色 + 版式 + 字体)
+  // 区块变体族。**只借皮肤的 variantFamily,不套皮肤的颜色/版式**。
+  //
+  // token 各选各的只保证"合法",不保证"协调" —— 而皮肤里那份 variantFamily
+  // 是设计时一起定的:pro-blue 的 hero=split 配 features=stat-row 配 cta=band,
+  // mono-ink 的 hero=minimal 配 features=list-rows 配 blogList=magazine。
+  // 缺了这一层,页面里每个区块的 variant 由 LLM 各选各的,整体感明显比套皮肤弱一截。
+  // 复用现成的 6 套(已经调好的数据),不另外发明一套编排规则。
+  variantFamily?: SkinId;
   sampleHeadline: string;   // 首页主标题样例
   structure: string[];      // 栏目/区块大纲
 }

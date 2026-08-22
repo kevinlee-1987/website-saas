@@ -566,15 +566,22 @@ export class AiFeaturesService {
   private async applyGeneratedPages(
     ctx: TenantContext,
     parsed: any,
+    variantFamily?: string,
   ): Promise<{ created: number; blockTypes: Set<string> }> {
     const rawPages = Array.isArray(parsed?.pages) ? parsed.pages : [];
     const blockTypes = new Set<string>();
     let created = 0;
     for (let i = 0; i < Math.min(rawPages.length, MAX_PAGES); i++) {
       const pg = rawPages[i] ?? {};
-      const blocks = sanitizeBlocks(pg.blocks);
+      // 先清洗(安全边界),再统一编排变体(观感)。顺序不能反:
+      // 变体族只该作用在已经合法的区块上,不能替 sanitizeBlocks 兜底。
+      const cleaned = sanitizeBlocks(pg.blocks);
       // 清洗后无任何合法区块 → 跳过(不建空页)。
-      if (!blocks || blocks.length === 0) continue;
+      if (!cleaned || cleaned.length === 0) continue;
+      // 统一各区块 variant:LLM 逐块各选各的,页面会散 ——
+      // 首屏极简风、下面 features 却是大卡片、cta 又是通栏。
+      // 只改 variant,props 一律原样(applySkinVariants 自带变体白名单校验)。
+      const blocks = this.theme.applyVariantFamily(cleaned, variantFamily) as typeof cleaned;
       for (const b of blocks) {
         if (b && typeof (b as any).type === 'string') blockTypes.add((b as any).type);
       }
@@ -692,6 +699,10 @@ export class AiFeaturesService {
   private static readonly FONT_IDS = ['jakarta', 'inter', 'sora', 'poppins', 'playfair', 'lora', 'archivo'] as const;
   private static readonly TYPE_SCALES = ['compact', 'normal', 'relaxed'] as const;
   private static readonly SPACINGS = ['tight', 'cozy', 'roomy'] as const;
+  // 变体族(借皮肤的 variantFamily,不套皮肤的 token)。与 SKINS 的 id 一致。
+  private static readonly VARIANT_FAMILIES = [
+    'pro-blue', 'mono-ink', 'corp-calm', 'warm-trust', 'tech-dark', 'bold-studio',
+  ] as const;
   private static readonly RADIUS_MIN = 0;
   private static readonly RADIUS_MAX = 28;
 
@@ -735,13 +746,16 @@ export class AiFeaturesService {
   private static readonly FALLBACK_DESIGNS = [
     // 稳妥商务:大多数 B2B 工厂站的安全解。
     { navLayout: 'split', heroLayout: 'centered', cardLayout: 'soft',
-      fontHead: 'jakarta', fontBody: 'inter', typeScale: 'normal', spacing: 'cozy', radius: 12 },
+      fontHead: 'jakarta', fontBody: 'inter', typeScale: 'normal', spacing: 'cozy', radius: 12,
+      variantFamily: 'pro-blue' },
     // 极简编辑:直角、紧凑、无阴影,适合重内容/重案例的站。
     { navLayout: 'left', heroLayout: 'minimal', cardLayout: 'sharp',
-      fontHead: 'archivo', fontBody: 'inter', typeScale: 'compact', spacing: 'tight', radius: 2 },
+      fontHead: 'archivo', fontBody: 'inter', typeScale: 'compact', spacing: 'tight', radius: 2,
+      variantFamily: 'mono-ink' },
     // 高端展示:大图首屏、宽松留白、大圆角,适合品牌向。
     { navLayout: 'center', heroLayout: 'fullbleed', cardLayout: 'bordered',
-      fontHead: 'playfair', fontBody: 'lora', typeScale: 'relaxed', spacing: 'roomy', radius: 20 },
+      fontHead: 'playfair', fontBody: 'lora', typeScale: 'relaxed', spacing: 'roomy', radius: 20,
+      variantFamily: 'warm-trust' },
   ] as const;
 
   // 圆角:钳到 [0,28] 取整。非数字(LLM 常返回 "16px"/"large")先试着抠出数字,抠不出用默认。
@@ -776,6 +790,9 @@ export class AiFeaturesService {
       '- typeScale: compact | normal | relaxed',
       '- spacing: tight | cozy | roomy',
       '- radius: 0-28 的整数(0=直角,16=圆润)',
+      '- variantFamily(区块编排风格,决定各类区块用哪种排版): pro-blue(商务稳健) | ' +
+        'mono-ink(极简编辑) | corp-calm(官网沉稳) | warm-trust(暖色亲和) | ' +
+        'tech-dark(科技深色) | bold-studio(大胆个性)',
       '这些取值要和风格自洽:极简走 minimal+sharp+compact+小圆角,' +
         '高端展示走 split/fullbleed+soft+relaxed+大圆角,编辑风可用衬线字体。',
       '',
@@ -816,6 +833,7 @@ export class AiFeaturesService {
         '"navLayout": "...", "heroLayout": "...", "cardLayout": "...",' +
         '"fontHead": "...", "fontBody": "...", "typeScale": "...",' +
         '"spacing": "...", "radius": 数字},' +
+        '"variantFamily": "...",' +
         '"sampleHeadline": "首页主标题样例",' +
         '"structure": ["栏目/区块大纲,5-8 项"]}]}' +
         metaBlock({
@@ -924,7 +942,11 @@ export class AiFeaturesService {
       safeDesc,
     );
 
-    const { created: pagesCreated, blockTypes } = await this.applyGeneratedPages(ctx, parsed);
+    const { created: pagesCreated, blockTypes } = await this.applyGeneratedPages(
+      ctx,
+      parsed,
+      proposal.variantFamily,
+    );
 
     // 打开这套方案真正要用到的模块。
     //
@@ -976,6 +998,11 @@ export class AiFeaturesService {
         spacing: this.pickEnum(r?.theme?.spacing, AiFeaturesService.SPACINGS, fb.spacing),
         radius: this.clampRadius(r?.theme?.radius, fb.radius),
       },
+      variantFamily: this.pickEnum(
+        r.variantFamily,
+        AiFeaturesService.VARIANT_FAMILIES,
+        fb.variantFamily,
+      ),
       sampleHeadline: clampStr(r.sampleHeadline, MAX_HEADLINE_LEN),
       structure,
     };

@@ -259,6 +259,12 @@ export class AiSiteProposalDto {
   @Type(() => AiSiteProposalThemeDto)
   theme?: AiSiteProposalThemeDto;
 
+  // 变体族。**必须声明** —— whitelist 会剥掉未声明字段,而且不报错:
+  // 表现是"选了极简方案,区块编排却还是默认那套"。加 token 那次就是这么翻的车。
+  @IsOptional()
+  @IsString()
+  variantFamily?: string;
+
   @IsOptional()
   @IsString()
   sampleHeadline?: string;

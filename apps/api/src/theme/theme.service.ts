@@ -15,7 +15,6 @@ import type {
 } from '../common/contract.types';
 import { sanitizeAssets, sanitizeTokens } from '../common/json-sanitize';
 import { sanitizeBlocks } from '../page/blocks.sanitizer';
-import { variantIdsForType } from '../page/blocks.registry';
 import {
   BLUEPRINTS,
   SKINS,
@@ -24,6 +23,7 @@ import {
   type Skin,
 } from './blueprints.data';
 import { ALL_MODULES, resolveModules } from './modules.util';
+import { applyVariantFamily as applyVariantFamilyUtil } from './variant-family.util';
 import {
   UpdateThemeConfigDto,
   UpdateSiteDto,
@@ -455,27 +455,41 @@ export class ThemeService {
   }
 
   // 皮肤 → ThemeConfig tokens(主色/背景 + 布局枚举,flatten 存 Json,经 sanitizeTokens 白名单)。
-  private skinTokens(skin: Skin): Record<string, string> {
+  // 皮肤 → ThemeConfig.tokens。**把整套 token 都发出去**,不只是两个颜色。
+  // 只发 primary/bg 的话,六套皮肤共用同一套默认排版,差别只剩颜色和三个版式枚举 ——
+  // 而排版(字体/字号/留白/圆角)比颜色更能决定气质:同样的蓝,紧凑小圆角是工程报价单,
+  // 宽松大圆角是消费品牌。词汇表本来就支持,只是一直没接上。
+  private skinTokens(skin: Skin): Record<string, string | number> {
     return {
       primary: skin.tokens.primary,
       bg: skin.tokens.bg,
+      fontHead: skin.tokens.fontHead,
+      fontBody: skin.tokens.fontBody,
+      typeScale: skin.tokens.typeScale,
+      spacing: skin.tokens.spacing,
+      radius: skin.tokens.radius,
       navLayout: skin.layout.navLayout,
       heroLayout: skin.layout.heroLayout,
       cardLayout: skin.layout.cardLayout,
     };
   }
+  // 按变体族统一编排区块变体(给 AI 建站向导用)。
+  //
+  // 向导不套皮肤 —— 它的颜色和版式 token 是自己选的。但区块变体如果也各选各的,
+  // 页面就会散:首屏是极简风、下面的 features 却是大卡片、cta 又是通栏。
+  // 皮肤里那份 variantFamily 是设计时一起定的,这里只借它,不动 token。
+  // skinId 非法 → 原样返回,绝不因为一个拼错的 id 把页面打乱。
+  applyVariantFamily(blocks: unknown[], skinId: string | undefined): unknown[] {
+    return applyVariantFamilyUtil(Array.isArray(blocks) ? blocks : [], skinId);
+  }
+
   // 按皮肤 variantFamily 覆盖各区块变体:仅改 variant,props 一律原样保留。
   // 自带变体白名单校验(只在皮肤为该 type 指定了合法 variant 时才覆盖),
   // 因此换肤路径无需再过 sanitizeBlocks —— 避免重跑清洗误改租户已有 props(select 兜底/截断/丢字段)。
+  // 换肤路径与 AI 建站路径共用同一份实现 —— 两份逻辑分叉的话,
+  // "换肤时协调、AI 生成时不协调"这种差异不会有人发现。
   private applySkinVariants(blocks: any[], skin: Skin): any[] {
-    return (Array.isArray(blocks) ? blocks : []).map((b) => {
-      if (!b || typeof b !== 'object') return b;
-      const want = skin.variantFamily[b.type];
-      if (want && variantIdsForType(b.type).includes(want)) {
-        return { ...b, variant: want };
-      }
-      return b;
-    });
+    return applyVariantFamilyUtil(Array.isArray(blocks) ? blocks : [], skin.id);
   }
   // 确保 Template 行存在(平台共享蓝本):存在即复用,不存在才创建。不再写 modules(已迁租户级)。
   private async ensureTemplate(

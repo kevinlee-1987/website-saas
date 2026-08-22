@@ -453,8 +453,24 @@ const FONT_LABEL: Record<string, string> = {
   archivo: "Archivo 超粗",
 };
 const SPACING_LABEL: Record<string, string> = { tight: "紧凑", cozy: "适中", roomy: "宽松" };
+// 区块编排风格。它决定各类区块用哪种排版(首屏/特性/流程/CTA 一起定),
+// 是三套方案"整体感"的来源,值得单独占一个位置而不是混在 chips 里。
+const FAMILY_LABEL: Record<string, string> = {
+  "pro-blue": "商务稳健",
+  "mono-ink": "极简编辑",
+  "corp-calm": "官网沉稳",
+  "warm-trust": "暖色亲和",
+  "tech-dark": "科技深色",
+  "bold-studio": "大胆个性",
+};
 
-function DesignSummary({ theme }: { theme: AiSiteProposal["theme"] }) {
+function DesignSummary({
+  theme,
+  variantFamily,
+}: {
+  theme: AiSiteProposal["theme"];
+  variantFamily?: string;
+}) {
   const chips = [
     theme.heroLayout ? HERO_LABEL[theme.heroLayout] : null,
     theme.navLayout ? NAV_LABEL[theme.navLayout] : null,
@@ -463,9 +479,15 @@ function DesignSummary({ theme }: { theme: AiSiteProposal["theme"] }) {
     theme.spacing ? SPACING_LABEL[theme.spacing] : null,
     typeof theme.radius === "number" ? `圆角 ${theme.radius}px` : null,
   ].filter((c): c is string => !!c);
-  if (chips.length === 0) return null;
+  const family = variantFamily ? FAMILY_LABEL[variantFamily] : null;
+  if (chips.length === 0 && !family) return null;
   return (
     <div className="flex flex-wrap gap-1">
+      {family && (
+        <span className="rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[10px] font-medium text-brand">
+          {family}
+        </span>
+      )}
       {chips.map((c) => (
         <span
           key={c}
@@ -517,7 +539,7 @@ function ProposalCard({
           而三套方案的版式(导航/首屏/卡片/字体)现在真的不一样了 ——
           不摆出来的话,用户看到的还是"三张长得差不多的卡片",
           等于让人闭着眼选。 */}
-      <DesignSummary theme={proposal.theme} />
+      <DesignSummary theme={proposal.theme} variantFamily={proposal.variantFamily} />
 
       <p className="text-xs text-text-soft">{proposal.description}</p>
 

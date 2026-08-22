@@ -21,7 +21,23 @@ export interface Blueprint {
 export interface Skin {
   id: SkinId;
   label: string;
-  tokens: { primary: string; bg: string };
+  // 完整设计 token。
+  //
+  // 原来这里只有 primary/bg —— 6 套皮肤共用同一套默认排版,差别只剩两个颜色
+  // 加三个版式枚举,所以"6 套模板"看着都差不多。而排版(字体/字号/留白/圆角)
+  // 恰恰比颜色更能决定一个站的气质:同样的蓝色,紧凑小圆角是工程报价单,
+  // 宽松大圆角是消费品牌。词汇表里本来就支持这些键,只是皮肤没用。
+  //
+  // 讽刺的是 AI 建站向导反而先用上了全部 9 个 token —— 皮肤一度比 AI 还穷。
+  tokens: {
+    primary: string;
+    bg: string;
+    fontHead: string;
+    fontBody: string;
+    typeScale: 'compact' | 'normal' | 'relaxed';
+    spacing: 'tight' | 'cozy' | 'roomy';
+    radius: number;
+  };
   layout: { navLayout: 'left' | 'center' | 'split'; heroLayout: 'centered' | 'split' | 'fullbleed' | 'minimal' | 'card'; cardLayout: 'soft' | 'bordered' | 'sharp' };
   variantFamily: Record<string, string>;
 }
@@ -29,13 +45,143 @@ export interface Skin {
 const img = (s: string, w = 800, h = 600) => `https://picsum.photos/seed/${s}/${w}/${h}`;
 
 // ---------- 皮肤库(6 套,完整设计语言) ----------
+//
+// 六套之间必须**一眼看出不同**,每套内部必须自洽。做法不是各调各的颜色,
+// 而是每套锁定一组互相支撑的选择:排版气质 + 留白密度 + 圆角态度 + 一个主色。
+//
+// 几条贯穿全部六套的规矩:
+//
+// 1. **Inter 只做正文,绝不做标题。** 它是所有 AI 生成页面的默认脸,
+//    用它当标题字就等于宣布"这是套模板"。六套的标题字各不相同,
+//    正好把 7 个字体里的 6 个非中性字各用一次。
+// 2. **圆角一套一个态度,不混用。** 0 就是直角到底,24 就是圆到底。
+//    半圆不圆的中间值最没性格 —— 六套的圆角是 0/2/8/12/18/24,拉开成一把梯子。
+// 3. **深色只有一套。** 深色很容易好看,但六套里有两套深色就会显得只会这一招;
+//    而且外贸采购经理白天在办公室看站,浅色是主场。
+// 4. **避开 AI 默认配色。** 原来的 tech-dark 用 #6366F1(靛紫),
+//    那是所有 AI 生成页面的同一个紫;warm-trust 用橙配奶油,那是"高端消费品"
+//    模板的同一套暖调。两个都换掉了 —— 不是因为难看,是因为撞脸。
 export const SKINS: Skin[] = [
-  { id: 'pro-blue', label: '专业蓝(B2B)', tokens: { primary: '#2563EB', bg: '#F8FAFC' }, layout: { navLayout: 'split', heroLayout: 'split', cardLayout: 'bordered' }, variantFamily: { hero: 'split', features: 'stat-row', steps: 'horizontal', testimonials: 'logo-quote', productGrid: 'featured', cta: 'band', logoWall: 'row-grayscale' } },
-  { id: 'mono-ink', label: '极简黑白(博客)', tokens: { primary: '#111111', bg: '#FFFFFF' }, layout: { navLayout: 'center', heroLayout: 'minimal', cardLayout: 'sharp' }, variantFamily: { hero: 'minimal', features: 'list-rows', gallery: 'masonry', blogList: 'magazine', cta: 'inline', testimonials: 'single-quote' } },
-  { id: 'corp-calm', label: '沉稳企业(官网)', tokens: { primary: '#0F766E', bg: '#F7F9F9' }, layout: { navLayout: 'left', heroLayout: 'centered', cardLayout: 'soft' }, variantFamily: { hero: 'centered', features: 'grid-3', stats: 'boxed', steps: 'vertical', testimonials: 'cards-3', cta: 'boxed', logoWall: 'grid' } },
-  { id: 'warm-trust', label: '暖色亲和', tokens: { primary: '#C2410C', bg: '#FFFBF5' }, layout: { navLayout: 'center', heroLayout: 'card', cardLayout: 'soft' }, variantFamily: { hero: 'card', features: 'grid-2', gallery: 'grid', testimonials: 'cards-3', cta: 'boxed' } },
-  { id: 'tech-dark', label: '科技深色', tokens: { primary: '#6366F1', bg: '#0B0B0F' }, layout: { navLayout: 'center', heroLayout: 'fullbleed', cardLayout: 'bordered' }, variantFamily: { hero: 'fullbleed', features: 'grid-3', stats: 'row', pricing: 'columns-3', cta: 'split-image' } },
-  { id: 'bold-studio', label: '大胆现代', tokens: { primary: '#DB2777', bg: '#FFFFFF' }, layout: { navLayout: 'split', heroLayout: 'fullbleed', cardLayout: 'soft' }, variantFamily: { hero: 'fullbleed', features: 'stat-row', gallery: 'bento', stats: 'boxed', cta: 'band' } },
+  // ① 专业蓝 —— 安全解。绝大多数外贸工厂站选它不会错。
+  //    Sora 是几何无衬线,字面偏工程感,配深一档的蓝(不是 Tailwind 那个 #2563EB
+  //    到处都是的蓝),读起来像做精密件的,不像做 SaaS 的。
+  //    圆角 8 / 间距 cozy:克制但不冷。
+  {
+    id: 'pro-blue',
+    label: '专业蓝(B2B)',
+    tokens: {
+      primary: '#175CD3',
+      bg: '#F7F9FC',
+      fontHead: 'sora',
+      fontBody: 'inter',
+      typeScale: 'normal',
+      spacing: 'cozy',
+      radius: 8,
+    },
+    layout: { navLayout: 'split', heroLayout: 'split', cardLayout: 'bordered' },
+    variantFamily: { hero: 'split', features: 'stat-row', steps: 'horizontal', testimonials: 'logo-quote', productGrid: 'featured', cta: 'band', logoWall: 'row-grayscale' },
+  },
+
+  // ② 极简黑白 —— 内容/案例驱动的站。这是六套里**唯一该用衬线**的:
+  //    它本来就是编辑向的(博客、案例长文),Playfair 标题 + Lora 正文
+  //    是给人读长文的排版,不是为了显得"高级"而堆衬线。
+  //    圆角 0 + tight + compact:密、直、无装饰,像一本印刷品。
+  {
+    id: 'mono-ink',
+    label: '极简黑白(编辑)',
+    tokens: {
+      primary: '#171614',
+      bg: '#FFFFFF',
+      fontHead: 'playfair',
+      fontBody: 'lora',
+      typeScale: 'compact',
+      spacing: 'tight',
+      radius: 0,
+    },
+    layout: { navLayout: 'center', heroLayout: 'minimal', cardLayout: 'sharp' },
+    variantFamily: { hero: 'minimal', features: 'list-rows', gallery: 'masonry', blogList: 'magazine', cta: 'inline', testimonials: 'single-quote' },
+  },
+
+  // ③ 沉稳企业 —— 老牌工厂官网的调子。深青比蓝更"实业"一点,不像互联网公司。
+  //    Jakarta 标题偏中性现代,不抢戏。roomy 留白 + 小圆角 6:
+  //    气质来自"空",不来自装饰 —— 这一套的重点是让人觉得这家公司有年头。
+  {
+    id: 'corp-calm',
+    label: '沉稳企业(官网)',
+    tokens: {
+      primary: '#0E6F68',
+      bg: '#F6F8F8',
+      fontHead: 'jakarta',
+      fontBody: 'inter',
+      typeScale: 'normal',
+      spacing: 'roomy',
+      radius: 6,
+    },
+    layout: { navLayout: 'left', heroLayout: 'centered', cardLayout: 'soft' },
+    variantFamily: { hero: 'centered', features: 'grid-3', stats: 'boxed', steps: 'vertical', testimonials: 'cards-3', cta: 'boxed', logoWall: 'grid' },
+  },
+
+  // ④ 暖色亲和 —— 纺织/家居/食品这类"手感"重要的品类。
+  //    原来是橙配奶油(#C2410C on #FFFBF5),那是"高端手作"模板的标准配色,
+  //    满大街都是。改成**赤陶 + 冷灰纸**:暖的只有主色,底色是冷的,
+  //    对比出来的暖比整屏发黄的暖更可信,也不再跟别人撞脸。
+  //    Lora 标题带人文气,圆角 18 + roomy 让它软下来。
+  {
+    id: 'warm-trust',
+    label: '暖色亲和',
+    tokens: {
+      primary: '#A8432A',
+      bg: '#F4F4F2',
+      fontHead: 'lora',
+      fontBody: 'inter',
+      typeScale: 'relaxed',
+      spacing: 'roomy',
+      radius: 18,
+    },
+    layout: { navLayout: 'center', heroLayout: 'card', cardLayout: 'soft' },
+    variantFamily: { hero: 'card', features: 'grid-2', gallery: 'grid', testimonials: 'cards-3', cta: 'boxed' },
+  },
+
+  // ⑤ 科技深色 —— 六套里唯一的深色。
+  //    原来的靛紫 #6366F1 是所有 AI 生成页面的同一个紫,一眼假。
+  //    换成**信号琥珀**:仪表盘、机床面板、安全指示灯用的那种橙黄,
+  //    压在近黑上,读起来是"工业设备"而不是"AI 创业公司"。
+  //    Archivo 超粗标题 + 圆角 2:硬边、机加工感。
+  {
+    id: 'tech-dark',
+    label: '科技深色',
+    tokens: {
+      primary: '#E8A33D',
+      bg: '#0B0C0E',
+      fontHead: 'archivo',
+      fontBody: 'inter',
+      typeScale: 'normal',
+      spacing: 'cozy',
+      radius: 2,
+    },
+    layout: { navLayout: 'center', heroLayout: 'fullbleed', cardLayout: 'bordered' },
+    variantFamily: { hero: 'fullbleed', features: 'grid-3', stats: 'row', pricing: 'columns-3', cta: 'split-image' },
+  },
+
+  // ⑥ 大胆现代 —— 给想跳出"工厂站"长相的客户(自有品牌、DTC 方向)。
+  //    洋红压深一档(不是 Tailwind 那个糖果粉),Poppins 圆头标题,
+  //    圆角 24 + relaxed:整套往"品牌"靠,而不是往"供应商"靠。
+  //    这一套是六套里唯一允许张扬的,别的五套都得端着。
+  {
+    id: 'bold-studio',
+    label: '大胆现代',
+    tokens: {
+      primary: '#CC1F5E',
+      bg: '#FFFFFF',
+      fontHead: 'poppins',
+      fontBody: 'inter',
+      typeScale: 'relaxed',
+      spacing: 'roomy',
+      radius: 24,
+    },
+    layout: { navLayout: 'split', heroLayout: 'fullbleed', cardLayout: 'soft' },
+    variantFamily: { hero: 'fullbleed', features: 'stat-row', gallery: 'bento', stats: 'boxed', cta: 'band' },
+  },
 ];
 
 // ---------- 3 套行业蓝图 ----------

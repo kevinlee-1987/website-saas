@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { PublicPostListItem } from "@/lib/api";
 import { mediaSrc, mediaSrcSet } from "@/lib/api";
 import { formatDate } from "@/lib/site/format";
+import { SiteImage } from "@/components/site/SiteImage";
 import { useT } from "@/components/site/SiteLangProvider";
 
 export function PostCard({ post }: { post: PublicPostListItem }) {
@@ -12,14 +13,14 @@ export function PostCard({ post }: { post: PublicPostListItem }) {
     <Link href={`/site/blog/${post.slug}`} className="group block">
       <div className="site-card site-lift h-full overflow-hidden">
         {post.coverImage && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          // 封面挂了就整块不要,别在卡片顶上留一行 alt 原文当标题(见 SiteImage)。
+          <SiteImage
             src={mediaSrc(post.coverImage)}
             srcSet={mediaSrcSet(post.coverImageSrcset)}
             sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
             alt={post.title}
+            fallback={null}
             className="aspect-[16/9] w-full object-cover"
-            loading="lazy"
           />
         )}
         <div className="p-6">

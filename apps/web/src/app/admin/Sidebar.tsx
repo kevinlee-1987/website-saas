@@ -9,6 +9,9 @@ import { cn } from "@site-builder/ui";
 import { api } from "@/lib/api";
 import type { ModuleId } from "@/lib/api";
 
+// 展开状态存本地:跳页不该把用户刚展开的分组收回去。
+const NAV_OPEN_KEY = "sb.admin.nav.open";
+
 function Icon({ name }: { name: string }) {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -32,6 +35,35 @@ export function Sidebar() {
   }, []);
   const moduleOn = (m?: ModuleId) => !m || modules === null || modules.includes(m);
 
+  // 分组折叠。二十几项全铺开时侧栏是一面墙,想找哪个都得从头扫一遍;
+  // 收起后只剩「仪表盘 + 6 个分组」,展开哪个看哪个。
+  //
+  // 记住用户手动展开的分组(localStorage) —— 每次跳页都重置回收起状态,
+  // 等于逼他每点一次菜单就重新展开一次,比不折叠还烦。
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(NAV_OPEN_KEY);
+      if (raw) setOpened(new Set(JSON.parse(raw) as string[]));
+    } catch {
+      /* 存储不可用时按默认(全收起)走,不影响使用 */
+    }
+  }, []);
+
+  function toggleGroup(title: string) {
+    setOpened((prev) => {
+      const next = new Set(prev);
+      if (next.has(title)) next.delete(title);
+      else next.add(title);
+      try {
+        window.localStorage.setItem(NAV_OPEN_KEY, JSON.stringify([...next]));
+      } catch {
+        /* 存不下就只在本次会话内生效 */
+      }
+      return next;
+    });
+  }
+
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface/95 shadow-[1px_0_0_rgb(255_255_255/0.35)_inset] backdrop-blur">
       <div className="flex h-16 items-center gap-3 border-b border-border/70 px-5">
@@ -50,14 +82,45 @@ export function Sidebar() {
             (item) => item.minRoles.includes(effectiveRole) && moduleOn(item.module),
           );
           if (items.length === 0) return null;
+
+          // 当前页所在的分组**始终展开**,并且不受手动收起影响 ——
+          // 否则会出现"我明明在这个页面,侧栏却看不到它在哪"的迷惑状态。
+          const holdsActive = items.some((item) =>
+            item.href === "/admin"
+              ? pathname === "/admin"
+              : pathname.startsWith(item.href),
+          );
+          const expanded = !group.title || holdsActive || opened.has(group.title);
+
           return (
-            <div key={group.title || "_top"} className="mb-3 space-y-0.5">
+            <div key={group.title || "_top"} className="mb-1 space-y-0.5">
               {group.title && (
-                <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-text-soft/60">
-                  {group.title}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.title)}
+                  aria-expanded={expanded}
+                  className="flex w-full items-center justify-between rounded-lg px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-text-soft/60 transition-colors hover:text-text-soft"
+                >
+                  <span>{group.title}</span>
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={cn(
+                      "transition-transform",
+                      expanded ? "rotate-180" : "rotate-0",
+                    )}
+                  >
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
               )}
-              {items.map((item) => {
+              {expanded && items.map((item) => {
                 const active =
                   item.href === "/admin"
                     ? pathname === "/admin"

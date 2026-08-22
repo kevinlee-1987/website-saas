@@ -69,7 +69,7 @@ const B2B: Blueprint = {
         { type: 'steps', variant: 'horizontal', props: { heading: 'How It Works', items: [{ title: 'Send Inquiry', desc: 'Share specs & quantity' }, { title: 'Sampling', desc: 'Prototype & approve' }, { title: 'Production', desc: 'Bulk manufacturing' }, { title: 'Delivery', desc: 'Global shipping' }] } },
         { type: 'productGrid', variant: 'featured', props: { heading: 'Featured Products' } },
         { type: 'logoWall', variant: 'row-grayscale', props: { heading: 'Trusted By', logos: [{ image: img('b2b-l1', 240, 120), name: 'Client A' }, { image: img('b2b-l2', 240, 120), name: 'Client B' }, { image: img('b2b-l3', 240, 120), name: 'Client C' }, { image: img('b2b-l4', 240, 120), name: 'Client D' }] } },
-        { type: 'cta', variant: 'band', props: { heading: 'Ready to source with confidence?', body: 'Tell us what you need — we reply within one business day.', buttonLabel: 'Get a Quote', buttonUrl: '/site/pages/contact' } },
+        { type: 'cta', variant: 'band', props: { heading: 'Ready to source with confidence?', body: 'Tell us what you need — we reply within 24 hours.', buttonLabel: 'Get a Quote', buttonUrl: '/site/pages/contact' } },
       ],
     },
     { title: 'Solutions', slug: 'solutions', blocks: [

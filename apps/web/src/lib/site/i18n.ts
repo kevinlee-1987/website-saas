@@ -15,7 +15,7 @@ const ZH: Dict = {
   "nav.quote": "获取报价",
   "nav.menu": "菜单",
   "contact.title": "联系我们",
-  "contact.lead": "告诉我们你要采购什么、数量多少,我们会在一个工作日内回复报价。",
+  "contact.lead": "告诉我们你要采购什么、数量多少,我们会在 24 小时内回复报价。",
   "contact.formTitle": "发送询价",
   "contact.noForm": "请通过下方联系方式与我们取得联系。",
   "contact.company": "公司信息",
@@ -50,7 +50,7 @@ const ZH: Dict = {
   "portfolio.factScale": "规模",
   "portfolio.imageAlt": "{title} 图 {n}",
   "footer.ctaTitle": "有采购需求?",
-  "footer.ctaLead": "把规格和数量发给我们,一个工作日内回复报价。",
+  "footer.ctaLead": "把规格和数量发给我们,24 小时内回复报价。",
   "lang.label": "语言",
   "lang.select": "选择语言",
   "footer.poweredBy": "由 Site Builder 提供支持",
@@ -62,7 +62,7 @@ const ZH: Dict = {
   "common.pageOf": "第 {page} / {total} 页",
 
   "home.heroTitle": "{name} · 为全球买家提供工厂直供",
-  "home.heroSubtitle": "从打样到批量生产，按你的规格交付。发来图纸或样品，我们在一个工作日内回复报价。",
+  "home.heroSubtitle": "从打样到批量生产，按你的规格交付。发来图纸或样品，我们在 24 小时内回复报价。",
   "home.browseProducts": "浏览产品",
   "home.readBlog": "阅读博客",
   // 首屏下方的事实条:数字全部来自库里的真实计数,没有内容就整条不出现。
@@ -151,7 +151,7 @@ const EN: Dict = {
   "nav.quote": "Request a Quote",
   "nav.menu": "Menu",
   "contact.title": "Contact Us",
-  "contact.lead": "Tell us what you need and the quantity. We reply with a quote within one business day.",
+  "contact.lead": "Tell us what you need and the quantity. We reply with a quote within 24 hours.",
   "contact.formTitle": "Send an Inquiry",
   "contact.noForm": "Please reach us through the details below.",
   "contact.company": "Company",
@@ -181,7 +181,7 @@ const EN: Dict = {
   "portfolio.factScale": "Scale",
   "portfolio.imageAlt": "{title} — image {n}",
   "footer.ctaTitle": "Have a project in mind?",
-  "footer.ctaLead": "Send us your specs and quantity — we reply within one business day.",
+  "footer.ctaLead": "Send us your specs and quantity — we reply within 24 hours.",
   "lang.label": "Language",
   "lang.select": "Select language",
   "footer.poweredBy": "Powered by Site Builder",
@@ -194,7 +194,7 @@ const EN: Dict = {
 
   "home.heroTitle": "{name} · Factory-direct supply for global buyers",
   "home.heroSubtitle":
-    "From sampling to bulk production, built to your spec. Send us a drawing or a sample and we reply with a quote within one business day.",
+    "From sampling to bulk production, built to your spec. Send us a drawing or a sample and we reply with a quote within 24 hours.",
   "home.browseProducts": "Browse products",
   "home.readBlog": "Read blog",
   "home.statProducts": "Products",

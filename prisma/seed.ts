@@ -405,7 +405,7 @@ async function main() {
           type: 'cta',
           props: {
             heading: 'Let Us Build Your Next Product',
-            body: 'Share your design or samples and we will get back to you with a quote within one business day.',
+            body: 'Share your design or samples and we will get back to you with a quote within 24 hours.',
             buttonLabel: 'Get a Quote',
             buttonUrl: '/site/contact',
           },
@@ -421,7 +421,7 @@ async function main() {
       slug: 'contact',
       status: 'PUBLISHED',
       publishedAt: new Date(),
-      content: 'Get in touch anytime—we reply to every inquiry within one business day.',
+      content: 'Get in touch anytime—we reply to every inquiry within 24 hours.',
       blocks: [
         {
           id: 'contact-hero',
@@ -457,7 +457,7 @@ async function main() {
             heading: 'Before You Reach Out',
             items: [
               { q: 'What information should I include in my inquiry?', a: 'Product type, target quantity, any reference images or tech packs, and your preferred Incoterm. The more detail, the faster we can quote.' },
-              { q: 'How soon will I get a reply?', a: 'We reply to every inquiry within one business day (GMT+8).' },
+              { q: 'How soon will I get a reply?', a: 'We reply to every inquiry within 24 hours (GMT+8).' },
               { q: 'Do you support factory visits?', a: 'Yes. Overseas buyers are welcome to schedule an on-site visit or a video walkthrough of our production lines.' },
             ],
           },
@@ -616,7 +616,7 @@ async function main() {
           type: 'cta',
           props: {
             heading: 'Ready to start your next order?',
-            body: 'Tell us about your product and target quantity. We will reply with a formal quote within one business day.',
+            body: 'Tell us about your product and target quantity. We will reply with a formal quote within 24 hours.',
             buttonLabel: 'Get a quote',
             buttonUrl: '/site/contact',
           },

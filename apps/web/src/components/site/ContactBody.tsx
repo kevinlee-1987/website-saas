@@ -25,7 +25,7 @@ export function ContactBody({ form }: { form: FormDto | null }) {
         <h1 className="text-3xl font-bold leading-tight tracking-tight text-text sm:text-4xl">
           {t("contact.title")}
         </h1>
-        {/* 引导语给出**具体承诺**(一个工作日内回复),而不是"欢迎联系我们"这种空话 ——
+        {/* 引导语给出**具体承诺**(24 小时内回复),而不是"欢迎联系我们"这种空话 ——
             采购方决定要不要填表,靠的就是"填了会怎样"这个信息。 */}
         <p className="max-w-[60ch] text-base leading-relaxed text-text-soft">{t("contact.lead")}</p>
       </header>

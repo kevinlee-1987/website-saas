@@ -175,7 +175,7 @@ const FORGE: ThemePack = {
         } },
         { id: 'fg-cta', type: 'cta', props: {
           heading: 'Ready to start your order?',
-          body: 'Send us your specs or a reference sample and we will reply with a quote within one business day.',
+          body: 'Send us your specs or a reference sample and we will reply with a quote within 24 hours.',
           buttonLabel: 'Request a Quote', buttonUrl: '/site/pages/contact',
         } },
       ],

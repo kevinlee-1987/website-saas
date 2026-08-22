@@ -5,7 +5,17 @@ import type { ModuleId, SkinId } from '../common/contract.types';
 
 export interface BpNav { label: string; url: string }
 export interface BpBlock { type: string; variant?: string; props: Record<string, unknown> }
-export interface BpPage { title: string; slug: string; blocks: BpBlock[] }
+export interface BpPage {
+  title: string;
+  slug: string;
+  // 骨架:每个站都必须有的区块(首屏 / 产品栅格 / 询价 CTA),不参与抽选。
+  blocks: BpBlock[];
+  // 可选区块池:按租户抽 poolPick 个插进骨架(插在最后一块之前,保住页尾的 CTA)。
+  // 目的是让**同一行业的不同租户**拿到不一样的页面 —— 十家玩具厂套同一套蓝图
+  // 却拿到十个一模一样的站,而他们是同行、会互相看到。详见 section-pool.util.ts。
+  pool?: BpBlock[];
+  poolPick?: number;
+}
 
 export interface Blueprint {
   key: string;            // = Template.key
@@ -49,6 +59,8 @@ export interface Skin {
   layout: { navLayout: 'left' | 'center' | 'split'; heroLayout: 'centered' | 'split' | 'fullbleed' | 'minimal' | 'card'; cardLayout: 'soft' | 'bordered' | 'sharp' };
   variantFamily: Record<string, string>;
 }
+
+import { INDUSTRY_BLUEPRINTS } from './blueprints.industry';
 
 const img = (s: string, w = 800, h = 600) => `https://picsum.photos/seed/${s}/${w}/${h}`;
 
@@ -221,7 +233,10 @@ const B2B: Blueprint = {
       title: 'Home', slug: 'home',
       blocks: [
         { type: 'hero', variant: 'split', props: { heading: 'Custom & In-Stock Manufacturing for Global Buyers', subheading: 'Low MOQ, OEM/ODM, and fast lead times — sourced direct from a vetted factory.', ctaLabel: 'Request a Quote', ctaUrl: '/site/pages/contact' } },
-        { type: 'features', variant: 'stat-row', props: { heading: 'Why Buyers Choose Us', items: [{ title: '15+ yrs', desc: 'Manufacturing experience' }, { title: 'Low MOQ', desc: 'From 100 units' }, { title: 'OEM/ODM', desc: 'Full customization' }, { title: '99%', desc: 'On-time delivery' }] } },
+        // 这一条原来是「15+ yrs 制造经验 / 99% 准时交付」—— 客户没说过的话,
+        // 我们没资格替他印在首页上。改成**能力**声明:对任何套用本蓝图的工厂都成立,
+        // 而且客户不必先去改它才敢上线。数字类的留给客户自己填。
+        { type: 'features', variant: 'stat-row', props: { heading: 'Why Buyers Choose Us', items: [{ title: 'OEM / ODM', desc: 'Built to your drawing or sample' }, { title: 'Low MOQ', desc: 'Trial quantities before you commit' }, { title: 'In-house QC', desc: 'Inspection report with every shipment' }, { title: 'Global shipping', desc: 'FOB, CIF or DDP as you prefer' }] } },
         { type: 'steps', variant: 'horizontal', props: { heading: 'How It Works', items: [{ title: 'Send Inquiry', desc: 'Share specs & quantity' }, { title: 'Sampling', desc: 'Prototype & approve' }, { title: 'Production', desc: 'Bulk manufacturing' }, { title: 'Delivery', desc: 'Global shipping' }] } },
         { type: 'productGrid', variant: 'featured', props: { heading: 'Featured Products' } },
         { type: 'logoWall', variant: 'row-grayscale', props: { heading: 'Trusted By', logos: [{ image: img('b2b-l1', 240, 120), name: 'Client A' }, { image: img('b2b-l2', 240, 120), name: 'Client B' }, { image: img('b2b-l3', 240, 120), name: 'Client C' }, { image: img('b2b-l4', 240, 120), name: 'Client D' }] } },
@@ -234,7 +249,7 @@ const B2B: Blueprint = {
     ] },
     { title: 'About', slug: 'about', blocks: [
       { type: 'hero', variant: 'minimal', props: { heading: 'About Us', subheading: 'A manufacturer built for overseas buyers.' } },
-      { type: 'imageText', variant: 'image-right', props: { heading: 'Factory-direct, buyer-first', body: '15 years of OEM/ODM experience, in-house QC, and a sales team that speaks your language.', image: img('b2b-about') } },
+      { type: 'imageText', variant: 'image-right', props: { heading: 'Factory-direct, buyer-first', body: 'OEM/ODM production, in-house QC, and a sales team that answers in your language and time zone.', image: img('b2b-about') } },
     ] },
     { title: 'Contact', slug: 'contact', blocks: [
       { type: 'hero', variant: 'minimal', props: { heading: 'Contact / Inquiry', subheading: 'Send your inquiry and a dedicated rep will follow up.' } },
@@ -314,7 +329,9 @@ const CORP: Blueprint = {
     { title: 'Home', slug: 'home', blocks: [
       { type: 'hero', variant: 'centered', props: { heading: 'Reliable Solutions for Growing Businesses', subheading: 'Consulting, delivery, and support — trusted by teams worldwide.', ctaLabel: 'Talk to Us', ctaUrl: '/site/pages/contact' } },
       { type: 'features', variant: 'grid-3', props: { heading: 'What We Do', items: [{ title: 'Consulting', desc: 'Strategy & roadmap.' }, { title: 'Delivery', desc: 'Build & ship.' }, { title: 'Support', desc: 'Ongoing care.' }] } },
-      { type: 'stats', variant: 'boxed', props: { heading: 'By the Numbers', items: [{ value: '200+', label: 'Clients' }, { value: '15 yrs', label: 'In business' }, { value: '24/7', label: 'Support' }] } },
+      // 数字位留空占位(—),等客户填真实数据。原来写死 200+ 客户 / 15 年,
+      // 是替客户编的。留空看着是"待填",填了假数是"在撒谎",前者代价小得多。
+      { type: 'stats', variant: 'boxed', props: { heading: 'By the Numbers', items: [{ value: '—', label: 'Clients served' }, { value: '—', label: 'Years in business' }, { value: '—', label: 'Team size' }] } },
       { type: 'imageText', variant: 'image-right', props: { heading: 'About Our Company', body: 'We partner with organizations to deliver measurable outcomes.', image: img('corp-about') } },
       { type: 'logoWall', variant: 'grid', props: { heading: 'Our Clients', logos: [{ image: img('corp-l1', 240, 120), name: 'Acme' }, { image: img('corp-l2', 240, 120), name: 'Globex' }, { image: img('corp-l3', 240, 120), name: 'Initech' }, { image: img('corp-l4', 240, 120), name: 'Umbrella' }] } },
       { type: 'steps', variant: 'vertical', props: { heading: 'How We Engage', items: [{ title: 'Discovery', desc: 'Understand goals.' }, { title: 'Proposal', desc: 'Scope & plan.' }, { title: 'Delivery', desc: 'Execute & iterate.' }] } },
@@ -339,7 +356,10 @@ const CORP: Blueprint = {
   ],
 };
 
-export const BLUEPRINTS: Blueprint[] = [B2B, BLOG, CORP];
+// 核心 3 套(通用) + 11 套行业蓝图。
+// 行业蓝图放单独文件:本文件是"蓝图这个东西长什么样"的定义,
+// 行业库是"有哪些行业"的数据 —— 后者会一直加,不该把前者撑成一千行。
+export const BLUEPRINTS: Blueprint[] = [B2B, BLOG, CORP, ...INDUSTRY_BLUEPRINTS];
 
 export function getBlueprint(key: string): Blueprint | undefined {
   return BLUEPRINTS.find((b) => b.key === key);

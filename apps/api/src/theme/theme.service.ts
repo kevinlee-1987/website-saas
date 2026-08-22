@@ -24,6 +24,7 @@ import {
 } from './blueprints.data';
 import { ALL_MODULES, resolveModules } from './modules.util';
 import { applyVariantFamily as applyVariantFamilyUtil } from './variant-family.util';
+import { composePage } from './section-pool.util';
 import {
   UpdateThemeConfigDto,
   UpdateSiteDto,
@@ -573,7 +574,12 @@ export class ThemeService {
     // 默认页:草稿 upsert,冲突保留租户已有(update:{} 不覆盖)。
     let created = 0;
     for (const page of bp.pages) {
-      const blocks = sanitizeBlocks(this.applySkinVariants(page.blocks, skin)) ?? [];
+      // 骨架 + 按租户抽选的池区块。种子用 tenantId:
+      // 同一租户重复套用必然得到同一个站(幂等),不同租户才不同。
+      // 用随机数的话客户点两次"套用模板"页面组成就变了,他会以为系统坏了,
+      // 而且出问题永远无法复现。
+      const composed = composePage(page, ctx.tenantId);
+      const blocks = sanitizeBlocks(this.applySkinVariants(composed, skin)) ?? [];
       const exists = await this.prisma.page.findFirst({
         where: { tenantId: ctx.tenantId, slug: page.slug },
         select: { id: true },

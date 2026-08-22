@@ -322,7 +322,7 @@ function AiGenerateWizard() {
           )}
 
           {result ? (
-            <ResultPanel result={result} onRestart={restart} router={router} />
+            <ResultPanel result={result} onRestart={restart} router={router} flash={flash} />
           ) : (
             <>
               {applyBusy && (
@@ -493,11 +493,37 @@ function ResultPanel({
   result,
   onRestart,
   router,
+  flash,
 }: {
   result: AiGenerateSiteResult;
   onRestart: () => void;
   router: ReturnType<typeof useRouter>;
+  flash: (msg: string, tone?: "ok" | "err") => void;
 }) {
+  // 主题**不会**自动生效,这是有意的:激活主题会立刻改掉线上站点的样子,
+  // 而向导产出的其它东西(产品/文章/页面)全是草稿。对一个已经在运营的站,
+  // 背着老板把配色换掉是不能接受的。
+  //
+  // 但"建了个主题然后什么也没发生"同样不能接受 —— 完成页只写"1 个主题"、
+  // 按钮写"去站点 & 主题",老板多半以为配色已经应用了,回头看站点没变化只会以为功能坏了。
+  // 所以这里明说"还没生效",并给一个一键应用。
+  const [applying, setApplying] = useState(false);
+  const [applied, setApplied] = useState(false);
+
+  async function applyTheme() {
+    if (!result.themeId || applying || applied) return;
+    setApplying(true);
+    try {
+      await api.updateSite({ activeThemeId: result.themeId });
+      setApplied(true);
+      flash("配色已应用到站点", "ok");
+    } catch (e) {
+      flash(aiErrorMessage(e), "err");
+    } finally {
+      setApplying(false);
+    }
+  }
+
   return (
     <div className="space-y-4 border-t border-border pt-4">
       <div className="rounded-xl border border-brand/30 bg-brand/10 p-4 text-sm text-text">
@@ -522,6 +548,24 @@ function ResultPanel({
           <p className="text-xs text-text-soft">主题</p>
         </div>
       </div>
+
+      {result.themeId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-2 p-4">
+          <div>
+            <p className="text-sm font-medium text-text">
+              {applied ? "配色已应用到站点" : "这套配色还没生效"}
+            </p>
+            <p className="mt-0.5 text-xs text-text-soft">
+              {applied
+                ? "站点已切换到新主题,可在「站点 & 主题」里随时换回。"
+                : "主题已建好但未启用 —— 应用后会立刻改变线上站点的样子,所以留给你决定。"}
+            </p>
+          </div>
+          <Button size="sm" onClick={applyTheme} disabled={applying || applied}>
+            {applied ? "已应用" : applying ? "应用中…" : "应用这套配色"}
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" onClick={() => router.push("/admin/products")}>
           去产品页查看

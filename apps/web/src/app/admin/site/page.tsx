@@ -109,13 +109,18 @@ export default function SiteThemePage() {
           <h2 className="text-lg font-semibold text-text">站点与主题</h2>
           <p className="text-sm text-text-soft">选择模板、换肤，或用 AI 一键生成整站内容草稿。</p>
         </div>
+        {/* 两个 AI 入口做的事**正好相反**,名字必须能看出区别:
+            · 建站向导  = 自由风格,AI 自己想配色和栏目,只建草稿,不动现有模板/导航
+            · 套模板生成 = AI 从平台模板里挑一套直接应用,会覆盖模板/主题/导航/模块
+            原来叫「AI 建站向导」和「快速生成」,后者听着像前者的加速版,
+            实际上它才是会改动现有站点配置的那个。 */}
         <RoleGate minRoles={["OWNER", "ADMIN"]}>
           <div className="flex gap-2">
             <Link href="/admin/ai-generate">
               <Button>AI 建站向导</Button>
             </Link>
             <Button variant="secondary" onClick={() => setGenOpen(true)}>
-              快速生成
+              套模板生成
             </Button>
           </div>
         </RoleGate>
@@ -412,8 +417,8 @@ function GenerateSiteModal({
         reset();
       }}
       size="lg"
-      title="AI 生成整站"
-      description="用一句业务描述，让 AI 生成示例产品与文章草稿（不会自动发布）。"
+      title="套模板生成整站"
+      description="AI 从平台模板里挑一套蓝图 + 皮肤直接应用，并生成示例产品与文章草稿。"
       footer={
         result ? (
           <Button onClick={() => { onClose(); reset(); }}>完成</Button>
@@ -460,6 +465,23 @@ function GenerateSiteModal({
         </div>
       ) : (
         <div className="space-y-4">
+          {/* 这个警告不是客套。applyBlueprint 会**无条件覆盖** Site 的
+              templateId / activeThemeId / headerNav / footerNav / modules
+              (theme.service.ts,siteData 直接 update)。也就是说老板在导航里
+              精心排的菜单、关掉的模块,点一下这个按钮就没了,而弹窗此前只说
+              "生成示例产品与文章草稿(不会自动发布)" —— 只字未提这件事。
+              草稿可以删,被覆盖的导航配置找不回来。 */}
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-text">
+            <p className="font-medium">会覆盖当前站点配置</p>
+            <p className="mt-1 text-text-soft">
+              套用模板会重写<strong className="font-medium text-text">模板、主题、页头/页脚导航、启用模块</strong>
+              ——你之前手动排过的导航和模块开关会被替换掉,且无法撤销。
+              产品、文章、页面只新增草稿,不会动已有内容。
+            </p>
+            <p className="mt-1 text-text-soft">
+              只想让 AI 出配色和栏目方案、不动现有配置的话,用「AI 建站向导」。
+            </p>
+          </div>
           {busy && (
             <div className="rounded-xl border border-border bg-surface-2 p-4 text-sm text-text-soft">
               <span className="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-border border-t-brand align-middle" />

@@ -111,7 +111,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "AI",
     items: [
-      { href: "/admin/ai-generate", label: "AI 建站", icon: "wand", minRoles: MANAGE, enabled: true },
+      { href: "/admin/ai-generate", label: "AI 建站向导", icon: "wand", minRoles: MANAGE, enabled: true },
       { href: "/admin/ai-agent", label: "AI 助手", icon: "spark", minRoles: MANAGE, enabled: true },
       { href: "/admin/ai-credits", label: "AI 额度", icon: "credits", minRoles: EDIT, enabled: true },
     ],

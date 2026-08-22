@@ -456,11 +456,22 @@ function Pricing() {
       items: ["3 个租户站点", "每月赠 5,000 AI credits", "核心建站模块（产品 / 询价 / 博客 / 页面）", "邮件支持"],
     },
     {
+      // 入门 ¥99 到专业 ¥899 是 9 倍跳档,中间空着的结果是大多数人卡在入门档不动 ——
+      // 不是他们不需要更多,是下一步太贵、不值得为多两个站点付 9 倍。
+      // 这一档的分界线是"建站模块给全",把"多语言 SEO / AI 向导 / 优先支持"留给专业档,
+      // 让每一档都有一个说得清的理由,而不是单纯按数量摊。
+      name: "标准",
+      note: "模块要给全",
+      price: "¥399",
+      featured: false,
+      items: ["8 个租户站点", "每月赠 12,000 AI credits", "全部建站模块（+ 阶梯价目表 / 客户分组 / 表单）", "邮件支持"],
+    },
+    {
       name: "专业",
       note: "成长中的运营方",
       price: "¥899",
       featured: true,
-      items: ["15 个租户站点", "每月赠 30,000 AI credits", "全部建站模块（+ 阶梯价目表 / 客户分组 / 表单）", "多语言 SEO + AI 建站向导", "优先支持"],
+      items: ["15 个租户站点", "每月赠 30,000 AI credits", "全部建站模块", "多语言 SEO + AI 建站向导", "优先支持"],
     },
     {
       name: "旗舰 / 白标",
@@ -479,11 +490,12 @@ function Pricing() {
   return (
     <Section id="pricing">
       <Heading eyebrow="定价" title="透明、可预测的定价" lead="套餐按月订阅(年付 8 折);AI 用量单独按 credits 计量,购买前用上方计算器预估,失败或明显错误结果不计费。" />
-      <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+      {/* 四档不能再用三列 —— 会排成 3+1,落单的那张卡看着像被砍掉的。 */}
+      <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {tiers.map((t) => (
           <div
             key={t.name}
-            className="site-card p-7"
+            className="site-card p-6"
             style={t.featured ? { outline: "1.5px solid rgb(var(--brand) / 0.5)", outlineOffset: "-1.5px" } : undefined}
           >
             <div className="flex items-center justify-between">
@@ -539,7 +551,7 @@ function Faq() {
     { q: "AI 出错也扣费吗？", a: "失败或明显错误的结果不计费、可补偿，不让平台 bug 由你买单。" },
     { q: "支持多语言吗？", a: "支持多语言内容 + hreflang + AI 翻译，SEO 友好，天生面向跨境。" },
     { q: "上线要多久？", a: "选模板 → 配主题 → 传内容，最快几分钟即可上线一个站。" },
-    { q: "白标怎么收费？", a: "按套餐档位订阅（入门 / 专业 / 旗舰·白标，见定价区）+ AI 用量按 credits 计量；旗舰档含 SALES 角色、跨租户报表与自有域名白标。年付 8 折。" },
+    { q: "白标怎么收费？", a: "按套餐档位订阅（入门 / 标准 / 专业 / 旗舰·白标，见定价区）+ AI 用量按 credits 计量；旗舰档含 SALES 角色、跨租户报表与自有域名白标。年付 8 折。" },
   ];
   return (
     <Section id="faq" className="bg-surface/30">

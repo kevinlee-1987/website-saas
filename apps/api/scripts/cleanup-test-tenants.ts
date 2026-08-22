@@ -7,8 +7,13 @@
 // 确认无误后加 --yes 才真删 —— 这是删数据的脚本,不该手一滑就执行。
 //
 // 用法:
-//   npx tsx scripts/cleanup-test-tenants.ts          # 只看
-//   npx tsx scripts/cleanup-test-tenants.ts --yes    # 真删
+//   npx tsx scripts/cleanup-test-tenants.ts               # 只看
+//   npx tsx scripts/cleanup-test-tenants.ts --yes         # 真删
+//   npx tsx scripts/cleanup-test-tenants.ts --yes --reset-demo
+//       连 demo 租户一起删掉。e2e 会往 demo 里灌大量内容(实测跑几轮后
+//       积到 600+ 文章 / 800+ 产品),演示站早就没法看了。
+//       删完必须跑 `npm run db:seed` 重建 —— seed 里有守卫:
+//       demo 存在时会跳过内容重建,所以不删干净就刷不回干净的演示数据。
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -17,6 +22,7 @@ const prisma = new PrismaClient();
 // 漏了的后果不是报错,是那批租户永远留在库里,而你以为已经清干净了。
 const TEST_PREFIXES = [
   'acc-', 'aeo-a-', 'aeo-b-', 'agq-', 'ai-', 'aiqa-', 'ap-a-', 'audit-',
+  'del-busy-',
   'b2b-', 'billing-', 'blog-', 'ca-a-', 'ca-b-', 'cache-', 'crm-',
   'dg-a-', 'dg-b-', 'dom-', 'domain-', 'e2e-tn-', 'ent-', 'er-a-', 'er-b-',
   'form-', 'gsc-a-', 'gsc-b-', 'jobs-', 'journey-', 'journey2-',
@@ -28,20 +34,34 @@ const TEST_PREFIXES = [
 // demo 是 seed 建的演示租户,删了本地就没东西可看了。
 const PROTECTED = new Set(['demo']);
 
-function isTest(slug: string): boolean {
+function isTest(slug: string, resetDemo: boolean): boolean {
+  if (slug === 'demo') return resetDemo;
   if (PROTECTED.has(slug)) return false;
   return TEST_PREFIXES.some((p) => slug.startsWith(p));
 }
 
+// 删一个租户。**顺序不能变**:QuoteItem.product 与 Order.quote 是必填且刻意非级联
+// (商业记录要留痕),不先清它们,凡是产生过询价的租户都会外键违约、整个删除回滚。
+// 与 TenantService.deleteTenant 保持同一顺序。
+async function deleteTenant(id: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await tx.order.deleteMany({ where: { tenantId: id } });
+    await tx.quoteItem.deleteMany({ where: { quote: { tenantId: id } } });
+    await tx.quote.deleteMany({ where: { tenantId: id } });
+    await tx.tenant.delete({ where: { id } });
+  });
+}
+
 async function main() {
   const apply = process.argv.includes('--yes');
+  const resetDemo = process.argv.includes('--reset-demo');
 
   const all = await prisma.tenant.findMany({
     select: { id: true, slug: true, name: true, createdAt: true },
     orderBy: { createdAt: 'asc' },
   });
-  const doomed = all.filter((t) => isTest(t.slug));
-  const kept = all.filter((t) => !isTest(t.slug));
+  const doomed = all.filter((t) => isTest(t.slug, resetDemo));
+  const kept = all.filter((t) => !isTest(t.slug, resetDemo));
 
   console.log(`租户总数 ${all.length}:待删 ${doomed.length},保留 ${kept.length}\n`);
 
@@ -70,6 +90,12 @@ async function main() {
     console.log(`  ${pre.padEnd(16)} ${n}`);
   }
 
+  if (resetDemo) {
+    console.log(
+      '\n注意:--reset-demo 会连 demo 租户一起删,删后必须跑 `npm run db:seed` 重建。',
+    );
+  }
+
   if (!apply) {
     console.log('\n[dry-run] 没有改动任何数据。确认无误后加 --yes 执行。');
     await prisma.$disconnect();
@@ -83,12 +109,7 @@ async function main() {
   let done = 0;
   for (const t of doomed) {
     try {
-      await prisma.$transaction(async (tx) => {
-        await tx.order.deleteMany({ where: { tenantId: t.id } });
-        await tx.quoteItem.deleteMany({ where: { quote: { tenantId: t.id } } });
-        await tx.quote.deleteMany({ where: { tenantId: t.id } });
-        await tx.tenant.delete({ where: { id: t.id } });
-      });
+      await deleteTenant(t.id);
       done += 1;
     } catch (e) {
       // 单个失败不该让整批停下 —— 打出来人工看即可。
@@ -122,6 +143,12 @@ async function main() {
     where: { email: { contains: '@platform.test' } },
   });
   if (pools.count > 0) console.log(`已清理 ${pools.count} 个测试用 GSC 账号池条目。`);
+
+  if (resetDemo) {
+    console.log(
+      '\n>>> demo 已删除。现在跑 `npm run db:seed` 重建干净的演示数据。',
+    );
+  }
 
   await prisma.$disconnect();
 }

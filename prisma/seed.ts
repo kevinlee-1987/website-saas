@@ -3,7 +3,8 @@
 // 需在 package.json 配: "prisma": { "seed": "tsx prisma/seed.ts" }
 // 依赖: npm i -D tsx ；npm i bcryptjs @prisma/client
 
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { entitlementSnapshot } from '../apps/api/src/billing/plans';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -224,6 +225,20 @@ async function main() {
       plan: 'pro',
       aiCredits: 2000, // 预充 AI 额度,开箱即可试用 AI 功能
       memberships: { create: { userId: owner.id, role: 'OWNER' } },
+    },
+  });
+
+  // 订阅与权益。**没有这一步,demo 虽然写着 plan:'pro' 却按 free 限额跑** ——
+  // 权益读的是 Subscription 而不是 Tenant.plan,两者是分开的。
+  // 以前没暴露是因为 demo 被历次 e2e 升过级;一旦重置 demo(或在干净库上部署),
+  // 邀请成员立刻 402、绑域名也绑不上,而 tenant.plan 明明写着 pro。
+  // 限额从 PLAN_CATALOG 取,不在这里手抄一份。
+  await prisma.subscription.create({
+    data: {
+      tenantId: tenant.id,
+      planKey: 'pro',
+      status: 'ACTIVE',
+      entitlements: entitlementSnapshot('pro') as unknown as Prisma.InputJsonValue,
     },
   });
 

@@ -511,14 +511,33 @@ export class TenantService {
     return { tenantId, ownerEmail, ok: true as const };
   }
 
-  // 硬删租户(级联,schema onDelete: Cascade)。不存在 → NotFound。
+  // 硬删租户。不存在 → NotFound。
+  //
+  // **不能只靠 schema 级联**:有两条必填外键刻意没设 Cascade ——
+  //   QuoteItem.product → Product、Order.quote → Quote。
+  // 那是有意的:删掉一个产品不该悄悄改写历史询价单,删掉询价单不该带走已开的订单,
+  // 这两条商业记录要留痕。但代价是级联删租户时它们会挡住整个删除:
+  // Product/Quote 被级联删,而引用它们的行还在 → 外键违约 → 整个删除回滚。
+  //
+  // 症状很隐蔽:**只有产生过询价的租户删不掉**,空租户一删就成功。
+  // 所以平台后台「删除用户」按钮对新客户永远好用、对有业务的老客户永远报错 ——
+  // 这是清理 e2e 遗留数据时才撞上的(776 个里有 50 个删不掉)。
+  //
+  // 解法是按依赖顺序先清这两类,而不是把外键改成 Cascade(那会改掉上面的商业语义)。
   async deleteTenant(tenantId: string) {
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: { id: true },
     });
     if (!tenant) throw new NotFoundException('租户不存在');
-    await this.prisma.tenant.delete({ where: { id: tenantId } });
+
+    await this.prisma.$transaction(async (tx) => {
+      // 顺序:订单 → 询价明细 → 询价。反过来会撞上同样的外键。
+      await tx.order.deleteMany({ where: { tenantId } });
+      await tx.quoteItem.deleteMany({ where: { quote: { tenantId } } });
+      await tx.quote.deleteMany({ where: { tenantId } });
+      await tx.tenant.delete({ where: { id: tenantId } });
+    });
     return { tenantId, ok: true as const };
   }
 

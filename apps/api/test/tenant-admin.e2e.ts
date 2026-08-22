@@ -3,6 +3,9 @@
 // 运行(由 Commander 整合后,THROTTLE_DISABLED=1):tsx test/tenant-admin.e2e.ts
 // 本 sub-agent 不自行启动 :3001,仅保证编译通过。
 
+// 铺业务夹具需要直连(验的是删除路径本身,不是下单流程)。
+import { PrismaClient } from '@prisma/client';
+
 const BASE = process.env.API_BASE ?? 'http://localhost:3001';
 
 let pass = 0;
@@ -179,6 +182,69 @@ async function main() {
   console.log('=== 无 token → 401 ===');
   const noAuth = await req('GET', `/platform/tenants/${tenantId}`);
   check('无 token 查详情 → 401', noAuth.status === 401, noAuth.status);
+
+  console.log('=== 硬删:有询价单和订单的租户也要能删 ===');
+  {
+    // 这条盯的是一个**只在有业务数据时才出现**的坑:
+    // QuoteItem.product 与 Order.quote 是必填且刻意非级联(商业记录要留痕),
+    // 只靠 schema 级联删租户时,这两条外键会挡住整个删除并回滚。
+    //
+    // 症状极隐蔽:空租户一删就成功,**只有产生过询价的租户删不掉** ——
+    // 也就是平台后台「删除用户」对新客户永远好用、对有业务的老客户永远报错。
+    // 原来的用例删的正是一个空租户,所以一直没发现。
+    const prisma = new PrismaClient();
+    try {
+      const busySlug = `del-busy-${Math.random().toString(36).slice(2, 7)}`;
+      const created = await req('POST', '/platform/tenants', {
+        token: adminToken,
+        body: {
+          slug: busySlug,
+          name: '有业务的租户',
+          ownerEmail: `${busySlug}@demo.com`,
+          ownerPassword: 'delpass12345678',
+        },
+      });
+      check('建带业务的租户 201', created.status === 201, created.json ?? created.status);
+      const busyId: string = created.json?.id;
+
+      // 直接铺数据:这里要验的是删除路径,不是下单流程本身。
+      const product = await prisma.product.create({
+        data: {
+          tenantId: busyId,
+          title: '测试产品',
+          slug: `p-${busySlug}`,
+          status: 'PUBLISHED',
+        },
+      });
+      const quote = await prisma.quote.create({
+        data: {
+          tenantId: busyId,
+          buyerName: '测试买家',
+          buyerEmail: `buyer-${busySlug}@example.com`,
+          incoterm: 'FOB',
+          total: '100.00',
+        },
+      });
+      await prisma.quoteItem.create({
+        data: { quoteId: quote.id, productId: product.id, qty: 1, unitPrice: '100.00' },
+      });
+      await prisma.order.create({
+        data: { tenantId: busyId, quoteId: quote.id, total: '100.00' },
+      });
+
+      const delBusy = await req('DELETE', `/platform/tenants/${busyId}`, {
+        token: adminToken,
+      });
+      check('**有询价单的租户也能删** 200', delBusy.status === 200, delBusy.json ?? delBusy.status);
+      const left = await prisma.tenant.count({ where: { id: busyId } });
+      check('租户确实没了', left === 0, left);
+      // 关联数据要一起走,不能留下指向已删租户的孤儿行。
+      const orphanQuotes = await prisma.quote.count({ where: { tenantId: busyId } });
+      check('询价单一并清掉', orphanQuotes === 0, orphanQuotes);
+    } finally {
+      await prisma.$disconnect();
+    }
+  }
 
   console.log('=== 清理:硬删测试租户 ===');
   const del = await req('DELETE', `/platform/tenants/${tenantId}`, {

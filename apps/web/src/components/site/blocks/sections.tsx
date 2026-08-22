@@ -20,6 +20,7 @@ import type {
   BentoProps,
 } from "@/lib/api";
 import { Reveal } from "@/components/site/Reveal";
+import { Rise } from "@/components/site/Rise";
 import { SiteCTA } from "@/components/site/SiteCTA";
 import { safeHref } from "./types";
 
@@ -54,9 +55,16 @@ export function HeroBlock({
 }: HeroProps & { variant?: string; bleed?: boolean }) {
   const bg = bgImage ? mediaSrc(bgImage) : undefined;
   const href = safeHref(ctaUrl);
-  const eyebrow = subheading ? "Welcome" : "Studio";
   const v: string = variant ?? "centered";
   const mx = bleed ? "-mx-4 " : "";
+
+  // 首屏原本会在标题上方渲染一个写死的英文 eyebrow(有副标题就是 "Welcome",
+  // 否则是 "Studio")。它不来自任何租户数据,也不跟着站点语言走 —— 一个中文外贸站
+  // 的首屏顶着 "Studio" 只会让人觉得这站是套模板套出来的。契约里没有 eyebrow 字段,
+  // 与其编一个,不如不要:标题本身就该是首屏最大的那一行。
+  //
+  // 空区块保护:老板在编辑器里插了 hero 还没填字,不能在页面顶上留一个 300px 的空色块。
+  if (!heading?.trim() && !subheading?.trim()) return null;
 
   // ---- split:左文右图。无图用品牌 mesh 占位块;窄屏堆叠(图在文下)。 ----
   // 设计决策(Kevin 2026-07):split hero 固定深色 bg-[#101318],不随租户主题/明暗切换。
@@ -65,35 +73,30 @@ export function HeroBlock({
     return (
       <section className={`relative ${mx}overflow-hidden border-b border-[var(--site-ring)] bg-[#101318]`}>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,rgb(var(--brand)/0.34),transparent_28%),radial-gradient(circle_at_88%_0%,rgb(56_189_248/0.18),transparent_30%)]" aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:py-24 md:grid-cols-[0.88fr_1.12fr]">
-          <div className="rounded-[var(--site-r-lg)] border border-white/10 bg-white/[0.035] p-7 shadow-[0_28px_90px_-55px_rgb(0_0_0/0.85)] backdrop-blur sm:p-9">
-            <Reveal>
-              <span className="inline-block rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
-                {eyebrow}
-              </span>
-            </Reveal>
-            <Reveal delay={80}>
-              <h1 className="mt-5 max-w-2xl text-4xl font-extrabold leading-[1.02] text-white sm:text-6xl">
+        {/* 文字列原来是 0.88fr,还外包一层玻璃卡片(p-9 又吃掉一截)。
+            结果标题被挤成一列四行,"Your trusted manufacturing partner in China"
+            这种正常长度的英文标题都排不下 —— 首屏最该被一眼读到的那句话反而最难读。
+            改成等分两列、标题直接落在深色带上:这也是工业制造商站的通行做法,
+            标题就是主角,不需要再套一层容器把它框起来。 */}
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:py-24 md:grid-cols-2">
+          <div>
+            <Rise delay={80}>
+              <h1 className="text-4xl font-extrabold leading-[1.03] tracking-tight text-white sm:text-5xl lg:text-6xl">
                 {heading}
               </h1>
-            </Reveal>
+            </Rise>
             {subheading && (
-              <Reveal delay={150}>
-                <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/70">{subheading}</p>
-              </Reveal>
+              <Rise delay={150}>
+                <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-white/70">{subheading}</p>
+              </Rise>
             )}
             {ctaLabel && href && (
-              <Reveal delay={220} className="mt-9 flex flex-wrap items-center gap-4">
+              <Rise delay={220} className="mt-9 flex flex-wrap items-center gap-4">
                 <SiteCTA href={href} label={ctaLabel} tone="brand" />
-                <span className="grid grid-cols-3 gap-1.5" aria-hidden>
-                  <span className="h-2 w-10 rounded-full bg-white/30" />
-                  <span className="h-2 w-7 rounded-full bg-white/20" />
-                  <span className="h-2 w-12 rounded-full bg-white/20" />
-                </span>
-              </Reveal>
+              </Rise>
             )}
           </div>
-          <Reveal delay={120}>
+          <Rise delay={120}>
             <div
               className="relative overflow-hidden border border-white/10 bg-white/10 shadow-[0_32px_100px_-42px_rgb(0_0_0/0.9)] md:-mr-8"
               style={{ borderRadius: "var(--site-r-lg)" }}
@@ -118,7 +121,7 @@ export function HeroBlock({
                 </div>
               )}
             </div>
-          </Reveal>
+          </Rise>
         </div>
       </section>
     );
@@ -140,25 +143,20 @@ export function HeroBlock({
           aria-hidden
         />
         <div className="relative mx-auto flex min-h-[72dvh] max-w-5xl flex-col items-start justify-end px-4 py-24 sm:py-32">
-          <Reveal>
-            <span className="inline-block rounded-full border border-white/20 bg-white/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white backdrop-blur">
-              {eyebrow}
-            </span>
-          </Reveal>
-          <Reveal delay={80}>
-            <h1 className="mt-5 max-w-3xl text-5xl font-extrabold leading-[1.02] text-white sm:text-7xl">
+          <Rise delay={80}>
+            <h1 className="max-w-3xl text-5xl font-extrabold leading-[1.02] text-white sm:text-7xl">
               {heading}
             </h1>
-          </Reveal>
+          </Rise>
           {subheading && (
-            <Reveal delay={150}>
+            <Rise delay={150}>
               <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/85">{subheading}</p>
-            </Reveal>
+            </Rise>
           )}
           {ctaLabel && href && (
-            <Reveal delay={220} className="mt-9">
+            <Rise delay={220} className="mt-9">
               <SiteCTA href={href} label={ctaLabel} tone="brand" />
-            </Reveal>
+            </Rise>
           )}
         </div>
       </section>
@@ -170,25 +168,20 @@ export function HeroBlock({
     return (
       <section className={`relative ${mx}border-b border-[rgb(var(--text)/0.12)] bg-canvas`}>
         <div className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
-          <Reveal>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-text-soft">
-              {eyebrow}
-            </span>
-          </Reveal>
-          <Reveal delay={80}>
-            <h1 className="mt-3 text-4xl font-bold leading-[1.08] tracking-tight text-text sm:text-5xl">
+          <Rise delay={80}>
+            <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-text sm:text-5xl">
               {heading}
             </h1>
-          </Reveal>
+          </Rise>
           {subheading && (
-            <Reveal delay={150}>
+            <Rise delay={150}>
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-text-soft">{subheading}</p>
-            </Reveal>
+            </Rise>
           )}
           {ctaLabel && href && (
-            <Reveal delay={220} className="mt-6">
+            <Rise delay={220} className="mt-6">
               <SiteCTA href={href} label={ctaLabel} tone="brand" />
-            </Reveal>
+            </Rise>
           )}
         </div>
       </section>
@@ -199,12 +192,9 @@ export function HeroBlock({
   if (v === "card") {
     return (
       <section className={`site-mesh relative ${mx}overflow-hidden border-b border-[var(--site-ring)] bg-canvas px-4 py-24 sm:py-32`}>
-        <Reveal>
+        <Rise>
           <div className="mx-auto max-w-2xl border border-[var(--site-ring)] bg-surface/70 p-10 text-center shadow-[var(--site-shadow)] backdrop-blur-xl sm:p-14" style={{ borderRadius: "var(--site-r-lg)" }}>
-            <span className={EYEBROW}>
-              {eyebrow}
-            </span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] text-text sm:text-5xl">{heading}</h1>
+            <h1 className="text-4xl font-extrabold leading-[1.05] text-text sm:text-5xl">{heading}</h1>
             {subheading && (
               <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-text-soft">{subheading}</p>
             )}
@@ -214,7 +204,7 @@ export function HeroBlock({
               </div>
             )}
           </div>
-        </Reveal>
+        </Rise>
       </section>
     );
   }
@@ -227,31 +217,22 @@ export function HeroBlock({
     >
       {bg && <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/40 to-black/20" aria-hidden />}
       <div className="relative mx-auto flex min-h-[64dvh] max-w-4xl flex-col items-center justify-center px-4 py-24 text-center sm:py-32">
-        <Reveal>
-          <span
-            className={`inline-block rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] ${
-              bg ? "border border-white/20 bg-white/15 text-white backdrop-blur" : "border border-[var(--site-ring-brand)] bg-brand/10 text-brand"
-            }`}
-          >
-            {eyebrow}
-          </span>
-        </Reveal>
-        <Reveal delay={80}>
-          <h1 className={`mt-5 text-4xl font-extrabold leading-[1.05] sm:text-6xl ${bg ? "text-white" : "text-text"}`}>
+        <Rise delay={80}>
+          <h1 className={`text-4xl font-extrabold leading-[1.05] sm:text-6xl ${bg ? "text-white" : "text-text"}`}>
             {heading}
           </h1>
-        </Reveal>
+        </Rise>
         {subheading && (
-          <Reveal delay={150}>
+          <Rise delay={150}>
             <p className={`mx-auto mt-5 max-w-2xl text-lg leading-relaxed ${bg ? "text-white/85" : "text-text-soft"}`}>
               {subheading}
             </p>
-          </Reveal>
+          </Rise>
         )}
         {ctaLabel && href && (
-          <Reveal delay={220} className="mt-9">
+          <Rise delay={220} className="mt-9">
             <SiteCTA href={href} label={ctaLabel} tone={bg ? "ghost" : "brand"} />
-          </Reveal>
+          </Rise>
         )}
       </div>
     </section>

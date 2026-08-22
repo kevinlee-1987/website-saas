@@ -9,6 +9,7 @@ import { Spinner } from "@/components/admin/PageHeader";
 import { ProductCard } from "@/components/site/ProductCard";
 import { PostCard } from "@/components/site/PostCard";
 import { Reveal } from "@/components/site/Reveal";
+import { Rise } from "@/components/site/Rise";
 import { SiteCTA } from "@/components/site/SiteCTA";
 import { useT } from "@/components/site/SiteLangProvider";
 
@@ -20,6 +21,9 @@ export function HomeClient() {
   const [cfg, setCfg] = useState<SiteRuntimeConfig | null>(null);
   const [products, setProducts] = useState<ProductDto[]>([]);
   const [posts, setPosts] = useState<PublicPostListItem[]>([]);
+  // 首屏事实条用的是**全站总数**,不是首页这几条的长度 —— 列表接口本来就返回 total,
+  // 用 items.length 会永远显示 6 和 3,把"在售 128 款"缩水成一个没有意义的数字。
+  const [totals, setTotals] = useState<{ products: number; posts: number }>({ products: 0, posts: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -32,6 +36,7 @@ export function HomeClient() {
         setCfg(c);
         setProducts(p.items);
         setPosts(b.items);
+        setTotals({ products: p.total ?? p.items.length, posts: b.total ?? b.items.length });
       })
       .finally(() => setLoading(false));
   }, []);
@@ -39,39 +44,55 @@ export function HomeClient() {
   if (loading) return <Spinner />;
 
   const siteName = cfg?.site.name ?? "Demo Co.";
-  const category = cfg?.template.category ?? "b2b";
+
+  // 首屏事实条。只放**库里查得到的数**,并且为 0 的项不渲染 ——
+  // 新站开张第一天写着"在售产品 0"比什么都不写更劝退。
+  const stats = [
+    { n: totals.products, label: t("home.statProducts") },
+    { n: totals.posts, label: t("home.statPosts") },
+  ].filter((s) => s.n > 0);
 
   return (
     <div className="space-y-20 sm:space-y-28">
-      {/* hero — brand mesh squircle, eyebrow, display heading, button-in-button */}
+      {/* 首屏。
+          改前是一张浮在页面里的圆角卡片,首行还挂着模板分类枚举("B2B")当 eyebrow ——
+          那个字段是给我们自己分类用的,对采购方没有任何意义。
+          改成通栏 band:视觉上接住上方的浮动 pill 头部,也是国际制造商站的通行结构。 */}
       <section
-        className="site-mesh relative overflow-hidden px-6 py-20 sm:px-12 sm:py-28"
-        style={{ borderRadius: "var(--site-r-lg)", boxShadow: "var(--site-shadow)", outline: "1px solid var(--site-ring)", outlineOffset: "-1px" }}
+        className="site-mesh relative -mx-4 overflow-hidden border-b border-[var(--site-ring)] px-4"
       >
-        <Reveal>
-          <span
-            className="inline-block rounded-full px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em]"
-            style={{ background: "rgb(var(--brand) / 0.12)", color: "rgb(var(--brand))" }}
-          >
-            {String(category).toUpperCase()}
-          </span>
-        </Reveal>
-        <Reveal delay={80}>
-          <h1 className="mt-5 max-w-3xl text-4xl font-extrabold leading-[1.06] text-text sm:text-6xl">
-            {t("home.heroTitle", { name: siteName })}
-          </h1>
-        </Reveal>
-        <Reveal delay={150}>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-text-soft">
-            {t("home.heroSubtitle")}
-          </p>
-        </Reveal>
-        <Reveal delay={220}>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <SiteCTA href="/site/products" label={t("home.browseProducts")} />
-            <SiteCTA href="/site/blog" label={t("home.readBlog")} tone="ghost" />
-          </div>
-        </Reveal>
+        <div className="mx-auto max-w-6xl py-20 sm:py-28">
+          <Rise>
+            <h1 className="max-w-[16ch] text-4xl font-extrabold leading-[1.04] tracking-tight text-text sm:text-6xl">
+              {t("home.heroTitle", { name: siteName })}
+            </h1>
+          </Rise>
+          <Rise delay={90}>
+            <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-text-soft">
+              {t("home.heroSubtitle")}
+            </p>
+          </Rise>
+          <Rise delay={170}>
+            {/* 第二个按钮原来是"阅读博客"。对一个刚落地的采购经理,博客不是首屏级动作 ——
+                他要么看货,要么问价。博客仍在导航里,不必占首屏。 */}
+            <div className="mt-9 flex flex-wrap gap-3">
+              <SiteCTA href="/site/products" label={t("home.browseProducts")} />
+              <SiteCTA href="/site/contact" label={t("nav.quote")} tone="ghost" />
+            </div>
+          </Rise>
+          {stats.length > 0 && (
+            <Rise delay={240}>
+              <dl className="mt-14 flex flex-wrap gap-x-12 gap-y-6 border-t border-[var(--site-ring)] pt-8">
+                {stats.map((s) => (
+                  <div key={s.label}>
+                    <dt className="text-xs uppercase tracking-[0.14em] text-text-soft">{s.label}</dt>
+                    <dd className="mt-1 text-2xl font-semibold tabular-nums text-text">{s.n}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Rise>
+          )}
+        </div>
       </section>
 
       {/* featured products */}

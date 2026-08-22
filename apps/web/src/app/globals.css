@@ -245,6 +245,32 @@ body,
   transform: none;
 }
 
+/* 首屏入场动效。纯 CSS,浏览器解析到样式就开始跑。
+ *
+ * 首屏**不能**用 .site-reveal:那套是 IntersectionObserver 驱动的,初始 opacity:0,
+ * 要等 JS 下载 → 水合 → IO 回调之后才变 1。结果是每次打开站点,首屏都要空白将近一秒;
+ * JS 加载失败时标题和 CTA 更是永远不显示 —— SSR 出来的 HTML 里它们的透明度就是 0。
+ * 滚动揭示对折叠线以下的内容是对的,对首屏是纯粹的伤害。
+ */
+.site-rise {
+  animation: site-rise 620ms var(--site-ease) both;
+}
+@keyframes site-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-rise {
+    animation: none;
+  }
+}
+
 /* Sticky-header scroll shadow (toggled by data-scrolled). */
 [data-site-header][data-scrolled="true"] {
   box-shadow: var(--site-shadow);

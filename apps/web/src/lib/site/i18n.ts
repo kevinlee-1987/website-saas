@@ -32,10 +32,14 @@ const ZH: Dict = {
   "common.next": "下一页",
   "common.pageOf": "第 {page} / {total} 页",
 
-  "home.heroTitle": "{name} · 为全球买家打造的一站式供应平台",
-  "home.heroSubtitle": "浏览我们的产品目录，获取定制化报价，了解最新的行业洞察与采购指南。",
+  "home.heroTitle": "{name} · 为全球买家提供工厂直供",
+  "home.heroSubtitle": "从打样到批量生产，按你的规格交付。发来图纸或样品，我们在一个工作日内回复报价。",
   "home.browseProducts": "浏览产品",
   "home.readBlog": "阅读博客",
+  // 首屏下方的事实条:数字全部来自库里的真实计数,没有内容就整条不出现。
+  // 不写"15 年经验""服务 30 国"这类我们无从验证的话 —— 展示站可以朴素,不能撒谎。
+  "home.statProducts": "在售产品",
+  "home.statPosts": "行业文章",
   "home.featured": "精选产品",
   "home.viewAll": "查看全部 →",
   "home.emptyProducts": "暂无已发布的产品。",
@@ -135,11 +139,13 @@ const EN: Dict = {
   "common.next": "Next",
   "common.pageOf": "Page {page} / {total}",
 
-  "home.heroTitle": "{name} · Your one-stop sourcing platform for global buyers",
+  "home.heroTitle": "{name} · Factory-direct supply for global buyers",
   "home.heroSubtitle":
-    "Browse our product catalog, get custom quotes, and explore the latest industry insights and sourcing guides.",
+    "From sampling to bulk production, built to your spec. Send us a drawing or a sample and we reply with a quote within one business day.",
   "home.browseProducts": "Browse products",
   "home.readBlog": "Read blog",
+  "home.statProducts": "Products",
+  "home.statPosts": "Articles",
   "home.featured": "Featured products",
   "home.viewAll": "View all →",
   "home.emptyProducts": "No published products yet.",

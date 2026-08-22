@@ -616,6 +616,23 @@ async function main() {
     },
   });
 
+  // 4.3) 把上面这些页面真正"发布"出去。
+  //
+  // 公开读路径(PageService.getPublicPageBySlug)匹配的是 **publishedSlug**,不是 slug ——
+  // 发布是一个动作:走 status 接口时才会把 slug 冻结进 publishedSlug 并存快照。
+  // seed 直接 create 出 status:'PUBLISHED' 的行,看起来是发布态,publishedSlug 却是 null,
+  // 结果全站前台一个页面都打不开:/site/pages/about 404,首页因为找不到 'home'
+  // 一直回退到自动首页 —— 我们精心搭的示范首页从来没人看见过。
+  //
+  // 症状极具迷惑性:后台页面列表显示"已发布",数据库里 status 也确实是 PUBLISHED,
+  // 只有前台是空的。这里补上这一步,让 seed 的产物和走接口发布的结果一致。
+  for (const pg of await prisma.page.findMany({
+    where: { tenantId: tenant.id, status: 'PUBLISHED' },
+    select: { id: true, slug: true },
+  })) {
+    await prisma.page.update({ where: { id: pg.id }, data: { publishedSlug: pg.slug } });
+  }
+
   // 4) 样例已发布内容(让公开前台 /site 开箱即有可浏览的产品与文章)
   const apparel = await prisma.category.create({
     data: { tenantId: tenant.id, name: 'Apparel', slug: 'apparel' },

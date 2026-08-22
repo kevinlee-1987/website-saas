@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { api, NotFoundError, resolvePublicTenantSlug } from "@/lib/api";
 import type { FormDto } from "@/lib/api";
 import { ContactBody } from "@/components/site/ContactBody";
-import { siteCanonical } from "@/lib/site/list-meta";
+import { siteMetaContext } from "@/lib/site/list-meta";
+import { st } from "@/lib/site/i18n";
 
 // 全站询价入口。
 //
@@ -26,9 +27,11 @@ async function fetchContactForm(): Promise<FormDto | null> {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
+  const { lang, name, canonicalBase } = await siteMetaContext();
   return {
-    title: "联系我们",
-    alternates: { canonical: await siteCanonical("/site/contact") },
+    title: `${st(lang, "contact.title")} · ${name}`,
+    description: st(lang, "contact.lead"),
+    alternates: { canonical: `${canonicalBase}/site/contact` },
   };
 }
 

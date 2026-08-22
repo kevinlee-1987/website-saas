@@ -265,20 +265,25 @@ async function main() {
       // 导航范本:头部 5 项 / 底部 5 项(含隐私政策),作为标准示范站的信息架构。
       // 导航里必须有案例:模块开着、库里也有内容,漏在导航外等于白做。
       // (询价 CTA 不在这里 —— 它由 SiteShell 常驻渲染,不受这份配置影响。)
+      //
+      // Contact 指向内置的 /site/contact 而不是 /site/pages/contact:
+      // 内置路由每个租户都有、不依赖运营有没有建那个页面,是唯一保证存在的询价入口。
+      // 示范用的 pages/contact 仍然留着(它演示 contactForm 区块),只是不再进导航 ——
+      // 同一个站上两个联系页会分散链接权重,也让访客不知道该填哪个。
       headerNav: [
         { label: 'Home', url: '/site' },
         { label: 'About Us', url: '/site/pages/about' },
         { label: 'Products', url: '/site/products' },
         { label: 'Projects', url: '/site/portfolio' },
         { label: 'Blog', url: '/site/blog' },
-        { label: 'Contact', url: '/site/pages/contact' },
+        { label: 'Contact', url: '/site/contact' },
       ],
       footerNav: [
         { label: 'About Us', url: '/site/pages/about' },
         { label: 'Products', url: '/site/products' },
         { label: 'Projects', url: '/site/portfolio' },
         { label: 'Blog', url: '/site/blog' },
-        { label: 'Contact', url: '/site/pages/contact' },
+        { label: 'Contact', url: '/site/contact' },
         { label: 'Privacy Policy', url: '/site/pages/privacy' },
       ],
     },
@@ -317,7 +322,7 @@ async function main() {
             heading: 'Fifteen Years of China Manufacturing Global Buyers Trust',
             subheading: 'From sampling to bulk production, we serve global brands and buyers with consistent quality, transparent pricing, and on-time delivery.',
             ctaLabel: 'Get a Quote',
-            ctaUrl: '/site/pages/contact',
+            ctaUrl: '/site/contact',
             bgImage: 'https://picsum.photos/seed/sb-about-hero/1600/700',
           },
         },
@@ -402,7 +407,7 @@ async function main() {
             heading: 'Let Us Build Your Next Product',
             body: 'Share your design or samples and we will get back to you with a quote within one business day.',
             buttonLabel: 'Get a Quote',
-            buttonUrl: '/site/pages/contact',
+            buttonUrl: '/site/contact',
           },
         },
       ],
@@ -501,7 +506,7 @@ async function main() {
             subheading:
               'Factory-direct OEM/ODM production with stable quality, transparent pricing, and on-time global delivery for brands and wholesale buyers.',
             ctaLabel: 'Get a quote',
-            ctaUrl: '/site/pages/contact',
+            ctaUrl: '/site/contact',
             bgImage: 'https://picsum.photos/seed/home-hero/1600/800',
           },
         },
@@ -573,9 +578,9 @@ async function main() {
           props: {
             heading: 'Service tiers',
             plans: [
-              { name: 'Sampling', price: 'From $30', period: '/sample', features: 'Custom sample in 3-7 days\nMaterial and color matching\nTech-pack review', ctaLabel: 'Request sample', ctaUrl: '/site/pages/contact', highlighted: 'no' },
-              { name: 'Standard', price: 'MOQ 100', period: '/style', features: 'Low-MOQ production\nIn-line and final QC\nFOB/CIF/DDP shipping', ctaLabel: 'Get a quote', ctaUrl: '/site/pages/contact', highlighted: 'yes' },
-              { name: 'Enterprise', price: 'Custom', period: '', features: 'Dedicated account manager\nThird-party audit support\nPriority production capacity', ctaLabel: 'Talk to sales', ctaUrl: '/site/pages/contact', highlighted: 'no' },
+              { name: 'Sampling', price: 'From $30', period: '/sample', features: 'Custom sample in 3-7 days\nMaterial and color matching\nTech-pack review', ctaLabel: 'Request sample', ctaUrl: '/site/contact', highlighted: 'no' },
+              { name: 'Standard', price: 'MOQ 100', period: '/style', features: 'Low-MOQ production\nIn-line and final QC\nFOB/CIF/DDP shipping', ctaLabel: 'Get a quote', ctaUrl: '/site/contact', highlighted: 'yes' },
+              { name: 'Enterprise', price: 'Custom', period: '', features: 'Dedicated account manager\nThird-party audit support\nPriority production capacity', ctaLabel: 'Talk to sales', ctaUrl: '/site/contact', highlighted: 'no' },
             ],
           },
         },
@@ -613,7 +618,7 @@ async function main() {
             heading: 'Ready to start your next order?',
             body: 'Tell us about your product and target quantity. We will reply with a formal quote within one business day.',
             buttonLabel: 'Get a quote',
-            buttonUrl: '/site/pages/contact',
+            buttonUrl: '/site/contact',
           },
         },
       ],

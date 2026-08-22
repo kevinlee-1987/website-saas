@@ -20,6 +20,18 @@ const ZH: Dict = {
   "contact.noForm": "请通过下方联系方式与我们取得联系。",
   "contact.company": "公司信息",
   "contact.browse": "先看看产品",
+  // 询价页右栏。两块内容都只讲**流程**,不讲我们无从核实的公司资质 ——
+  // 这是给所有租户共用的模板,写"15 年经验""通过 BSCI"就是替客户撒谎。
+  "contact.nextTitle": "接下来会发生什么",
+  "contact.next1": "我们收到你的询价",
+  "contact.next2": "销售确认规格,必要时回问几个问题",
+  "contact.next3": "回复正式报价,或安排打样",
+  "contact.tipsTitle": "写清楚这几项,报价更快",
+  // 这四条不是客套,是真能压缩来回次数的东西:少一轮邮件就少两天。
+  "contact.tip1": "产品名称或型号,有图纸/样品照片更好",
+  "contact.tip2": "数量,以及是一次性采购还是长期返单",
+  "contact.tip3": "目标市场和交货港口",
+  "contact.tip4": "有无认证要求(如 BSCI、REACH、FDA)",
   // 案例页。这页此前整页写死中文 —— 一个做外贸的站点,英文买家点进"案例"
   // 看到的却是一整屏中文,前面几页建立的信任在这里全丢了。
   "portfolio.title": "案例与业绩",
@@ -144,6 +156,15 @@ const EN: Dict = {
   "contact.noForm": "Please reach us through the details below.",
   "contact.company": "Company",
   "contact.browse": "Browse products",
+  "contact.nextTitle": "What happens next",
+  "contact.next1": "We receive your inquiry",
+  "contact.next2": "Sales confirms the spec and asks any follow-up questions",
+  "contact.next3": "You get a formal quote, or we arrange a sample",
+  "contact.tipsTitle": "Include these and we can quote faster",
+  "contact.tip1": "Product name or model — a drawing or sample photo helps",
+  "contact.tip2": "Quantity, and whether this is one-off or repeat business",
+  "contact.tip3": "Target market and destination port",
+  "contact.tip4": "Any certification requirements (BSCI, REACH, FDA, etc.)",
   "portfolio.title": "Projects & Track Record",
   "portfolio.leadCount": "{n} projects delivered",
   "portfolio.lead": "Projects we have delivered",

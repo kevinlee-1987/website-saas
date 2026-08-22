@@ -228,6 +228,60 @@ async function main() {
   check('脏 proposal apply 仍 200(服务端清洗)', dirtyApply.status === 200, dirtyApply.status);
   check('脏 proposal apply themeId 有值(hex 兜底成功)', typeof dirtyApply.json?.themeId === 'string', dirtyApply.json?.themeId);
 
+  // apply 必须把**整套设计 token**落进主题,不只是两个颜色。
+  //
+  // 这条盯的是一个静默失败:全局 ValidationPipe 开了 whitelist,DTO 上没声明的字段
+  // 会被剥掉再进 service。加 navLayout/heroLayout 这批 token 时正是这么翻的车 ——
+  // 前端原样回传、service 也照常清洗,唯独中间那层把新字段吃了,
+  // 结果是"选了极简方案,建出来的主题却是默认那套",而且不报任何错、任何日志。
+  // 只断言 themeId 有值是发现不了的(上面那条脏数据用例就没发现)。
+  console.log('=== apply 落地整套设计 token ===');
+  {
+    const design = {
+      primary: '#111111',
+      bg: '#FAFAFA',
+      navLayout: 'left',
+      heroLayout: 'minimal',
+      cardLayout: 'sharp',
+      fontHead: 'archivo',
+      fontBody: 'lora',
+      typeScale: 'compact',
+      spacing: 'tight',
+      radius: 2,
+    };
+    const applied = await req('POST', '/admin/ai/generate-site/apply', {
+      token: ownerToken,
+      slug: demoSlug,
+      body: {
+        proposal: {
+          id: 'p-design',
+          name: '设计 token 用例',
+          style: 'minimal',
+          description: 'd',
+          theme: design,
+          sampleHeadline: 'h',
+          structure: ['首页'],
+        },
+        businessDesc,
+        productCount: 1,
+        postCount: 1,
+      },
+    });
+    check('带设计 token 的 apply 200', applied.status === 200, applied.status);
+    const themeId: string | undefined = applied.json?.themeId;
+    check('apply 返回 themeId', typeof themeId === 'string', themeId);
+
+    const themes = await req('GET', '/admin/themes', { token: ownerToken, slug: demoSlug });
+    check('主题列表 200', themes.status === 200, themes.status);
+    const created = (themes.json ?? []).find((t: any) => t.id === themeId);
+    check('能取回刚建的主题', !!created, themeId);
+    const tokens = created?.tokens ?? {};
+    // 逐项比对:少一个都说明链路上有人把它丢了。
+    for (const [k, v] of Object.entries(design)) {
+      check(`token ${k} 原样落库(${String(v)})`, tokens[k] === v, tokens[k]);
+    }
+  }
+
   // ============ 权限:ADMIN 以下 / 无 token ============
   console.log('=== 权限校验 ===');
   // 邀请一个 EDITOR(ADMIN 之下)→ 三端点应 403

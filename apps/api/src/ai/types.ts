@@ -8,6 +8,7 @@ export type {
   AiGenerateSiteResult,
   AiSiteBriefDto,
   AiSiteProposal,
+  AiSiteProposalTheme,
   AiSiteProposalsDto,
   AiImageResult,
   AiChatResult,

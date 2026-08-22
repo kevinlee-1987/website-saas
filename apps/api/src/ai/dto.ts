@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsNumber,
   IsObject,
   IsOptional,
   IsString,
@@ -191,6 +192,45 @@ export class AiSiteProposalThemeDto {
   @IsOptional()
   @IsString()
   bg?: string;
+
+  // 版式 / 字体 / 密度 token。
+  //
+  // 这里**必须**逐个声明:全局 ValidationPipe 开了 whitelist,DTO 上没声明的字段会被
+  // 静默剥掉。前端原样回传方案、service 也照常清洗,唯独中间这一层把新字段吃掉了 ——
+  // 表现是"选了极简方案,建出来的主题却是默认那套",而且不报任何错。
+  // 类型只做粗校验(string/number),合法取值由 service 的 sanitizeProposal 收敛到枚举,
+  // 免得用户选好方案却因为 AI 返回一个没见过的值被 400 挡在门外。
+  @IsOptional()
+  @IsString()
+  navLayout?: string;
+
+  @IsOptional()
+  @IsString()
+  heroLayout?: string;
+
+  @IsOptional()
+  @IsString()
+  cardLayout?: string;
+
+  @IsOptional()
+  @IsString()
+  fontHead?: string;
+
+  @IsOptional()
+  @IsString()
+  fontBody?: string;
+
+  @IsOptional()
+  @IsString()
+  typeScale?: string;
+
+  @IsOptional()
+  @IsString()
+  spacing?: string;
+
+  @IsOptional()
+  @IsNumber()
+  radius?: number;
 }
 
 // proposal 由我方 /proposals 返回后原样回传 → 只做类型粗校验;长度/hex/条数一律由

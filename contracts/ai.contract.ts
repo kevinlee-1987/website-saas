@@ -3,6 +3,7 @@
 // Slice 1:内容生成 / SEO / 文章选题 / 产品页优化 + 额度查询 + 平台充值。
 // 归属实现: Sub-agent AI Product Expert(后端)+ Sub-agent C(前端)。Phase 2+ 扩展,Commander 冻结。
 import type { BlockNode } from './blocks.contract';
+import type { ThemeConsoleTokens } from './theme.contract';
 
 export type AiFeature =
   | 'content'
@@ -51,12 +52,25 @@ export interface AiSiteBriefDto {
   suggestedName?: string;   // 建议站点/品牌名
 }
 // step2:生成 2-3 套风格方案(不落库)
+// 方案自带的整套设计 token。
+//
+// 原来只有 primary/bg 两个色 —— 于是"AI 自由出方案"实际只自由在配色上,
+// 版式(导航排布/首屏结构/卡片风格/字体/字号/留白/圆角)统统吃租户现有模板的,
+// 三套方案换来换去长得一模一样。这里放开到主题系统**本来就支持**的全部 9 个 token
+// (见 theme.contract 的 ThemeConsoleTokens),让方案之间真的看得出差别。
+//
+// primary/bg 收紧为必填(方案卡片要显示色块);其余沿用 ThemeConsoleTokens 的可选语义,
+// 缺省时由 web 侧各自回退默认,不会因为 AI 少给一个字段就排版崩掉。
+export interface AiSiteProposalTheme extends ThemeConsoleTokens {
+  primary: string;          // 主色(hex,必填)
+  bg: string;               // 背景(hex,必填)
+}
 export interface AiSiteProposal {
   id: string;               // p1 / p2 / p3
   name: string;             // 风格名,如「现代极简」
   style: string;            // 风格关键词
   description: string;      // 方案描述
-  theme: { primary: string; bg: string }; // 主色/背景(hex)
+  theme: AiSiteProposalTheme; // 整套设计 token(色 + 版式 + 字体)
   sampleHeadline: string;   // 首页主标题样例
   structure: string[];      // 栏目/区块大纲
 }

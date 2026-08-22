@@ -432,6 +432,52 @@ function ColorSwatch({ primary, bg }: { primary: string; bg: string }) {
   );
 }
 
+// 把设计 token 翻成人话。用户不需要知道 heroLayout=fullbleed,
+// 他需要知道"首屏是整幅大图压字"。
+const NAV_LABEL: Record<string, string> = { left: "导航靠左", center: "导航居中", split: "导航靠右" };
+const HERO_LABEL: Record<string, string> = {
+  centered: "居中首屏",
+  split: "左文右图",
+  fullbleed: "整幅大图压字",
+  minimal: "极简左对齐",
+  card: "玻璃卡片",
+};
+const CARD_LABEL: Record<string, string> = { soft: "柔和阴影", bordered: "描边扁平", sharp: "直角编辑感" };
+const FONT_LABEL: Record<string, string> = {
+  jakarta: "Jakarta",
+  inter: "Inter",
+  sora: "Sora",
+  poppins: "Poppins",
+  playfair: "Playfair 衬线",
+  lora: "Lora 衬线",
+  archivo: "Archivo 超粗",
+};
+const SPACING_LABEL: Record<string, string> = { tight: "紧凑", cozy: "适中", roomy: "宽松" };
+
+function DesignSummary({ theme }: { theme: AiSiteProposal["theme"] }) {
+  const chips = [
+    theme.heroLayout ? HERO_LABEL[theme.heroLayout] : null,
+    theme.navLayout ? NAV_LABEL[theme.navLayout] : null,
+    theme.cardLayout ? CARD_LABEL[theme.cardLayout] : null,
+    theme.fontHead ? FONT_LABEL[theme.fontHead] : null,
+    theme.spacing ? SPACING_LABEL[theme.spacing] : null,
+    typeof theme.radius === "number" ? `圆角 ${theme.radius}px` : null,
+  ].filter((c): c is string => !!c);
+  if (chips.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {chips.map((c) => (
+        <span
+          key={c}
+          className="rounded-full border border-border bg-canvas px-2 py-0.5 text-[10px] text-text-soft"
+        >
+          {c}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function ProposalCard({
   proposal,
   selected,
@@ -466,6 +512,12 @@ function ProposalCard({
       </div>
 
       <ColorSwatch primary={proposal.theme.primary} bg={proposal.theme.bg} />
+
+      {/* 版式摘要。方案卡片原来只有名字 + 两个色块 + 一段描述,
+          而三套方案的版式(导航/首屏/卡片/字体)现在真的不一样了 ——
+          不摆出来的话,用户看到的还是"三张长得差不多的卡片",
+          等于让人闭着眼选。 */}
+      <DesignSummary theme={proposal.theme} />
 
       <p className="text-xs text-text-soft">{proposal.description}</p>
 

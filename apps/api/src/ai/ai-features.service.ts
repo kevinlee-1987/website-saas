@@ -35,6 +35,7 @@ import type {
   AiRestyleResult,
   AiSiteBriefDto,
   AiSiteProposal,
+  AiSiteProposalTheme,
   AiSiteProposalsDto,
   AiTranslateResult,
 } from './types';
@@ -153,6 +154,18 @@ function hexOrDefault(raw: unknown, fallback: string): string {
     return raw.trim();
   }
   return fallback;
+}
+
+// 剔掉值为 undefined 的键。给 ThemeConfig.tokens 用:
+// sanitizeTokens 遇到非 string/number 的值是抛异常,不是忽略。
+function dropUndefined(
+  obj: Record<string, string | number | undefined>,
+): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
 }
 
 function toPriceString(raw: unknown): string {
@@ -290,7 +303,12 @@ export class AiFeaturesService {
     } catch (e) {
       // 仅当蓝图本身落地失败才走兜底:不阻断整站生成(仅按 AI 色建一个主题)。
       this.logger.warn(`整站生成:套用蓝图失败,退回基础主题。${String(e)}`);
-      themeId = await this.createSiteTheme(ctx, DEFAULT_PRIMARY, DEFAULT_BG);
+      // 兜底主题只给两个色,版式 token 一概不给 —— 这条路是"蓝图套用失败"的降级,
+      // 此时租户现有模板的版式仍然有效,凭空塞一套 AI 没选过的版式反而会把站点搞乱。
+      themeId = await this.createSiteTheme(ctx, {
+        primary: DEFAULT_PRIMARY,
+        bg: DEFAULT_BG,
+      });
     }
 
     // ---- 产品/文章:抽成共享 helper(generateSite 与 siteApply 共用)----
@@ -342,8 +360,7 @@ export class AiFeaturesService {
   // tokens 必须已是 hex(调用方先经 hexOrDefault 兜底)。无合法 templateKey → 跳过返 undefined。
   private async createSiteTheme(
     ctx: TenantContext,
-    primary: string,
-    bg: string,
+    theme: AiSiteProposalTheme,
     themeName?: string,
   ): Promise<string | undefined> {
     const templateKey = await this.resolveTemplateKey(ctx);
@@ -354,7 +371,27 @@ export class AiFeaturesService {
           clampStr(themeName, MAX_NAME_LEN) ||
           `AI 生成主题 ${new Date().toISOString().slice(0, 10)}`,
         templateKey,
-        tokens: { primary, bg },
+        // 写整套 token,不只是两个色。
+        // 只给 primary/bg 的话,导航排布/首屏结构/卡片风格/字体/字号/留白/圆角
+        // 全部落回租户现有模板的默认值 —— 三套"差异化方案"选哪个都长一个样,
+        // "AI 自由建站"就只剩换个主色。
+        // 值已在 sanitizeProposal 里逐项收敛到枚举,这里只负责剔掉 undefined:
+        // sanitizeTokens 对非 string/number 的值是**抛异常**而不是忽略,
+        // 而降级路径(蓝图套用失败)只给两个色、其余为 undefined ——
+        // 不过滤的话那条路会整个 throw,被下面的 catch 吞掉变成"没建主题",
+        // 表面上只是少了个主题,实际是我们自己把它打掉的。
+        tokens: dropUndefined({
+          primary: theme.primary,
+          bg: theme.bg,
+          navLayout: theme.navLayout,
+          heroLayout: theme.heroLayout,
+          cardLayout: theme.cardLayout,
+          fontHead: theme.fontHead,
+          fontBody: theme.fontBody,
+          typeScale: theme.typeScale,
+          spacing: theme.spacing,
+          radius: theme.radius,
+        }),
       });
       return created.id;
     } catch (e) {
@@ -636,6 +673,74 @@ export class AiFeaturesService {
   }
 
   // step2:生成 2-3 套风格方案(只读不落库)。id 服务端顺序赋 p1/p2/p3。
+  // 方案可选的设计 token 取值域。**与 contracts/theme.contract 的枚举严格一致** ——
+  // 这里是唯一把 LLM 自由输出收敛回系统词汇表的地方,多一个值 web 侧就会静默丢弃,
+  // 表现为"AI 说选了 X,站点上却看不出来",极难排查。
+  private static readonly NAV_LAYOUTS = ['left', 'center', 'split'] as const;
+  private static readonly HERO_LAYOUTS = ['centered', 'split', 'fullbleed', 'minimal', 'card'] as const;
+  private static readonly CARD_LAYOUTS = ['soft', 'bordered', 'sharp'] as const;
+  private static readonly FONT_IDS = ['jakarta', 'inter', 'sora', 'poppins', 'playfair', 'lora', 'archivo'] as const;
+  private static readonly TYPE_SCALES = ['compact', 'normal', 'relaxed'] as const;
+  private static readonly SPACINGS = ['tight', 'cozy', 'roomy'] as const;
+  private static readonly RADIUS_MIN = 0;
+  private static readonly RADIUS_MAX = 28;
+
+  // 逐方案的兜底设计。**按序号取不同的一套**,不是三份同样的默认值。
+  //
+  // 兜底会在两种情况下生效:LLM 漏字段,或者整个调用降级(provider 挂了/走 stub)。
+  // 用一套固定默认的话,这两种情况下用户看到的是三张一模一样的卡片 ——
+  // 界面上写着"3 套差异化方案",实际让人在三个相同选项里选一个,比报错还让人困惑。
+  // 这三套是真的不同方向,degrade 之后仍然是一次有意义的选择。
+  private static readonly FALLBACK_DESIGNS = [
+    // 稳妥商务:大多数 B2B 工厂站的安全解。
+    { navLayout: 'split', heroLayout: 'centered', cardLayout: 'soft',
+      fontHead: 'jakarta', fontBody: 'inter', typeScale: 'normal', spacing: 'cozy', radius: 12 },
+    // 极简编辑:直角、紧凑、无阴影,适合重内容/重案例的站。
+    { navLayout: 'left', heroLayout: 'minimal', cardLayout: 'sharp',
+      fontHead: 'archivo', fontBody: 'inter', typeScale: 'compact', spacing: 'tight', radius: 2 },
+    // 高端展示:大图首屏、宽松留白、大圆角,适合品牌向。
+    { navLayout: 'center', heroLayout: 'fullbleed', cardLayout: 'bordered',
+      fontHead: 'playfair', fontBody: 'lora', typeScale: 'relaxed', spacing: 'roomy', radius: 20 },
+  ] as const;
+
+  // 圆角:钳到 [0,28] 取整。非数字(LLM 常返回 "16px"/"large")先试着抠出数字,抠不出用默认。
+  private clampRadius(value: unknown, fallback = 12): number {
+    const n = typeof value === 'number' ? value : Number.parseInt(String(value ?? ''), 10);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(
+      AiFeaturesService.RADIUS_MIN,
+      Math.min(AiFeaturesService.RADIUS_MAX, Math.round(n)),
+    );
+  }
+
+  // 枚举兜底:非法/缺失一律回退到给定默认,绝不把 LLM 原串往下传。
+  private pickEnum<T extends string>(
+    value: unknown,
+    allowed: readonly T[],
+    fallback: T,
+  ): T {
+    return typeof value === 'string' && (allowed as readonly string[]).includes(value)
+      ? (value as T)
+      : fallback;
+  }
+
+  // 方案设计 token 的取值清单,同时给 prompt 用(让 LLM 只在词汇表内选)。
+  private designPromptGuide(): string {
+    return [
+      '设计 token 只能从下列取值中选,每项必须给一个(选项名原样返回,不要翻译):',
+      '- navLayout: left(logo+导航都靠左) | center(导航居中) | split(导航靠右)',
+      '- heroLayout: centered(居中首屏) | split(左文右图) | fullbleed(全幅图叠字) | minimal(极简左对齐) | card(玻璃卡片)',
+      '- cardLayout: soft(柔和阴影) | bordered(描边扁平) | sharp(直角编辑感)',
+      '- fontHead / fontBody: jakarta | inter | sora | poppins | playfair(衬线) | lora(衬线) | archivo(超粗)',
+      '- typeScale: compact | normal | relaxed',
+      '- spacing: tight | cozy | roomy',
+      '- radius: 0-28 的整数(0=直角,16=圆润)',
+      '这些取值要和风格自洽:极简走 minimal+sharp+compact+小圆角,' +
+        '高端展示走 split/fullbleed+soft+relaxed+大圆角,编辑风可用衬线字体。',
+      '',
+    ].join('\n');
+  }
+
   async siteProposals(
     ctx: TenantContext,
     dto: AiSiteProposalsRequestDto,
@@ -658,12 +763,18 @@ export class AiFeaturesService {
         `<业务描述>\n${safeDesc}\n</业务描述>\n` +
         (safeBrief ? `<需求摘要>\n${safeBrief}\n</需求摘要>\n` : '') +
         (safeAnswers ? `<客户回答>\n${safeAnswers}\n</客户回答>\n` : '') +
-        `${count} 套方案风格要明显不同。请用 JSON 格式返回,字段: ` +
+        `${count} 套方案风格要明显不同 —— 不只是换颜色,版式也要不一样。
+` +
+        this.designPromptGuide() +
+        '请用 JSON 格式返回,字段: ' +
         '{"proposals":[{' +
         '"name": "风格名,如 现代极简",' +
         '"style": "风格关键词",' +
         '"description": "方案描述",' +
-        '"theme": {"primary": "#hex 主色", "bg": "#hex 背景色"},' +
+        '"theme": {"primary": "#hex 主色", "bg": "#hex 背景色",' +
+        '"navLayout": "...", "heroLayout": "...", "cardLayout": "...",' +
+        '"fontHead": "...", "fontBody": "...", "typeScale": "...",' +
+        '"spacing": "...", "radius": 数字},' +
         '"sampleHeadline": "首页主标题样例",' +
         '"structure": ["栏目/区块大纲,5-8 项"]}]}' +
         metaBlock({
@@ -673,7 +784,7 @@ export class AiFeaturesService {
           count,
           lang,
         }),
-      maxTokens: 3000,
+      maxTokens: 4000,
     });
 
     const { result } = await this.gateway.run(ctx, 'site_gen', build);
@@ -760,8 +871,7 @@ export class AiFeaturesService {
     // 主题:直接用 proposal.theme tokens(已 hex 兜底),不再问 LLM;主题名含方案名。
     const themeId = await this.createSiteTheme(
       ctx,
-      proposal.theme.primary,
-      proposal.theme.bg,
+      proposal.theme,
       `${proposal.name} 主题`,
     );
 
@@ -785,6 +895,9 @@ export class AiFeaturesService {
   // proposal 清洗(LLM 输出 / 前端回传均不可信):id 顺序赋、theme hex 兜底、各字段限长、structure 钳制。
   private sanitizeProposal(raw: any, index: number): AiSiteProposal {
     const r = raw && typeof raw === 'object' ? raw : {};
+    // 按序号取兜底设计:LLM 漏字段或整体降级时,三套方案仍然各不相同。
+    const fb =
+      AiFeaturesService.FALLBACK_DESIGNS[index % AiFeaturesService.FALLBACK_DESIGNS.length];
     const name = clampStr(r.name, MAX_NAME_LEN) || `方案 ${index + 1}`;
     const rawStructure = Array.isArray(r.structure) ? r.structure : [];
     const structure = rawStructure
@@ -796,9 +909,20 @@ export class AiFeaturesService {
       name,
       style: clampStr(r.style, MAX_STYLE_LEN) || '通用',
       description: clampStr(r.description, MAX_DESC_LEN),
+      // 设计 token 逐项白名单收敛。LLM 会自作主张返回 "modern"、"large"、
+      // "#F5F5F5 warm" 这类东西,任何一个漏网都会被 web 侧静默丢弃,
+      // 表现成"AI 说选了 X,站点上却看不出来"。
       theme: {
         primary: hexOrDefault(r?.theme?.primary, DEFAULT_PRIMARY),
         bg: hexOrDefault(r?.theme?.bg, DEFAULT_BG),
+        navLayout: this.pickEnum(r?.theme?.navLayout, AiFeaturesService.NAV_LAYOUTS, fb.navLayout),
+        heroLayout: this.pickEnum(r?.theme?.heroLayout, AiFeaturesService.HERO_LAYOUTS, fb.heroLayout),
+        cardLayout: this.pickEnum(r?.theme?.cardLayout, AiFeaturesService.CARD_LAYOUTS, fb.cardLayout),
+        fontHead: this.pickEnum(r?.theme?.fontHead, AiFeaturesService.FONT_IDS, fb.fontHead),
+        fontBody: this.pickEnum(r?.theme?.fontBody, AiFeaturesService.FONT_IDS, fb.fontBody),
+        typeScale: this.pickEnum(r?.theme?.typeScale, AiFeaturesService.TYPE_SCALES, fb.typeScale),
+        spacing: this.pickEnum(r?.theme?.spacing, AiFeaturesService.SPACINGS, fb.spacing),
+        radius: this.clampRadius(r?.theme?.radius, fb.radius),
       },
       sampleHeadline: clampStr(r.sampleHeadline, MAX_HEADLINE_LEN),
       structure,

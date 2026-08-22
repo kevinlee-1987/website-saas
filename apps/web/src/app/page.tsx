@@ -15,10 +15,23 @@ export const metadata: Metadata = {
 };
 
 const PRODUCT = "Site Builder Studio";
-// 对外 Demo 策略(Kevin 2026-07):仅公开只读站点 /site;后台入口保留但需登录,不公开凭据。
+
+// 对外 Demo 策略(Kevin 2026-07 定,2026-08 确认租户前台对外公开):
+// 仅公开只读站点;后台入口保留但需登录,不公开凭据。
 // 站点 = 无需登录直接看;后台两个 = 需账号登录(点击落到 /login 并回跳)。
+//
+// 站点 Demo 的地址必须走环境变量,不能写死 "/site"。
+// 原因是前台租户是按 **hostname** 路由的(见 lib/api/public-tenant.ts):
+// 本机 host 是 localhost,会回退到 slug "demo",所以本地点 /site 正常;
+// 但线上营销页跑在平台主域上,/site 的 routing key 就变成平台自己的域名,
+// API 拿它去查 ACTIVE Domain 查不到 —— 按钮点下去是坏的,而且只在生产坏。
+// 所以生产必须把这个变量指向 demo 租户自己的域名(如 https://demo.example.com)。
+const DEMO_SITE_URL = process.env.NEXT_PUBLIC_DEMO_SITE_URL?.trim() || "/site";
+// 外站要新开标签页:demo 是另一个 origin,让人点完还能退回营销页继续看。
+const DEMO_IS_EXTERNAL = /^https?:\/\//i.test(DEMO_SITE_URL);
+
 const DEMOS: { href: string; label: string; desc: string; gated: boolean }[] = [
-  { href: "/site", label: "租户站点", desc: "访客看到的对外站 · 公开只读", gated: false },
+  { href: DEMO_SITE_URL, label: "租户站点", desc: "访客看到的对外站 · 公开只读", gated: false },
   { href: "/login?next=/admin", label: "租户后台", desc: "搭站 · 产品 · 询价管理", gated: true },
   { href: "/login?next=/platform", label: "平台总控", desc: "开通租户 · 跨租户用量报表", gated: true },
 ];
@@ -79,23 +92,93 @@ function Eyebrow({ children }: { children: ReactNode }) {
   );
 }
 
-function PrimaryCta({ href, children }: { href: string; children: ReactNode }) {
+// external=true 时走原生 <a target=_blank>:next/link 对跨 origin 地址没有预取/软导航
+// 的好处,而 demo 站是另一个域名,让人点完还能退回营销页继续看。
+function PrimaryCta({
+  href,
+  children,
+  external = false,
+}: {
+  href: string;
+  children: ReactNode;
+  external?: boolean;
+}) {
+  const cls =
+    "inline-flex h-12 items-center justify-center rounded-xl bg-brand px-6 text-sm font-semibold text-brand-fg shadow-[0_10px_30px_-10px_rgb(var(--brand)/0.8)] transition hover:brightness-110 active:translate-y-px";
+  if (external) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+        {children}
+      </a>
+    );
+  }
   return (
-    <Link
-      href={href}
-      className="inline-flex h-12 items-center justify-center rounded-xl bg-brand px-6 text-sm font-semibold text-brand-fg shadow-[0_10px_30px_-10px_rgb(var(--brand)/0.8)] transition hover:brightness-110 active:translate-y-px"
-    >
+    <Link href={href} className={cls}>
       {children}
     </Link>
   );
 }
 
-function SecondaryCta({ href, children }: { href: string; children: ReactNode }) {
+function SecondaryCta({
+  href,
+  children,
+  external = false,
+}: {
+  href: string;
+  children: ReactNode;
+  external?: boolean;
+}) {
+  const cls =
+    "inline-flex h-12 items-center justify-center rounded-xl border border-border bg-surface px-6 text-sm font-semibold text-text transition hover:bg-surface-2";
+  if (external) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+        {children}
+      </a>
+    );
+  }
   return (
-    <Link
-      href={href}
-      className="inline-flex h-12 items-center justify-center rounded-xl border border-border bg-surface px-6 text-sm font-semibold text-text transition hover:bg-surface-2"
-    >
+    <Link href={href} className={cls}>
+      {children}
+    </Link>
+  );
+}
+
+// 站内相对路径用 next/link,跨 origin 用原生 <a target=_blank>。
+function MaybeExternalLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  if (/^https?:\/\//i.test(href)) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+// 顶栏那颗「看 Demo」。和上面两个 CTA 同样的外链处理,只是样式不同。
+function DemoLink({ className, children }: { className?: string; children: ReactNode }) {
+  if (DEMO_IS_EXTERNAL) {
+    return (
+      <a href={DEMO_SITE_URL} target="_blank" rel="noopener noreferrer" className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={DEMO_SITE_URL} className={className}>
       {children}
     </Link>
   );
@@ -122,12 +205,9 @@ function SiteHeader() {
           <Link href="/admin" className="hidden text-sm font-medium text-text-soft transition hover:text-text sm:block">
             登录
           </Link>
-          <Link
-            href="/site"
-            className="inline-flex h-9 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg transition hover:brightness-110"
-          >
+          <DemoLink className="inline-flex h-9 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg transition hover:brightness-110">
             看 Demo
-          </Link>
+          </DemoLink>
         </div>
       </Container>
     </header>
@@ -165,7 +245,7 @@ function Hero() {
         </Reveal>
         <Reveal delay={200}>
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <PrimaryCta href="/site">看在线 Demo</PrimaryCta>
+            <PrimaryCta href={DEMO_SITE_URL} external={DEMO_IS_EXTERNAL}>看在线 Demo</PrimaryCta>
             <SecondaryCta href="#contact">预约沟通</SecondaryCta>
           </div>
         </Reveal>
@@ -402,7 +482,7 @@ function Templates() {
         ))}
       </div>
       <div className="mt-8">
-        <SecondaryCta href="/site">看站点 Demo</SecondaryCta>
+        <SecondaryCta href={DEMO_SITE_URL} external={DEMO_IS_EXTERNAL}>看站点 Demo</SecondaryCta>
       </div>
     </Section>
   );
@@ -429,7 +509,7 @@ function DirectUse() {
             </p>
           </Reveal>
           <Reveal delay={200}>
-            <div className="mt-8"><PrimaryCta href="/site">看站点 Demo</PrimaryCta></div>
+            <div className="mt-8"><PrimaryCta href={DEMO_SITE_URL} external={DEMO_IS_EXTERNAL}>看站点 Demo</PrimaryCta></div>
           </Reveal>
         </div>
       </div>
@@ -585,7 +665,12 @@ function ClosingCta() {
         <Reveal delay={120}>
           <div className="mx-auto mt-8 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3">
             {DEMOS.map((d) => (
-              <Link key={d.href} href={d.href} className="site-lift rounded-xl border border-border bg-surface p-5 text-left transition">
+              // 公开那条在生产是跨域地址(见 DEMO_SITE_URL 注释),要走原生 <a>。
+              <MaybeExternalLink
+                key={d.href}
+                href={d.href}
+                className="site-lift rounded-xl border border-border bg-surface p-5 text-left transition"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-text">{d.label}</span>
                   <span
@@ -600,7 +685,7 @@ function ClosingCta() {
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-text-soft">{d.desc}</div>
-              </Link>
+              </MaybeExternalLink>
             ))}
           </div>
         </Reveal>

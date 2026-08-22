@@ -8,6 +8,9 @@
 //            状态会随 CF 签证推进到 ACTIVE。
 // 运行: tsx test/domain.e2e.ts(本任务不自行运行,仅保证 tsc 通过)
 
+// 外部供应商(Cloudflare)状态模拟需要直接改库,与 commercial-domain 同做法。
+import { PrismaClient } from '@prisma/client';
+
 const BASE = process.env.API_BASE ?? 'http://localhost:3001';
 
 let pass = 0;
@@ -93,6 +96,77 @@ async function main() {
   check('加域名 201', add.status === 201, add.status);
   check('加域名返回 PENDING(stub)', add.json?.status === 'PENDING', add.json?.status);
   const domainId = add.json?.id;
+
+  console.log('=== 两步接入:先 TXT 验证,证书好了再切 CNAME ===');
+  {
+    // 这是本期的核心改动。以前用 HTTP DCV:客户必须先把 CNAME 指过来才能签证书,
+    // 而他的域名此刻多半正跑着老网站 —— 流量一切过来、证书还没签出,
+    // 访客看到满屏证书错误。改成 TXT 预验证后,证书先签好,切换才是瞬时无中断的。
+    check('未就绪时 certReady=false', add.json?.certReady === false, add.json?.certReady);
+
+    const records = add.json?.records ?? [];
+    check('第一步给出验证记录', records.length > 0, records);
+    check(
+      '**第一步全是 TXT,一条 CNAME 都没有**',
+      records.every((r: any) => r.type === 'TXT'),
+      records.map((r: any) => r.type),
+    );
+    // 一次把 CNAME 也甩给客户,他多半会一起加上 —— 那就退化成会中断的老流程了。
+    check(
+      '第一步不下发路由记录',
+      !records.some((r: any) => r.purpose === 'ROUTING'),
+      records.map((r: any) => r.purpose),
+    );
+    check(
+      '每条都说明不影响现有网站/邮箱',
+      records.every((r: any) => typeof r.hint === 'string' && r.hint.includes('不会影响') || r.hint.includes('不影响')),
+      records.map((r: any) => r.hint),
+    );
+    check(
+      '记录带主机名与值(可直接转发给代理商)',
+      records.every((r: any) => !!r.name && !!r.value),
+      records,
+    );
+
+    // 模拟 CF 侧签发完成(外部供应商状态模拟,与域名 ACTIVE 同做法)。
+    const prisma = new PrismaClient();
+    try {
+      await prisma.domain.update({
+        where: { id: domainId },
+        data: { status: 'READY', sslStatus: 'active' },
+      });
+      const ready = await req('GET', '/admin/domains', { token: ownerAToken, slug: slugA });
+      const row = (ready.json ?? []).find((d: any) => d.id === domainId);
+      check('证书就绪后 certReady=true', row?.certReady === true, row);
+      const rr = row?.records ?? [];
+      check('这一步才给 CNAME', rr.length === 1 && rr[0].type === 'CNAME', rr);
+      check('标记为路由记录', rr[0]?.purpose === 'ROUTING', rr[0]);
+      // 这条会真正切走流量,措辞必须让老板意识到这一点,不能和前面的 TXT 一个语气。
+      check(
+        '**明确告知这一步会切走流量**',
+        (rr[0]?.hint ?? '').includes('停止显示') || (rr[0]?.hint ?? '').includes('切'),
+        rr[0]?.hint,
+      );
+
+      // 切完之后不该再让客户加任何东西。
+      await prisma.domain.update({
+        where: { id: domainId },
+        data: { status: 'ACTIVE' },
+      });
+      const done = await req('GET', '/admin/domains', { token: ownerAToken, slug: slugA });
+      const activeRow = (done.json ?? []).find((d: any) => d.id === domainId);
+      check('接入完成后不再有待办记录', (activeRow?.records ?? []).length === 0, activeRow?.records);
+      check('完成态 certReady 仍为 true', activeRow?.certReady === true, activeRow);
+
+      // 复位,后续用例仍按 PENDING 走。
+      await prisma.domain.update({
+        where: { id: domainId },
+        data: { status: 'PENDING', sslStatus: 'pending_validation' },
+      });
+    } finally {
+      await prisma.$disconnect();
+    }
+  }
 
   // --- 列出 ---
   const listed = await req('GET', '/admin/domains', { token: ownerAToken, slug: slugA });

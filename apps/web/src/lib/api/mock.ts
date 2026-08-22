@@ -847,6 +847,9 @@ function seedDomains(): DomainDto[] {
       id: "dom_seed",
       hostname: "shop.demo.com",
       status: "ACTIVE",
+      // 已生效的域名不再需要客户做任何事。
+      certReady: true,
+      records: [],
       cnameTarget: MOCK_CNAME_TARGET,
       sslStatus: "active",
       createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
@@ -2869,6 +2872,25 @@ export const mockClient: ApiClient = {
       id: rid("dom"),
       hostname,
       status: "PENDING",
+      // 第一步只给 TXT:加了不影响客户现有网站和邮箱。
+      // CNAME 要等证书签好(READY)才下发 —— 提前给就退化成会中断的老流程了。
+      certReady: false,
+      records: [
+        {
+          purpose: "OWNERSHIP",
+          type: "TXT",
+          name: `_cf-custom-hostname.${hostname}`,
+          value: "mock-ownership-token",
+          hint: "证明这个域名是你的。加这条不会影响你现在的网站和邮箱。",
+        },
+        {
+          purpose: "CERT",
+          type: "TXT",
+          name: `_acme-challenge.${hostname}`,
+          value: "mock-dcv-token",
+          hint: "用来申请 HTTPS 证书。同样不影响现有网站和邮箱。",
+        },
+      ],
       cnameTarget: MOCK_CNAME_TARGET,
       sslStatus: "pending_validation",
       createdAt: now(),

@@ -218,13 +218,40 @@ export interface ResetPlatformAdminPasswordDto {
 }
 
 // ---------- 自定义域名 (Cloudflare for SaaS) ----------
-export type DomainStatus = 'PENDING' | 'ACTIVE' | 'ERROR';
+// PENDING(加 TXT)→ READY(证书好了,可以切 CNAME)→ ACTIVE(已切,流量在我们这)
+export type DomainStatus = 'PENDING' | 'READY' | 'ACTIVE' | 'ERROR';
+// 客户需要去 DNS 服务商加的一条记录。
+//
+// 为什么做成统一列表而不是散字段:接入流程要分**两步**下发不同的记录
+// (先 TXT 验证、证书好了再 CNAME 切流量),散字段会让前端到处判空;
+// 而且这份列表就是要发给域名代理商/IT 的原文 —— 实践中最常见的卡点是
+// 老板压根找不到注册商密码,得把记录原样转发出去让别人代加。
+export interface DomainDnsRecordDto {
+  /** OWNERSHIP/CERT 是验证用(不影响现有解析);ROUTING 才会真正切走流量 */
+  purpose: 'OWNERSHIP' | 'CERT' | 'ROUTING';
+  type: 'TXT' | 'CNAME';
+  /** 主机记录。多数服务商填的是不带主域的前缀 */
+  name: string;
+  value: string;
+  /** 给老板看的一句人话 */
+  hint: string;
+}
+
 export interface DomainDto {
   id: string;
   hostname: string;
   status: DomainStatus;
   cnameTarget?: string;   // 客户需把该域名 CNAME 指向此目标(我们的 CF fallback origin)
   sslStatus?: string;     // CF 返回的证书状态(展示用,如 pending_validation/active)
+  /**
+   * 证书是否已签好。
+   * **false 时切 CNAME 会导致 HTTPS 中断** —— 老网站还在跑的客户尤其致命:
+   * 流量一切过来、证书还没签出,访客看到的是满屏证书错误。
+   * 所以接入流程必须等它变 true 再让客户动 CNAME。
+   */
+  certReady: boolean;
+  /** 当前这一步该让客户去加的记录 */
+  records: DomainDnsRecordDto[];
   createdAt: string;
 }
 export interface CreateDomainDto {

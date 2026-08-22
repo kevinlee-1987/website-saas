@@ -49,6 +49,7 @@ export type {
   CreatePlatformAdminDto,
   // custom domains (Cloudflare for SaaS) — ADMIN+
   DomainDto,
+  DomainDnsRecordDto,
   CreateDomainDto,
   DomainStatus,
 } from "@contracts/tenant.contract";

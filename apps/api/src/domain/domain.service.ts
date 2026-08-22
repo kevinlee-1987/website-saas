@@ -11,23 +11,33 @@ import { FQDN_RE } from './domain.dto';
 import type { TenantContext } from '../common/contract.types';
 import { EntitlementService } from '../billing/entitlement.service';
 
-// contracts/tenant.contract.ts DomainDto / DomainStatus 的本地形态。
-type DomainStatus = 'PENDING' | 'ACTIVE' | 'ERROR';
-interface DomainDto {
-  id: string;
-  hostname: string;
-  status: DomainStatus;
-  cnameTarget?: string;
-  sslStatus?: string;
-  createdAt: string;
-}
+// 直接用契约,不再手抄本地形态 —— 抄一份的代价是契约加了字段/状态时它不会跟着变,
+// 类型检查只在"用了新值的地方"报错,不会提示"这里有份副本忘了改"。
+// (与 content-revision 里那处同样的问题,一并收敛。)
+import type {
+  DomainDto,
+  DomainStatus,
+  DomainDnsRecordDto,
+} from '../../../../contracts/dist/tenant.contract';
 
 interface DomainRow {
   id: string;
   hostname: string;
   status: DomainStatus;
   createdAt: Date;
+  verificationRecords?: unknown;
+  sslStatus?: string | null;
 }
+
+// 查询列:多处要用同一份,散着写迟早漏字段(漏了就是 DTO 里静默少一块)。
+const DOMAIN_SELECT = {
+  id: true,
+  hostname: true,
+  status: true,
+  createdAt: true,
+  verificationRecords: true,
+  sslStatus: true,
+} as const;
 
 @Injectable()
 export class DomainService {
@@ -57,14 +67,66 @@ export class DomainService {
   // cnameTarget 始终取 CF fallback origin(客户把自有域 CNAME 指向它)。
   private toDto(row: DomainRow, sslStatus?: string): DomainDto {
     const cname = this.cf.fallbackOrigin;
+    const ssl = sslStatus ?? row.sslStatus ?? undefined;
+    const certReady = row.status === 'READY' || row.status === 'ACTIVE';
     return {
       id: row.id,
       hostname: row.hostname,
       status: row.status,
       cnameTarget: cname || undefined,
-      sslStatus,
+      sslStatus: ssl,
+      certReady,
+      records: this.records(row, cname),
       createdAt: row.createdAt.toISOString(),
     };
+  }
+
+  // 当前这一步该让客户去加哪些记录。
+  //
+  // **分两步下发是这套流程的全部意义所在**:
+  // 证书没签好之前只给 TXT(加了不影响任何现有解析,老网站照常跑);
+  // 证书好了才给 CNAME(这一条才会真正切走流量)。
+  // 一次把两条都甩给客户,他多半会一起加上 —— 那就退化成了会中断的老流程。
+  private records(row: DomainRow, cname: string): DomainDnsRecordDto[] {
+    const stored = (row.verificationRecords ?? null) as
+      | { ownership?: { name: string; value: string }; cert?: { name: string; value: string } }
+      | null;
+
+    if (row.status === 'ACTIVE') return [];
+
+    if (row.status === 'READY') {
+      if (!cname) return [];
+      return [
+        {
+          purpose: 'ROUTING',
+          type: 'CNAME',
+          name: row.hostname,
+          value: cname,
+          hint: '证书已经准备好了。加上这条,网站就切到新站点——之前的网站会停止显示。',
+        },
+      ];
+    }
+
+    const out: DomainDnsRecordDto[] = [];
+    if (stored?.ownership) {
+      out.push({
+        purpose: 'OWNERSHIP',
+        type: 'TXT',
+        name: stored.ownership.name,
+        value: stored.ownership.value,
+        hint: '证明这个域名是你的。加这条不会影响你现在的网站和邮箱。',
+      });
+    }
+    if (stored?.cert) {
+      out.push({
+        purpose: 'CERT',
+        type: 'TXT',
+        name: stored.cert.name,
+        value: stored.cert.value,
+        hint: '用来申请 HTTPS 证书。同样不影响现有网站和邮箱。',
+      });
+    }
+    return out;
   }
 
   // CF status/ssl → DomainStatus。
@@ -81,7 +143,24 @@ export class DomainService {
     ) {
       return 'ERROR';
     }
+    // 证书签好了但 hostname 还没 active = TXT 验证已过、CNAME 还没指过来。
+    // 这正是"可以安全切换"的时刻,必须单独成一态 ——
+    // 混在 PENDING 里的话,客户无从知道什么时候切 CNAME 才不会中断。
+    if (ssl === 'active') return 'READY';
     return 'PENDING';
+  }
+
+  // CF 回传的验证记录 → 落库结构。取不到不算错误:
+  // validation_records 在创建后不一定立刻有值,轮询时会再来一次。
+  private toStoredRecords(cf: {
+    ownership?: { name: string; value: string };
+    certValidation?: { name: string; value: string };
+  }): Prisma.InputJsonValue | undefined {
+    if (!cf.ownership && !cf.certValidation) return undefined;
+    return {
+      ...(cf.ownership ? { ownership: cf.ownership } : {}),
+      ...(cf.certValidation ? { cert: cf.certValidation } : {}),
+    } as Prisma.InputJsonValue;
   }
 
   /** Keep Site.primaryDomain aligned with a currently verified domain. */
@@ -120,7 +199,9 @@ export class DomainService {
     const rows = await this.prisma.domain.findMany({
       where: { tenantId: ctx.tenantId },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, hostname: true, status: true, createdAt: true },
+      // 必须带上 verificationRecords —— 漏了的话列表里每个域名的"该加哪条记录"
+      // 都会静默变成空数组,而接入流程全靠这份记录。
+      select: DOMAIN_SELECT,
     });
     return rows.map((r) => this.toDto(r as DomainRow));
   }
@@ -167,10 +248,16 @@ export class DomainService {
     //    回写 cfHostnameId + 状态;每个 hostname 至多一行 → 至多一次 CF create。
     const cf = await this.cf.createCustomHostname(hostname);
     const status = this.mapStatus(cf.status, cf.ssl);
+    const stored = this.toStoredRecords(cf);
     const updated = await this.prisma.domain.update({
       where: { id: row.id },
-      data: { cfHostnameId: cf.id || null, status },
-      select: { id: true, hostname: true, status: true, createdAt: true },
+      data: {
+        cfHostnameId: cf.id || null,
+        status,
+        sslStatus: cf.ssl,
+        ...(stored ? { verificationRecords: stored } : {}),
+      },
+      select: DOMAIN_SELECT,
     });
     await this.syncPrimaryDomain(ctx.tenantId);
     return this.toDto(updated as DomainRow, cf.ssl);
@@ -180,14 +267,7 @@ export class DomainService {
   async refresh(ctx: TenantContext, id: string): Promise<DomainDto> {
     const row = await this.prisma.domain.findUnique({
       where: { id },
-      select: {
-        id: true,
-        tenantId: true,
-        hostname: true,
-        cfHostnameId: true,
-        status: true,
-        createdAt: true,
-      },
+      select: { ...DOMAIN_SELECT, tenantId: true, cfHostnameId: true },
     });
     if (!row || row.tenantId !== ctx.tenantId) {
       throw new NotFoundException('域名不存在');
@@ -200,12 +280,45 @@ export class DomainService {
 
     const cf = await this.cf.getCustomHostname(row.cfHostnameId);
     const status = this.mapStatus(cf.status, cf.ssl);
+    const stored = this.toStoredRecords(cf);
     const updated = await this.prisma.domain.update({
       where: { id: row.id },
-      data: { status },
-      select: { id: true, hostname: true, status: true, createdAt: true },
+      data: {
+        status,
+        sslStatus: cf.ssl,
+        // 只在拿到值时覆盖 —— CF 偶尔不回传这些字段,
+        // 直接写会把已经给过客户的记录抹成空。
+        ...(stored ? { verificationRecords: stored } : {}),
+      },
+      select: DOMAIN_SELECT,
     });
     await this.syncPrimaryDomain(ctx.tenantId);
+    return this.toDto(updated as DomainRow, cf.ssl);
+  }
+
+  // 后台轮询用:不带租户上下文(定时任务没有登录用户),按 id 直接查。
+  // 与 refresh 共用同一段状态推进逻辑,避免两条路径把状态算出两种结果。
+  async pollOne(id: string): Promise<DomainDto | null> {
+    const row = await this.prisma.domain.findUnique({
+      where: { id },
+      select: { ...DOMAIN_SELECT, tenantId: true, cfHostnameId: true },
+    });
+    if (!row?.cfHostnameId) return null;
+
+    const cf = await this.cf.getCustomHostname(row.cfHostnameId);
+    const status = this.mapStatus(cf.status, cf.ssl);
+    const stored = this.toStoredRecords(cf);
+    const updated = await this.prisma.domain.update({
+      where: { id },
+      data: {
+        status,
+        sslStatus: cf.ssl,
+        ...(stored ? { verificationRecords: stored } : {}),
+      },
+      select: DOMAIN_SELECT,
+    });
+    // 状态变 ACTIVE 时要顺带把站点主域同步过去,否则前台还认不出这个域名。
+    if (status !== row.status) await this.syncPrimaryDomain(row.tenantId);
     return this.toDto(updated as DomainRow, cf.ssl);
   }
 

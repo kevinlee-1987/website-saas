@@ -496,12 +496,17 @@ model PriceTier {
 
 // 客户自定义域名 (Cloudflare for SaaS Custom Hostnames)
 model Domain {
-  id           String       @id @default(cuid())
-  tenantId     String
-  hostname     String       @unique // 客户自有域名,如 www.acme.com
-  cfHostnameId String? // Cloudflare Custom Hostname id
-  status       DomainStatus @default(PENDING)
-  createdAt    DateTime     @default(now())
+  id                  String       @id @default(cuid())
+  tenantId            String
+  hostname            String       @unique // 客户自有域名,如 www.acme.com
+  cfHostnameId        String? // Cloudflare Custom Hostname id
+  // 需要客户去加的 DNS 记录(TXT 归属验证 / TXT 证书验证 / CNAME 路由)。
+  // 存下来而不是每次读列表都回查 CF —— 这些值签发后就不变,回查纯属浪费配额。
+  verificationRecords Json?
+  // CF 侧证书状态原文,排障用(pending_validation / active / ...)。
+  sslStatus           String?
+  status              DomainStatus @default(PENDING)
+  createdAt           DateTime     @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -509,8 +514,9 @@ model Domain {
 }
 
 enum DomainStatus {
-  PENDING // 已添加,待客户配 DNS / CF 签证中
-  ACTIVE // CF 已签证 + 激活,可访问
+  PENDING // 已添加,等客户加 TXT 记录(此时**不要**动 CNAME,老网站照常跑)
+  READY // 证书已签好,可以切 CNAME 了 —— 这一态是零中断切换的关键
+  ACTIVE // CNAME 已切,流量在我们这
   ERROR // 验证/签证失败
 }
 

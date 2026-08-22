@@ -4,20 +4,24 @@ import { useEffect, useState } from "react";
 import { Card, Button, Input, Field, Badge, Modal } from "@site-builder/ui";
 import type { BadgeTone } from "@site-builder/ui";
 import { api } from "@/lib/api";
-import type { DomainDto, DomainStatus } from "@/lib/api";
+import type { DomainDto, DomainStatus, DomainDnsRecordDto } from "@/lib/api";
 import { RoleGate } from "@/components/admin/RoleGate";
 import { PageHeader, Spinner, EmptyState } from "@/components/admin/PageHeader";
 import { Toast } from "@/components/admin/Toast";
 import { useToast } from "@/components/admin/useToast";
 
+// 措辞按"老板看到这四个字后知道该干嘛"来定,不用技术黑话。
 const STATUS_LABEL: Record<DomainStatus, string> = {
-  PENDING: "待验证",
+  PENDING: "等你添加验证记录",
+  READY: "可以切换了",
   ACTIVE: "已生效",
-  ERROR: "错误",
+  ERROR: "出了问题",
 };
 
 const STATUS_TONE: Record<DomainStatus, BadgeTone> = {
   PENDING: "warning",
+  // 用 brand 而不是 success:它是"该你行动了",不是"完成了"。
+  READY: "brand",
   ACTIVE: "success",
   ERROR: "danger",
 };
@@ -318,40 +322,174 @@ function AddDomainModal({
   );
 }
 
-// Prominent DNS setup card shown right after a domain is created. Tells the
-// customer to point a CNAME at our CF fallback origin. cnameTarget may be empty
-// on the local stub backend — fall back to an explanatory placeholder.
+// 接入指引。**分两步是这整块的意义所在**:
+//
+// 以前一上来就让客户加 CNAME —— 而他的域名多半正跑着老网站,
+// CNAME 一改流量立刻过来、证书还没签出,访客看到满屏证书错误。
+// 现在第一步只给 TXT(不影响任何现有解析),证书在后台签好之后,
+// 第二步才给 CNAME,切换是瞬时无中断的。
+//
+// 措辞上要把这两步的"危险程度"区分开:TXT 那步要让人放心大胆加,
+// CNAME 那步要让人知道这一下就切走了。两步一个语气,客户会随手一起加上。
 function DnsGuidance({ domain, onDone }: { domain: DomainDto; onDone: () => void }) {
-  const hasTarget = !!domain.cnameTarget;
+  const records = domain.records ?? [];
+  const routing = records.filter((r) => r.purpose === "ROUTING");
+  const verification = records.filter((r) => r.purpose !== "ROUTING");
+  const step = domain.certReady ? 2 : 1;
+
+  // 实践中最常见的卡点:老板找不到域名注册商的密码,域名是五年前代理商买的。
+  // 所以给一段能整段转发的文字,而不是指望他自己去操作 DNS 面板。
+  const forwardText = [
+    `请为域名 ${domain.hostname} 添加以下 DNS 记录:`,
+    "",
+    ...records.map(
+      (r, i) => `${i + 1}. 类型:${r.type}\n   主机记录:${r.name}\n   记录值:${r.value}`,
+    ),
+    "",
+    "添加后请回复我。谢谢!",
+  ].join("\n");
+
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-brand/30 bg-brand/10 p-4">
-        <p className="text-sm font-medium text-text">
-          在你的 DNS 服务商处为 <span className="font-mono">{domain.hostname}</span> 添加一条 CNAME 记录：
-        </p>
-        <dl className="mt-3 space-y-2 text-sm">
-          <Row label="类型" value="CNAME" />
-          <Row label="主机记录" value={domain.hostname} mono />
-          {hasTarget ? (
-            <Row label="目标值" value={domain.cnameTarget!} mono />
-          ) : (
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs text-text-soft">目标值</span>
-              <span className="text-xs text-amber-400">
-                生产环境将在此显示 CNAME 目标（本地 stub 暂未返回）。
-              </span>
-            </div>
-          )}
-        </dl>
+      <div className="flex items-center gap-2 text-sm">
+        <StepDot n={1} active={step === 1} done={step > 1} label="验证域名" />
+        <span className="h-px w-6 bg-border" />
+        <StepDot n={2} active={step === 2} done={domain.status === "ACTIVE"} label="切换网站" />
       </div>
-      <p className="text-xs text-text-soft">
-        DNS 生效后，回到列表点击「刷新状态」。验证通过后状态会变为「已生效」，并自动签发 SSL 证书。
-      </p>
+
+      {domain.status === "ACTIVE" ? (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+          <p className="text-sm text-text">
+            已经生效了，<span className="font-mono">{domain.hostname}</span> 现在指向你的新网站。
+          </p>
+        </div>
+      ) : step === 1 ? (
+        <>
+          <div className="rounded-xl border border-brand/30 bg-brand/10 p-4">
+            <p className="text-sm font-medium text-text">
+              第一步：在你的域名服务商处添加下面的记录
+            </p>
+            <p className="mt-1 text-xs text-text-soft">
+              这几条只用来证明域名是你的、并申请 HTTPS 证书。
+              <strong className="text-text">现在的网站和邮箱完全不受影响</strong>，可以放心添加。
+            </p>
+            {verification.length === 0 ? (
+              <p className="mt-3 text-xs text-amber-400">
+                正在向证书服务商申请记录，稍等片刻后刷新本页。
+              </p>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {verification.map((r) => (
+                  <RecordBlock key={`${r.type}-${r.name}`} record={r} />
+                ))}
+              </div>
+            )}
+          </div>
+          <CopyBlock text={forwardText} disabled={verification.length === 0} />
+          <p className="text-xs text-text-soft">
+            记录生效后我们会自动检测（通常几分钟到几小时，取决于你的服务商），
+            证书准备好之后这里会提示你做第二步。
+            <strong className="text-text">在那之前不要改动 CNAME</strong>，否则网站会短暂打不开。
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
+            <p className="text-sm font-medium text-text">第二步：把网站切过来</p>
+            <p className="mt-1 text-xs text-text-soft">
+              证书已经准备好了。添加下面这条记录后，
+              <strong className="text-text">访问者看到的就是新网站，原来的网站会停止显示</strong>
+              。确认新网站内容没问题再做这一步。
+            </p>
+            <div className="mt-3 space-y-3">
+              {routing.map((r) => (
+                <RecordBlock key={`${r.type}-${r.name}`} record={r} />
+              ))}
+            </div>
+          </div>
+          <CopyBlock text={forwardText} disabled={routing.length === 0} />
+        </>
+      )}
+
       <div className="flex justify-end pt-1">
         <Button size="sm" onClick={onDone}>
-          我已记录，关闭
+          知道了
         </Button>
       </div>
+    </div>
+  );
+}
+
+function StepDot({
+  n,
+  active,
+  done,
+  label,
+}: {
+  n: number;
+  active: boolean;
+  done: boolean;
+  label: string;
+}) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span
+        className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${
+          done
+            ? "bg-emerald-500/15 text-emerald-400"
+            : active
+              ? "bg-brand/15 text-brand"
+              : "bg-surface-2 text-text-soft"
+        }`}
+      >
+        {done ? "✓" : n}
+      </span>
+      <span className={active || done ? "text-text" : "text-text-soft"}>{label}</span>
+    </span>
+  );
+}
+
+function RecordBlock({ record }: { record: DomainDnsRecordDto }) {
+  return (
+    <div className="rounded-lg bg-surface-2 px-3 py-2">
+      <dl className="space-y-1.5 text-sm">
+        <Row label="类型" value={record.type} />
+        <Row label="主机记录" value={record.name} mono />
+        <Row label="记录值" value={record.value} mono />
+      </dl>
+      <p className="mt-2 text-xs text-text-soft">{record.hint}</p>
+    </div>
+  );
+}
+
+// 可整段复制转发。最常见的接入卡点不是"看不懂",是"域名不在我手上" ——
+// 老板需要的是一段能直接发给代理商/IT 的话,而不是一份操作教程。
+function CopyBlock({ text, disabled }: { text: string; disabled?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="rounded-xl border border-border px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-text-soft">域名不在你手上？把下面这段发给代理商或 IT。</p>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(text);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            } catch {
+              /* 剪贴板不可用时下面的文本框仍可手动选中复制 */
+            }
+          }}
+        >
+          {copied ? "已复制" : "复制"}
+        </Button>
+      </div>
+      <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-surface-2 px-3 py-2 text-xs text-text-soft">
+        {text}
+      </pre>
     </div>
   );
 }

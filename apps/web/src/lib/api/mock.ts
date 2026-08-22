@@ -850,6 +850,7 @@ function seedDomains(): DomainDto[] {
       // 已生效的域名不再需要客户做任何事。
       certReady: true,
       records: [],
+      isApex: false,
       cnameTarget: MOCK_CNAME_TARGET,
       sslStatus: "active",
       createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
@@ -2875,6 +2876,13 @@ export const mockClient: ApiClient = {
       // 第一步只给 TXT:加了不影响客户现有网站和邮箱。
       // CNAME 要等证书签好(READY)才下发 —— 提前给就退化成会中断的老流程了。
       certReady: false,
+      // 根域(acme.com)不能用普通 CNAME,前端要给不同指引 ——
+      // mock 也得如实反映,否则调 UI 时看不到那一支。
+      isApex: !hostname.startsWith("www.") && hostname.split(".").length === 2,
+      wwwAlternative:
+        !hostname.startsWith("www.") && hostname.split(".").length === 2
+          ? `www.${hostname}`
+          : undefined,
       records: [
         {
           purpose: "OWNERSHIP",

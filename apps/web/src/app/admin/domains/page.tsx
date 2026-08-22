@@ -292,6 +292,25 @@ function AddDomainModal({
             reset();
             onClose();
           }}
+          // 根域接不上时的一键改绑。刻意**不删掉原来那条** ——
+          // 客户的服务商可能其实支持展平,只是他还没试;
+          // 删了就得重走一遍验证,而 www 这条本来就该单独绑。
+          onUseWww={async (host) => {
+            if (existingHosts.includes(host)) {
+              onError("该域名已绑定");
+              return;
+            }
+            setSubmitting(true);
+            try {
+              const dto = await api.addDomain({ hostname: host });
+              onAdded(dto);
+              setCreated(dto);
+            } catch (err) {
+              onError(err instanceof Error ? err.message : "添加失败");
+            } finally {
+              setSubmitting(false);
+            }
+          }}
         />
       ) : (
         <form onSubmit={submit} className="space-y-4">
@@ -331,7 +350,15 @@ function AddDomainModal({
 //
 // 措辞上要把这两步的"危险程度"区分开:TXT 那步要让人放心大胆加,
 // CNAME 那步要让人知道这一下就切走了。两步一个语气,客户会随手一起加上。
-function DnsGuidance({ domain, onDone }: { domain: DomainDto; onDone: () => void }) {
+function DnsGuidance({
+  domain,
+  onDone,
+  onUseWww,
+}: {
+  domain: DomainDto;
+  onDone: () => void;
+  onUseWww?: (host: string) => void;
+}) {
   const records = domain.records ?? [];
   const routing = records.filter((r) => r.purpose === "ROUTING");
   const verification = records.filter((r) => r.purpose !== "ROUTING");
@@ -356,6 +383,42 @@ function DnsGuidance({ domain, onDone }: { domain: DomainDto; onDone: () => void
         <span className="h-px w-6 bg-border" />
         <StepDot n={2} active={step === 2} done={domain.status === "ACTIVE"} label="切换网站" />
       </div>
+
+      {/* 根域限制要在**第一步就说**,而不是等他到了切换那步才发现加不上。
+          很多老板名片和展会资料上印的就是不带 www 的域名,
+          直接告诉他"用不了"没有意义,得给出路。 */}
+      {domain.isApex && domain.status !== "ACTIVE" && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+          <p className="text-sm font-medium text-text">
+            <span className="font-mono">{domain.hostname}</span> 是根域名
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-text-soft">
+            根域名（不带 www 的那种）按 DNS 规范不能用普通 CNAME，很多服务商的面板会直接拒绝。
+            两条出路：
+          </p>
+          <ul className="mt-2 space-y-1 pl-4 text-xs text-text-soft">
+            <li className="list-disc">
+              服务商支持「CNAME 展平」「ALIAS」或「ANAME」的（Cloudflare、DNSPod 等），
+              按下面的记录正常添加即可。
+            </li>
+            <li className="list-disc">
+              面板不让加的，改用{" "}
+              <span className="font-mono text-text">{domain.wwwAlternative}</span> 绑定。
+            </li>
+          </ul>
+          {onUseWww && domain.wwwAlternative && (
+            <div className="mt-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onUseWww(domain.wwwAlternative!)}
+              >
+                改用 {domain.wwwAlternative}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
 
       {domain.status === "ACTIVE" ? (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">

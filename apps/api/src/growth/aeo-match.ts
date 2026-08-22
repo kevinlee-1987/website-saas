@@ -16,6 +16,10 @@
 // 判定是启发式的,所以每条观测都保留答案节选,供人工复查 ——
 // 不留复查余地的自动判定,错了没人会发现。
 
+// 复合后缀表(com.cn / co.uk …)只维护一份 —— 之前这里和域名接入各抄一份,
+// 分开维护迟早出现"一边认 com.cn 一边不认"的诡异不一致。
+import { registrableDomain as rootDomain } from '../common/domain-name';
+
 export type AeoOutcome = 'CITED' | 'MENTIONED' | 'ABSENT' | 'ERROR';
 
 export interface MatchInput {
@@ -60,20 +64,6 @@ const GENERIC_HOSTS = new Set([
   'globalsources.com',
   'indiamart.com',
 ]);
-
-// 复合后缀:example.com.cn 的主域是 example.com.cn,不是 com.cn。
-const COMPOUND_SUFFIX = new Set(['com.cn', 'co.uk', 'com.au', 'co.jp', 'com.br', 'co.kr']);
-
-// 归并到主域,用于竞品去重。
-function rootDomain(host: string): string {
-  const parts = host.split('.');
-  if (parts.length <= 2) return host;
-  const lastTwo = parts.slice(-2).join('.');
-  if (COMPOUND_SUFFIX.has(lastTwo)) {
-    return parts.slice(-3).join('.');
-  }
-  return lastTwo;
-}
 
 function normalizeHost(raw: string): string {
   return raw.trim().toLowerCase().replace(/^www\./, '');

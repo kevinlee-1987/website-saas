@@ -252,6 +252,15 @@ export interface DomainDto {
   certReady: boolean;
   /** 当前这一步该让客户去加的记录 */
   records: DomainDnsRecordDto[];
+  /**
+   * 是不是根域(acme.com 而非 www.acme.com)。
+   * 根域**不能用普通 CNAME** —— 这是 DNS 规范限制(apex 上必须有 SOA/NS,
+   * 而 CNAME 不允许与其他记录共存),多数 DNS 面板会直接拒绝。
+   * 为 true 时前端要给不同的指引,否则客户会拿着一条加不上的记录卡住。
+   */
+  isApex: boolean;
+  /** 根域接不上时的备选主机名(www.acme.com);非根域为空 */
+  wwwAlternative?: string;
   createdAt: string;
 }
 export interface CreateDomainDto {

@@ -97,6 +97,57 @@ async function main() {
   check('加域名返回 PENDING(stub)', add.json?.status === 'PENDING', add.json?.status);
   const domainId = add.json?.id;
 
+  console.log('=== 根域(apex)要给不同的指引 ===');
+  {
+    // 根域不能用普通 CNAME(DNS 规范:apex 上必须有 SOA/NS,CNAME 不允许与其他记录共存),
+    // 多数 DNS 面板会直接拒绝。以前我们照样让客户去加 —— 他会卡在那里,
+    // 面板报个看不懂的错,而后台显示"待验证",谁也不知道发生了什么。
+    const apexHost = `apex-${slugA}.com`;
+    const apexAdd = await req('POST', '/admin/domains', {
+      token: ownerAToken, slug: slugA, body: { hostname: apexHost },
+    });
+    check('根域可以添加', apexAdd.status === 201, apexAdd.json ?? apexAdd.status);
+    check('**标记为根域**', apexAdd.json?.isApex === true, apexAdd.json);
+    check(
+      '给出 www 备选',
+      apexAdd.json?.wwwAlternative === `www.${apexHost}`,
+      apexAdd.json?.wwwAlternative,
+    );
+
+    const subAdd = await req('POST', '/admin/domains', {
+      token: ownerAToken, slug: slugA, body: { hostname: `www.sub-${slugA}.com` },
+    });
+    check('子域不标记为根域', subAdd.json?.isApex === false, subAdd.json?.isApex);
+    check('子域不给 www 备选', !subAdd.json?.wwwAlternative, subAdd.json?.wwwAlternative);
+
+    // 切换那一步的文案要说清根域的限制并给出路。
+    const prisma = new PrismaClient();
+    try {
+      await prisma.domain.update({
+        where: { id: apexAdd.json?.id },
+        data: { status: 'READY', sslStatus: 'active' },
+      });
+      const list = await req('GET', '/admin/domains', { token: ownerAToken, slug: slugA });
+      const apexRow = (list.json ?? []).find((d: any) => d.id === apexAdd.json?.id);
+      const hint = apexRow?.records?.[0]?.hint ?? '';
+      check('切换指引点明根域限制', hint.includes('根域名不能用普通 CNAME'), hint);
+      check(
+        '并给出可行的两条出路(展平 / 换 www)',
+        (hint.includes('展平') || hint.includes('ALIAS')) && hint.includes(`www.${apexHost}`),
+        hint,
+      );
+    } finally {
+      await prisma.$disconnect();
+    }
+
+    await req('DELETE', `/admin/domains/${apexAdd.json?.id}`, {
+      token: ownerAToken, slug: slugA,
+    });
+    await req('DELETE', `/admin/domains/${subAdd.json?.id}`, {
+      token: ownerAToken, slug: slugA,
+    });
+  }
+
   console.log('=== 两步接入:先 TXT 验证,证书好了再切 CNAME ===');
   {
     // 这是本期的核心改动。以前用 HTTP DCV:客户必须先把 CNAME 指过来才能签证书,

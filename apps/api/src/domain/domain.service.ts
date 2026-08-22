@@ -10,6 +10,7 @@ import { CloudflareService } from './cloudflare.service';
 import { FQDN_RE } from './domain.dto';
 import type { TenantContext } from '../common/contract.types';
 import { EntitlementService } from '../billing/entitlement.service';
+import { isApexHost, wwwVariant } from '../common/domain-name';
 
 // 直接用契约,不再手抄本地形态 —— 抄一份的代价是契约加了字段/状态时它不会跟着变,
 // 类型检查只在"用了新值的地方"报错,不会提示"这里有份副本忘了改"。
@@ -69,6 +70,7 @@ export class DomainService {
     const cname = this.cf.fallbackOrigin;
     const ssl = sslStatus ?? row.sslStatus ?? undefined;
     const certReady = row.status === 'READY' || row.status === 'ACTIVE';
+    const apex = isApexHost(row.hostname);
     return {
       id: row.id,
       hostname: row.hostname,
@@ -77,6 +79,8 @@ export class DomainService {
       sslStatus: ssl,
       certReady,
       records: this.records(row, cname),
+      isApex: apex,
+      wwwAlternative: apex ? wwwVariant(row.hostname) : undefined,
       createdAt: row.createdAt.toISOString(),
     };
   }
@@ -96,13 +100,22 @@ export class DomainService {
 
     if (row.status === 'READY') {
       if (!cname) return [];
+      // 根域不能用普通 CNAME。文案必须说清这一点并给出出路,
+      // 否则客户会拿着一条 DNS 面板直接拒绝的记录,卡在那里不知道发生了什么。
+      const apexHint =
+        '证书已经准备好了。注意:根域名不能用普通 CNAME —— ' +
+        '如果你的域名服务商支持「CNAME 展平」「ALIAS」或「ANAME」,按这条添加即可;' +
+        `如果面板不让加,改用 ${wwwVariant(row.hostname)} 绑定(我们会另外指引)。` +
+        '加上之后网站就切到新站点,之前的网站会停止显示。';
       return [
         {
           purpose: 'ROUTING',
           type: 'CNAME',
           name: row.hostname,
           value: cname,
-          hint: '证书已经准备好了。加上这条,网站就切到新站点——之前的网站会停止显示。',
+          hint: isApexHost(row.hostname)
+            ? apexHint
+            : '证书已经准备好了。加上这条,网站就切到新站点——之前的网站会停止显示。',
         },
       ];
     }

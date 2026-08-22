@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import type { TenantContext } from '../common/contract.types';
+import type { ModuleId, TenantContext } from '../common/contract.types';
 import type { ResolvedTenant } from '../common/request.types';
 import { AiGateway, type AiPrompt } from './ai.gateway';
 import { resolveCreditsPerImage } from './pricing';
@@ -560,14 +560,24 @@ export class AiFeaturesService {
   // blocks 全程不可信:交给 PageService.createPage 内部 sanitizeBlocks 收口
   //   (白名单 type/variant + 字段清洗 + url 协议);这里先 sanitize 一次以判定"清洗后是否为空"。
   // 单页失败不中断其余;slug 冲突换后缀重试一次。
-  private async applyGeneratedPages(ctx: TenantContext, parsed: any): Promise<number> {
+  // 返回建了几页 + 页面里**实际用到的区块类型**(清洗之后的,不是 LLM 说的)。
+  // 区块类型是推导"该开哪些模块"最可靠的信号:页面里真有 productGrid,
+  // 就说明这个站要用产品模块,比去猜栏目名靠谱。
+  private async applyGeneratedPages(
+    ctx: TenantContext,
+    parsed: any,
+  ): Promise<{ created: number; blockTypes: Set<string> }> {
     const rawPages = Array.isArray(parsed?.pages) ? parsed.pages : [];
+    const blockTypes = new Set<string>();
     let created = 0;
     for (let i = 0; i < Math.min(rawPages.length, MAX_PAGES); i++) {
       const pg = rawPages[i] ?? {};
       const blocks = sanitizeBlocks(pg.blocks);
       // 清洗后无任何合法区块 → 跳过(不建空页)。
       if (!blocks || blocks.length === 0) continue;
+      for (const b of blocks) {
+        if (b && typeof (b as any).type === 'string') blockTypes.add((b as any).type);
+      }
       const title =
         clampStr(pg.title, MAX_NAME_LEN) || (i === 0 ? 'Home' : `Page ${i + 1}`);
       const baseSlug = normalizeSlug(
@@ -578,7 +588,7 @@ export class AiFeaturesService {
         created++;
       }
     }
-    return created;
+    return { created, blockTypes };
   }
 
   // 建草稿 Page;slug 冲突(租户内唯一)→ 换随机后缀重试一次,仍失败则跳过。
@@ -684,6 +694,37 @@ export class AiFeaturesService {
   private static readonly SPACINGS = ['tight', 'cozy', 'roomy'] as const;
   private static readonly RADIUS_MIN = 0;
   private static readonly RADIUS_MAX = 28;
+
+  // 从"页面用了哪些区块 + 栏目大纲怎么写的"推出该开哪些模块。
+  //
+  // 区块类型是硬信号(页面里真有 productGrid 就是要用产品),优先。
+  // 栏目名是软信号,只用来补区块覆盖不到的模块 —— 典型是**案例**:
+  // 区块注册表里根本没有 portfolio 类型,不看栏目名就永远推不出要开案例模块。
+  // 中英文都匹配:租户站点默认语言可能是任一种,方案文本跟着走。
+  private modulesForPlan(
+    blockTypes: Set<string>,
+    structure: string[],
+    hasPages: boolean,
+  ): ModuleId[] {
+    const out = new Set<ModuleId>();
+    // 硬信号:区块 → 模块
+    if (blockTypes.has('productGrid')) out.add('products');
+    if (blockTypes.has('blogList')) out.add('blog');
+    if (blockTypes.has('contactForm')) out.add('forms');
+    if (blockTypes.has('pricing')) out.add('priceTier');
+    // 向导建了页面,页面模块就得开,否则自己建的东西自己看不见。
+    if (hasPages) out.add('pages');
+
+    // 软信号:栏目大纲关键词
+    const text = structure.join(' ').toLowerCase();
+    const hit = (...keys: string[]) => keys.some((k) => text.includes(k));
+    if (hit('案例', '工程', '项目', 'case', 'project', 'portfolio')) out.add('portfolio');
+    if (hit('询价', '报价', 'inquiry', 'quote', 'rfq')) out.add('quote');
+    if (hit('产品', '目录', 'product', 'catalog')) out.add('products');
+    if (hit('博客', '文章', '资讯', '新闻', 'blog', 'news', 'article')) out.add('blog');
+    if (hit('联系', '表单', 'contact', 'form')) out.add('forms');
+    return [...out];
+  }
 
   // 逐方案的兜底设计。**按序号取不同的一套**,不是三份同样的默认值。
   //
@@ -883,7 +924,18 @@ export class AiFeaturesService {
       safeDesc,
     );
 
-    const pagesCreated = await this.applyGeneratedPages(ctx, parsed);
+    const { created: pagesCreated, blockTypes } = await this.applyGeneratedPages(ctx, parsed);
+
+    // 打开这套方案真正要用到的模块。
+    //
+    // 向导能自由规划栏目,却一直无权动 Site.modules —— 于是 AI 出了"案例"栏目、
+    // 页面也建好了,导航里却不显示、访客点进去 404,因为 portfolio 模块是关的。
+    // 这是"AI 自由建站"最后一段没接上的地方:能想,不能落。
+    // ensureModules 只增不减(理由见其注释)。
+    await this.theme.ensureModules(
+      ctx,
+      this.modulesForPlan(blockTypes, proposal.structure, pagesCreated > 0),
+    );
 
     const parts = [`${productsCreated} 个产品`, `${postsCreated} 篇文章`];
     if (pagesCreated > 0) parts.push(`${pagesCreated} 个页面`);

@@ -5,6 +5,9 @@
 // 运行(由 Commander 整合后,THROTTLE_DISABLED=1):tsx test/site-wizard.e2e.ts
 // 本 sub-agent 不自行启动 :3001,仅保证编译通过。
 
+// 模块门控是 Site 上的字段,没有公开读接口,直连校验。
+import { PrismaClient } from '@prisma/client';
+
 const BASE = process.env.API_BASE ?? 'http://localhost:3001';
 
 let pass = 0;
@@ -279,6 +282,73 @@ async function main() {
     // 逐项比对:少一个都说明链路上有人把它丢了。
     for (const [k, v] of Object.entries(design)) {
       check(`token ${k} 原样落库(${String(v)})`, tokens[k] === v, tokens[k]);
+    }
+  }
+
+  // apply 要按方案的栏目大纲**打开对应模块**,而且只增不减。
+  //
+  // 这条盯的是"AI 能想、不能落"的缺口:向导可以自由规划栏目,却一直无权动
+  // Site.modules —— AI 出了"案例"栏目、页面也建好了,导航里却不显示、
+  // 访客点进去 404,因为 portfolio 模块是关的。全程不报错,只是东西不出现。
+  //
+  // 同时锁住"只增不减":关模块等于把客户已有内容的入口整个撤掉
+  // (关了 blog,已发布的文章全部访问不到),AI 觉得用不上不等于客户用不上。
+  console.log('=== apply 按栏目打开模块(只增不减)===');
+  {
+    const prisma = new PrismaClient();
+    try {
+      const tenant = await prisma.tenant.findUnique({ where: { slug: demoSlug } });
+      const site = await prisma.site.findFirst({
+        where: { tenantId: tenant!.id },
+        select: { id: true, modules: true },
+      });
+      const before = site!.modules;
+      // 收窄成只剩 products,模拟"案例/博客模块是关的"。
+      await prisma.site.update({
+        where: { id: site!.id },
+        data: { modules: ['products'] as object },
+      });
+
+      const applied = await req('POST', '/admin/ai/generate-site/apply', {
+        token: ownerToken,
+        slug: demoSlug,
+        body: {
+          proposal: {
+            id: 'p-modules',
+            name: '模块推导用例',
+            style: 's',
+            description: 'd',
+            theme: { primary: '#111111', bg: '#FAFAFA' },
+            sampleHeadline: 'h',
+            // 中英文都要能识别:租户站点默认语言可能是任一种。
+            structure: ['首页', '工程案例', '在线询价', 'Blog'],
+          },
+          businessDesc,
+          productCount: 1,
+          postCount: 1,
+        },
+      });
+      check('按栏目 apply 200', applied.status === 200, applied.status);
+
+      const after = await prisma.site.findFirst({
+        where: { id: site!.id },
+        select: { modules: true },
+      });
+      const mods = (after?.modules ?? []) as string[];
+      check('案例栏目 → 打开 portfolio 模块', mods.includes('portfolio'), mods);
+      check('询价栏目 → 打开 quote 模块', mods.includes('quote'), mods);
+      check('Blog 栏目 → 打开 blog 模块', mods.includes('blog'), mods);
+      check('原有 products 保留(只增不减)', mods.includes('products'), mods);
+      // 方案里没提的模块不该被顺手打开 —— 推导要有依据,不是全开了事。
+      check('未提及的 customerGroup 未被打开', !mods.includes('customerGroup'), mods);
+
+      // 还原,避免影响同库里的其它用例。
+      await prisma.site.update({
+        where: { id: site!.id },
+        data: { modules: (before ?? null) as object },
+      });
+    } finally {
+      await prisma.$disconnect();
     }
   }
 

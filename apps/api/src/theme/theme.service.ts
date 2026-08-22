@@ -23,7 +23,7 @@ import {
   getSkin,
   type Skin,
 } from './blueprints.data';
-import { resolveModules } from './modules.util';
+import { ALL_MODULES, resolveModules } from './modules.util';
 import {
   UpdateThemeConfigDto,
   UpdateSiteDto,
@@ -506,6 +506,33 @@ export class ThemeService {
       },
     });
     return created.id;
+  }
+
+  // 只增不减地打开模块。
+  //
+  // 给 AI 建站向导用:向导能自由规划栏目,却无权打开对应模块 —— 于是 AI 出了"案例"栏目、
+  // 页面也建好了,导航里却不显示、访客点进去 404,因为 portfolio 模块是关的。
+  //
+  // **只加不减**是刻意的:关模块等于把客户已有内容的入口整个撤掉
+  // (关了 blog,已发布的文章就全部访问不到)。AI 觉得用不上不等于客户用不上,
+  // 这种破坏性动作不该由一次生成顺手做掉。
+  //
+  // Site.modules 为 null/非数组时语义是"全开"(见 modules.util),此时什么都不用做 ——
+  // 写一个显式数组反而会把原本全开的站点收窄成只剩这几项。
+  async ensureModules(ctx: TenantContext, wanted: ModuleId[]): Promise<void> {
+    const site = await this.prisma.site.findFirst({
+      where: { tenantId: ctx.tenantId },
+      select: { id: true, modules: true },
+    });
+    if (!site) return;
+    if (!Array.isArray(site.modules)) return; // 已是全开,不动
+    const current = resolveModules(site.modules);
+    const merged = Array.from(new Set([...current, ...wanted.filter((m) => ALL_MODULES.includes(m))]));
+    if (merged.length === current.length) return; // 没有新增,不写库
+    await this.prisma.site.update({
+      where: { id: site.id },
+      data: { modules: merged as object },
+    });
   }
 
   // 应用行业蓝图:确保模板(含 modules)+ 套默认皮肤主题 + 建默认页(草稿,冲突保留租户的)+ 设 Site nav/template。

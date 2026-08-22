@@ -5,7 +5,12 @@
 //   AI_FORCE_STUB=1      AI 一律走 stub。本机 .env 里若有真 provider key,
 //                        AI 套件会去打真实 API —— key 失效就全红,key 有效就烧钱,
 //                        两种都不该发生在测试里。
-// 用法:cd apps/api && npm run test:e2e:all
+// **测试进程自己**还需要平台超管凭据(不是 API 进程):
+//   PLATFORM_ADMIN_EMAIL / PLATFORM_ADMIN_PASSWORD
+// tsx 不读 .env,拿不到就回退到 'admin@yourdomain.com'/'dev-only-change-me' ——
+// 而本机 seed 用的是 .env 里的真实邮箱,那个回退账号根本不存在,于是**半数套件报 401 假失败**
+// (症状是一片"登录 200 → 401",看着像鉴权坏了,其实只是没喂凭据)。
+// 用法:cd apps/api && //   PLATFORM_ADMIN_EMAIL=... PLATFORM_ADMIN_PASSWORD=... npm run test:e2e:all
 // CI 见 .github/workflows/ci.yml(自动起 PG + seed + 起 API + 跑本脚本)。
 import { execSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';

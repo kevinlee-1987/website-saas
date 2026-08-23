@@ -13,8 +13,11 @@ import sanitizeHtml from 'sanitize-html';
 const SLOT_ATTRS = ['data-sb-block', 'data-sb-variant', 'data-sb-props'];
 
 // 版面/结构标签白名单(不含 script/style/iframe/link/meta/base/object/embed)。
+// source 必须在这里列出:下面 allowedAttributes 给了它属性白名单,但标签不在本表里的话
+// disallowedTagsMode:'discard' 会**静默**丢掉整个 <source> —— 仿站常见的
+// <picture><source srcset=…webp><img></picture> 会在保存时无声无息地失去全部响应式图源。
 const ALLOWED_TAGS = [
-  'section', 'div', 'span', 'p', 'a', 'img', 'picture',
+  'section', 'div', 'span', 'p', 'a', 'img', 'picture', 'source',
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'ul', 'ol', 'li', 'dl', 'dt', 'dd',
   'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'caption', 'colgroup', 'col',

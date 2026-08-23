@@ -55,9 +55,12 @@ export async function GET(
   const { slug } = await ctx.params;
   const tenantSlug = resolvePublicTenantSlug(req.headers.get("host"));
 
+  // lang 要透传:其余公开路由都按 ?lang= 取译文,只有这条不传的话,访客切到英文后
+  // 拿到的是英文外壳 + 中文标题 + 中文产品卡。
+  const lang = req.nextUrl.searchParams.get("lang") ?? undefined;
   let page;
   try {
-    page = await api.getPublicPage(slug, tenantSlug);
+    page = await api.getPublicPage(slug, tenantSlug, lang);
   } catch {
     return new Response("Not found", { status: 404 });
   }
@@ -72,6 +75,7 @@ export async function GET(
   const body = await renderCustomSlots(page.customHtml, {
     tenantSlug,
     pagePath: `/site/pages/${slug}`,
+    lang,
     sent: sp.get("sb_sent") ?? undefined,
     err: sp.get("sb_err") ?? undefined,
   });

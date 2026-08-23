@@ -7,6 +7,7 @@ import { Markdown } from "@/components/site/Markdown";
 import { BlockRenderer } from "@/components/site/blocks/BlockRenderer";
 import { resolveLayout } from "@/lib/theme/layout";
 import { langParam, siteCanonical, type LangSearchParams } from "@/lib/site/list-meta";
+import { renderCustomSlots } from "@/lib/site/custom-slots";
 
 // 通用页面对外渲染(server component)。仅 PUBLISHED;否则 404。
 // lang 来自 ?lang= 查询串(前台切换器同步),命中译文时后端覆盖标题/正文。
@@ -44,7 +45,7 @@ export default async function SitePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<LangSearchParams>;
+  searchParams?: Promise<LangSearchParams & { sb_sent?: string; sb_err?: string }>;
 }) {
   const { slug } = await params;
   const resolvedSearchParams = await searchParams;
@@ -58,12 +59,26 @@ export default async function SitePage({
     const takeover =
       "[data-site-header],[data-site-footer]{display:none!important}" +
       "[data-site-main]{max-width:none!important;padding:0!important;margin:0!important}";
+    // 插槽必须在这里也渲染一遍。这条分支是 middleware 判定失败时的降级路径
+    // (API 慢/抖、边缘运行时没配 NEXT_PUBLIC_API_BASE),原本只把 customHtml 原样注入 ——
+    // 于是 <div data-sb-block> 全部渲染成空 div:产品网格、博客列表,**以及联系/询价表单**
+    // 一个都不出现。页面看着完好,只是彻底不产生询盘了,而且没有任何报错。
+    // 与 /site/render 的差别到此只剩 CSP(那条路径是独立无 JS 文档),内容不再有差别。
+    const host = (await headers()).get("host");
+    const body = await renderCustomSlots(page.customHtml, {
+      tenantSlug: resolvePublicTenantSlug(host),
+      pagePath: `/site/pages/${slug}`,
+      lang,
+      sent: resolvedSearchParams?.sb_sent,
+      err: resolvedSearchParams?.sb_err,
+    });
     return (
       <>
         {/* 平台受控 takeover CSS(可信);page.customCss 已服务端消毒 */}
         <style dangerouslySetInnerHTML={{ __html: takeover + (page.customCss ?? "") }} />
-        {/* page.customHtml 已服务端消毒(禁脚本/事件属性/危险协议与标签,见 custom-html.sanitizer) */}
-        <div data-sb-custom dangerouslySetInnerHTML={{ __html: page.customHtml }} />
+        {/* page.customHtml 已服务端消毒(禁脚本/事件属性/危险协议与标签,见 custom-html.sanitizer);
+            插槽内容由 custom-slots 渲染,其中所有取自数据的文本一律 escapeHtml */}
+        <div data-sb-custom dangerouslySetInnerHTML={{ __html: body }} />
       </>
     );
   }

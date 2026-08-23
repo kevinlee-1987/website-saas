@@ -19,6 +19,8 @@ import { ContentRevisionService } from '../content-revision/content-revision.ser
 
 // Prisma 唯一约束冲突码
 const P2002 = 'P2002';
+// 外键不存在(绑了一个查无此物的 customTemplateId)。
+const P2003 = 'P2003';
 
 // 页面可译字段白名单 + 各字段限长(覆盖式合并前强制收口)
 const TRANSLATABLE_FIELDS = {
@@ -160,17 +162,24 @@ export class PageService {
           customCss: template.customCss, customTemplateId: null };
       }
       const publishedSnapshot = this.revisions.snapshot('page', publishedEntity);
-      updated = await this.prisma.$transaction(async (tx) => {
-        let version = page.revisionVersion;
-        if (version === 0) {
-          const bumped = await tx.page.update({ where: { id }, data: { revisionVersion: { increment: 1 } } });
-          version = bumped.revisionVersion;
-          await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'page', entityId: id,
-            version, actorId: ctx.userId, action: 'BASELINE', snapshot: liveSnapshot });
-        }
-        return tx.page.update({ where: { id }, data: { ...data, publishedSlug: page.slug,
-          publishedSnapshot, publishedRevisionVersion: version } });
-      });
+      // publishedSlug 上另有 @@unique([tenantId, publishedSlug]):页面改过 slug 之后,
+      // 另一个页面完全可以合法地占用它的旧 slug,发布时才撞上 —— 不接住就是 500,
+      // 而这是一个用户改个 slug 就能自己解决的冲突。
+      try {
+        updated = await this.prisma.$transaction(async (tx) => {
+          let version = page.revisionVersion;
+          if (version === 0) {
+            const bumped = await tx.page.update({ where: { id }, data: { revisionVersion: { increment: 1 } } });
+            version = bumped.revisionVersion;
+            await this.revisions.record(tx, { tenantId: ctx.tenantId, entityType: 'page', entityId: id,
+              version, actorId: ctx.userId, action: 'BASELINE', snapshot: liveSnapshot });
+          }
+          return tx.page.update({ where: { id }, data: { ...data, publishedSlug: page.slug,
+            publishedSnapshot, publishedRevisionVersion: version } });
+        });
+      } catch (e) {
+        this.handleUnique(e, '发布地址已被另一个页面占用,请修改 slug 后重试');
+      }
     } else {
       updated = await this.prisma.page.update({ where: { id }, data });
     }
@@ -260,9 +269,15 @@ export class PageService {
     return this.applyLang(this.toPageDto(effective), effective.translations, lang);
   }
 
+  // 写入失败的收口:唯一约束 → 409;外键不存在 → 400。
+  // 不映射 P2003 的话,绑一个不存在的模板 id 会直接冒成 500(Prisma 原始异常),
+  // 前端只能看到"服务器错误",而这明明是一条用户可以自己改对的输入。
   private handleUnique(e: unknown, msg: string): never {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === P2002) {
-      throw new ConflictException(msg);
+    if (e instanceof Prisma.PrismaClientKnownRequestError) {
+      if (e.code === P2002) throw new ConflictException(msg);
+      if (e.code === P2003) {
+        throw new BadRequestException('绑定的自定义模板不存在,请重新选择');
+      }
     }
     throw e;
   }

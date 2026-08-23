@@ -204,7 +204,38 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   - 前端:平台「自定义模板」库 CRUD 页(`/platform/custom-templates` + 侧栏)+ 租户页编辑器 custom 模式模板 picker(绑定/解绑);mock 客户端镜像读路径解析。
   - e2e:`test/custom-template.e2e.ts` 27/27 通过(建/发布/唯一冲突 409/非超管 403/picker 过滤/assign/生效覆盖/下架回退/删除 SetNull)。
   - **安全铁律**:模板只存 markup + `data-sb-*` 插槽,零租户数据;跨租户共享同一份不泄漏(html/css 与 tenantId 无关,结构上不可能带租户数据)。
-- [ ] **P2 上线前须跑 `/security-review`**(Commander 关卡条件;计费动作,需 Kevin 手动触发)—— 重点:共享模板 XSS、跨租户泄漏复核。
+- [x] **P2 上线前审查已完成(2026-08-24)** —— 以 `/code-review high` 按路径钉到自定义模板全链路
+  (消毒器 / 两处生效解析 / `custom-template/` / 无 JS 渲染路径 + CSP / 插槽 / 原生表单 / middleware)。
+  **未发现 XSS,也未发现跨租户泄漏** —— 消毒器、CSP、"模板只存 markup 零租户数据"这条铁律都站住了。
+  问题出在另一个方向:**询盘会静悄悄丢**。已修 6 条:
+  - 🔴 无 JS 表单提交的限流被压成**全平台一个桶**:走 web 服务端代理却不转发访客 IP,
+    API 那条 `@Throttle` 是按 `req.ip` 计的 —— 一个人刷满 20 次/分钟,其他所有租户的访客
+    全部 429,而页面只说"请检查必填项"。已转发 `x-forwarded-for`(取 XFF 最左一跳)。
+  - 🔴 middleware 判定失败时**所有动态插槽变成空 div**:`renderCustomSlots` 只在
+    `/site/render` 里跑,降级路径 `pages/[slug]/page.tsx` 是原样注入 —— 产品网格、博客列表、
+    **以及联系/询价表单**全部消失,页面看着完好但不再产生任何询盘。降级路径现在同样渲染插槽,
+    两条路的差别只剩 CSP。
+  - middleware 那一跳补 1.5s 超时(挡在每个前台页请求前面,API 挂住会把整个前台拖死)。
+  - `source` 补进消毒器标签白名单:它本来有属性白名单却不在 `ALLOWED_TAGS` 里,
+    `<picture><source>` 会被**静默**丢掉,仿站的响应式图源全废(补 2 条单测,含"不能成为新绕过口")。
+  - custom 页公开读补传 `lang`:其余公开路由都本地化,只有这条不传 → 英文外壳配中文标题。
+  - 两处 500 收口成 4xx:绑不存在的模板 id(P2003)→ 400;发布撞 `publishedSlug` 唯一约束 → 409。
+    两条都补了 e2e 并做**变异验证**(把修复摘掉确认测试转红)。
+  验证:API e2e 46/47(余 1 套 `commercial-domain` 需 web 起在 :3200)、单测 39/39 + 15/15、
+  web typecheck/lint/52 例单测全绿。
+- [ ] **共享模板改动到不了已发布页面(需定方向,勿顺手改)** —— 审查发现:发布时把模板内容
+  冻进 `publishedSnapshot`,而公开读**永远优先快照**,`page.service.ts` 那条实时解析分支
+  (`if (!page.publishedSnapshot && …)`)对 PUBLISHED 页恒不成立,**是死代码**。
+  快照固定本身是有意的(与 page/product/post 同语义,`custom-template.e2e.ts` 有断言钉着),
+  但由此产生两个真问题:① `custom-template.service.ts` 文件头写的"改内容/上下架/删除都会
+  同时改变所有绑定它的租户的公开页"**是假的**;② `invalidateBoundTenants` 清的是并不存在的
+  陈旧缓存,**白做**;③ 平台发现某套模板侵权或版面坏掉想紧急下架时,**已发布的租户会一直发下去**。
+  可选路径:下架/删除时显式重解析受影响页的快照,或给平台一个"推送更新"动作。
+  两者都可能要动契约(按规矩需报 Commander),所以留给 Kevin 定。
+- [ ] **审查里未修的三条(判断后有意留下)** —— ① `?sb_sent=` 是查询串直接取的,
+  构造链接可让表单不渲染、只显示"✓ 提交成功"(无数据影响,但能让租户联系页在访客眼里像坏的);
+  ② custom 页内容解析不出来时返回纯文本 `Not found`,把本可渲染的 blocks/markdown 一起 404;
+  ③ 提交失败时不区分 429 与校验失败,文案统一是"请检查必填项"(转发 IP 后 429 已大幅减少)。
 
 ## 🟠 已搁置（需 Kevin 定方向后再动）
 

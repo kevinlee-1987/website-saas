@@ -446,7 +446,13 @@ export interface ApiClient {
   // 公开表单读: GET /site/forms/:slug (返字段定义供渲染)。
   getPublicForm(slug: string, tenantSlug?: string): Promise<FormDto>;
   // 公开表单提交: POST /site/forms/:slug/submit (匿名, X-Tenant-Slug scoped)。
-  submitForm(slug: string, dto: SubmitFormDto, tenantSlug?: string): Promise<FormSubmissionDto>;
+  submitForm(
+    slug: string,
+    dto: SubmitFormDto,
+    tenantSlug?: string,
+    // 服务端代理提交时转发访客 IP(浏览器直连不传);见 real.ts 注释。
+    clientIp?: string,
+  ): Promise<FormSubmissionDto>;
 
   // Public buyer inquiry. POST /site/quotes — anonymous, X-Tenant-Slug scoped.
   createQuote(dto: CreateQuoteDto, tenantSlug?: string): Promise<QuoteDto>;

@@ -211,6 +211,51 @@ async function main() {
   const pub3 = await req('GET', `/site/pages/${pageSlug}`, { slug: 'demo' });
   check('删除后公开读回内联', (pub3.json?.customHtml ?? '').includes('内联原始内容'), pub3.json?.customHtml);
 
+  console.log('=== 写入错误收口:不再冒 500 ===');
+  // 绑一个查无此物的模板 id:FK(P2003)以前直接冒成 500,前端只看到"服务器错误",
+  // 而这明明是用户自己能改对的输入。
+  // 注意:PATCH 走的是完整 upsert DTO(title/slug/content 必填),body 给全,
+  // 否则拿到的 400 是 DTO 校验挡下来的,根本没走到 FK —— 那样这条断言等于没测。
+  const badBind = await req('PATCH', `/admin/pages/${pageId}`, {
+    token: ownerToken,
+    slug: 'demo',
+    body: {
+      title: '自定义页',
+      slug: pageSlug,
+      content: '回退正文',
+      renderMode: 'custom',
+      customHtml: inlineHtml,
+      customTemplateId: 'ctpl_does_not_exist',
+    },
+  });
+  check('绑不存在的模板 → 400(不是 500)', badBind.status === 400, badBind.status);
+
+  // publishedSlug 唯一约束:页面改过 slug 之后,别的页面可以合法占用它的旧 slug,
+  // 发布那一刻才撞上。以前不接住就是 500。
+  const takenSlug = `ct-taken-${uniq}`;
+  const pgA = await req('POST', '/admin/pages', {
+    token: ownerToken, slug: 'demo',
+    body: { title: 'A', slug: takenSlug, content: 'a' },
+  });
+  const pgAId = pgA.json?.id;
+  await req('PATCH', `/admin/pages/${pgAId}/status`, {
+    token: ownerToken, slug: 'demo', body: { status: 'PUBLISHED' },
+  });
+  const renameA = await req('PATCH', `/admin/pages/${pgAId}`, {
+    token: ownerToken, slug: 'demo',
+    body: { title: 'A', slug: `${takenSlug}-renamed`, content: 'a' },
+  });
+  check('A 改 slug 200', renameA.status === 200, renameA.status);
+  const pgB = await req('POST', '/admin/pages', {
+    token: ownerToken, slug: 'demo',
+    body: { title: 'B', slug: takenSlug, content: 'b' },
+  });
+  check('B 用 A 的旧 slug 建页 201(slug 唯一约束不冲突)', pgB.status === 201, pgB.status);
+  const publishB = await req('PATCH', `/admin/pages/${pgB.json?.id}/status`, {
+    token: ownerToken, slug: 'demo', body: { status: 'PUBLISHED' },
+  });
+  check('B 发布 → 409(不是 500)', publishB.status === 409, publishB.status);
+
   console.log('\n========================================');
   console.log(`结果: ${pass} 通过, ${fail} 失败`);
   console.log('========================================');

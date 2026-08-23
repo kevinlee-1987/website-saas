@@ -297,15 +297,23 @@ async function publicGet<T>(path: string, tenantSlug?: string): Promise<T> {
   return unwrap<T>(res);
 }
 
+// clientIp:仅服务端代理调用时传(见 submit-native route)。浏览器直连 API 时
+// req.ip 就是访客本人,不需要也不该由客户端自己声明。
 async function publicRequest<T>(
   path: string,
-  options: { method?: string; body?: unknown; tenantSlug?: string } = {},
+  options: {
+    method?: string;
+    body?: unknown;
+    tenantSlug?: string;
+    clientIp?: string;
+  } = {},
 ): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: options.method ?? "GET",
     headers: {
       "Content-Type": "application/json",
       ...publicTenantHeaders(options.tenantSlug),
+      ...(options.clientIp ? { "x-forwarded-for": options.clientIp } : {}),
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     cache: "no-store",
@@ -919,11 +927,14 @@ export const realClient: ApiClient = {
   getPublicForm: (slug: string, tenantSlug?: string) =>
     publicGet<FormDto>(`/site/forms/${encodeURIComponent(slug)}`, tenantSlug),
   // 公开表单提交 (匿名 + X-Tenant-Slug; mirror createQuote)
-  submitForm: (slug: string, dto: SubmitFormDto, tenantSlug?: string) =>
+  // clientIp:无 JS 原生表单走 web 服务端代理,不带它的话 API 看到的是 web 服务器的 IP,
+  // 于是全平台所有租户的无 JS 提交共用同一个限流桶(20/min)—— 一个人刷满,其他人的询盘全被拒。
+  submitForm: (slug: string, dto: SubmitFormDto, tenantSlug?: string, clientIp?: string) =>
     publicRequest<FormSubmissionDto>(`/site/forms/${encodeURIComponent(slug)}/submit`, {
       method: "POST",
       body: dto,
       tenantSlug,
+      clientIp,
     }),
 
   createQuote: (dto: CreateQuoteDto, tenantSlug?: string) =>

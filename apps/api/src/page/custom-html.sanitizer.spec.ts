@@ -97,5 +97,24 @@ console.log('=== custom-css sanitizer ===');
   ok('CSS 重构绕过 <<//style 被循环剔除', !/<\//.test(c), c);
 }
 
+{
+  // <picture><source> 是仿站里最常见的响应式图写法。source 有属性白名单却不在
+  // ALLOWED_TAGS 里的时候,discard 模式会**静默**丢掉整个 <source> —— 保存后图源全没了,
+  // 页面还照常渲染,没有任何报错。这条钉住"属性白名单和标签白名单必须同时存在"。
+  const h = sanitizeCustomHtml(
+    '<picture><source srcset="/uploads/t/a.webp" type="image/webp"><img src="/uploads/t/a.jpg" alt="a"></picture>',
+  );
+  ok(
+    '<picture><source> 保留(响应式图源不被静默丢弃)',
+    /<source[^>]*srcset="\/uploads\/t\/a\.webp"/.test(h) && /<img[^>]*a\.jpg/.test(h),
+    h,
+  );
+}
+{
+  // 但 source 不能成为新的绕过口:危险协议照样要被清掉。
+  const h = sanitizeCustomHtml('<picture><source srcset="javascript:alert(1)"></picture>');
+  ok('<source> 上的 javascript: 被剔除', !/javascript:/i.test(h), h);
+}
+
 console.log(`\n=== 结果: ${pass} PASS / ${fail} FAIL ===`);
 if (fail > 0) process.exit(1);

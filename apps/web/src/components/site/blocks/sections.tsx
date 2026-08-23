@@ -20,6 +20,7 @@ import type {
   BentoProps,
 } from "@/lib/api";
 import { Reveal } from "@/components/site/Reveal";
+import { SiteImage } from "@/components/site/SiteImage";
 import { Rise } from "@/components/site/Rise";
 import { SiteCTA } from "@/components/site/SiteCTA";
 import { safeHref } from "./types";
@@ -569,8 +570,21 @@ export function GalleryBlock({
   images,
   variant = "grid",
   card = "soft",
-}: GalleryProps & { variant?: string; card?: CardLayout }) {
-  if (images.length === 0) return null;
+  preview = false,
+}: GalleryProps & { variant?: string; card?: CardLayout; preview?: boolean }) {
+  // 公开站:空相册整块不渲染(空架子比没有更难看)。
+  // 编辑器:必须显示出来,否则老板根本不知道这里有个相册等他传图 ——
+  // "公开站上不显示"和"编辑器里也看不见"是两回事,后者等于把功能藏了。
+  if (images.length === 0) {
+    if (!preview) return null;
+    return (
+      <section className={SECTION}>
+        <div className={`${cardClass(card)} grid aspect-[16/6] place-items-center text-text-soft`}>
+          待填相册图片
+        </div>
+      </section>
+    );
+  }
 
   if (variant === "masonry") {
     return (
@@ -645,22 +659,38 @@ export function ImageTextBlock({
   imageSide,
   variant,
   card = "soft",
-}: ImageTextProps & { variant?: string; card?: CardLayout }) {
+  preview = false,
+}: ImageTextProps & { variant?: string; card?: CardLayout; preview?: boolean }) {
   const src = image ? mediaSrc(image) : undefined;
+  // 没图时:公开站走**纯文字排版**,编辑器才显示待填占位。
+  //
+  // 原来两边都渲染一个灰框写着「无图片」—— 那是编辑器用语,却直接漏到了客户的公开站上。
+  // 也就是说今天任何客户删掉一张图,线上立刻出现一个写着"无图片"的灰块,
+  // 而他多半是在别的页面操作的、根本不知道。
+  // 客户没图是常态(工厂老板未必有像样的实拍),常态不该长得像故障。
+  const hasImg = !!src || preview;
   const imgEl = (className: string) =>
     src ? (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt={heading ?? ""} className={className} loading="lazy" />
-    ) : (
-      <div className={`grid place-items-center bg-surface-2 text-text-soft ${className}`}>无图片</div>
-    );
+      <SiteImage
+        src={src}
+        alt={heading ?? ""}
+        fallback={null}
+        className={className}
+      />
+    ) : preview ? (
+      <div className={`grid place-items-center bg-surface-2 text-text-soft ${className}`}>
+        待填图片
+      </div>
+    ) : null;
 
   if (variant === "stacked") {
     return (
       <section className="mx-auto max-w-3xl px-4 py-16 text-center sm:py-24">
         <Reveal>
-          <div className={`${cardClass(card)} overflow-hidden`}>{imgEl("aspect-[16/9] w-full object-cover")}</div>
-          {heading && <h2 className="mt-8 text-3xl font-bold text-text">{heading}</h2>}
+          {hasImg && (
+            <div className={`${cardClass(card)} overflow-hidden`}>{imgEl("aspect-[16/9] w-full object-cover")}</div>
+          )}
+          {heading && <h2 className={`${hasImg ? "mt-8" : ""} text-3xl font-bold text-text`}>{heading}</h2>}
           {body && (
             <p className="mx-auto mt-4 max-w-2xl whitespace-pre-line text-lg leading-relaxed text-text-soft">{body}</p>
           )}
@@ -672,8 +702,16 @@ export function ImageTextBlock({
     return (
       <section className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
         <Reveal>
-          <div className={`${cardClass(card)} overflow-hidden`}>{imgEl("aspect-[21/9] w-full object-cover")}</div>
-          <div className="relative mx-auto -mt-16 max-w-2xl rounded-2xl border border-border bg-surface p-8 shadow-[var(--site-shadow)] sm:-mt-20">
+          {hasImg && (
+            <div className={`${cardClass(card)} overflow-hidden`}>{imgEl("aspect-[21/9] w-full object-cover")}</div>
+          )}
+          {/* 没图时那个 -mt-16 的叠压没有对象可叠,会变成一张凭空往上缩的卡片,
+              所以退成普通卡片 —— 变体的意图落空时要退得干净,不是硬撑。 */}
+          <div
+            className={`relative mx-auto max-w-2xl rounded-2xl border border-border bg-surface p-8 shadow-[var(--site-shadow)] ${
+              hasImg ? "-mt-16 sm:-mt-20" : ""
+            }`}
+          >
             {heading && <h2 className="text-2xl font-bold text-text sm:text-3xl">{heading}</h2>}
             {body && <p className="mt-3 whitespace-pre-line leading-relaxed text-text-soft">{body}</p>}
           </div>
@@ -687,8 +725,18 @@ export function ImageTextBlock({
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
       <Reveal>
-        <div className={`grid items-center gap-10 md:grid-cols-2 ${imgRight ? "md:[&>*:first-child]:order-2" : ""}`}>
-          <div className={`${cardClass(card)} overflow-hidden`}>{imgEl("aspect-[4/3] w-full object-cover")}</div>
+        {/* 没图时收成单列并限宽:两列布局少一列会留下半幅空白,
+            看着像图没加载出来,而不是"这段本来就没有图"。 */}
+        <div
+          className={
+            hasImg
+              ? `grid items-center gap-10 md:grid-cols-2 ${imgRight ? "md:[&>*:first-child]:order-2" : ""}`
+              : "mx-auto max-w-3xl"
+          }
+        >
+          {hasImg && (
+            <div className={`${cardClass(card)} overflow-hidden`}>{imgEl("aspect-[4/3] w-full object-cover")}</div>
+          )}
           <div>
             {heading && <h2 className="text-3xl font-bold text-text">{heading}</h2>}
             {body && <p className="mt-4 whitespace-pre-line text-lg leading-relaxed text-text-soft">{body}</p>}

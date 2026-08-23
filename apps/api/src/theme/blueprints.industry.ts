@@ -21,7 +21,14 @@
 //   · 数字只出现在客户填了才有意义的位置(MOQ / 交期),并且写成明显待填的样子
 import type { Blueprint } from './blueprints.data';
 
-const img = (s: string, w = 800, h = 600) => `https://picsum.photos/seed/${s}/${w}/${h}`;
+// 图片一律留空,不再用 picsum 占位。
+//
+// 占位图不是"暂时用着",是**主动放错的内容**:picsum 给的是随机风景照,
+// 于是一个五金厂的首屏顶着一张山景、一个玩具站配着湖泊 —— 比没有图更伤可信度。
+// 而且所有租户拿到的是同一批图,本身就是雷同的最大来源。
+//
+// 留空之后:公开站按区块各自的降级路径处理(相册整块不渲染、图文退成纯文字排版),
+// 编辑器里显示"待填图片",老板知道该传什么。首屏图由 AI 按业务描述单独生成。
 
 // 各行业共用的联系页(内容一致,不必每套重写)。
 const contactPage = (what: string) => ({
@@ -64,7 +71,7 @@ const HARDWARE: Blueprint = {
       pool: [
         { type: 'faq', variant: 'bordered-list', props: { heading: 'Before You Send a Drawing', items: [{ q: 'What if my tolerance is tighter than you can hold?', a: 'We say so at quoting, not after the first article. Where a dimension is not achievable we propose the closest we can hold and let you decide.' }, { q: 'Can you suggest a cheaper material?', a: 'Yes, and we show what changes — strength, corrosion resistance and finish — so the substitution is your call, not ours.' }, { q: 'Do you keep our tooling?', a: 'Tooling built for your part is stored and stays yours. Tell us if you want it shipped back.' }] } },
         { type: 'features', variant: 'grid-3', props: { heading: 'Equipment', items: [{ title: 'Presses', desc: 'Progressive and single-hit lines for stamped parts.' }, { title: 'CNC', desc: 'Turning and milling centres for machined parts.' }, { title: 'Inspection', desc: 'CMM and gauges for dimensional reporting.' }] } },
-        { type: 'imageText', variant: 'image-left', props: { heading: 'Second-source without redoing the drawing', body: 'Send the drawing you already use with your current supplier. We quote against the same spec so the comparison is like for like.', image: img('hw-second') } },
+        { type: 'imageText', variant: 'image-left', props: { heading: 'Second-source without redoing the drawing', body: 'Send the drawing you already use with your current supplier. We quote against the same spec so the comparison is like for like.', image: '' } },
         { type: 'steps', variant: 'vertical', props: { heading: 'Inspection Workflow', items: [{ title: 'First article', desc: 'Dimensional report before the run' }, { title: 'In-process', desc: 'Sampling against the drawing' }, { title: 'Pre-shipment', desc: 'Full report packed with the goods' }] } },
       ],
       poolPick: 2,
@@ -107,7 +114,7 @@ const COSMETICS: Blueprint = {
         { type: 'faq', variant: 'accordion', props: { heading: 'Before You Commit', items: [{ q: 'How small can a first run be?', a: 'Tell us the category — filling minimums differ a lot between a serum and a pressed powder. We quote the smallest run that still makes sense for you.' }, { q: 'Can we keep our current packaging supplier?', a: 'Yes. Send the component specs and we confirm compatibility with the fill before you order.' }] } },
         { type: 'features', variant: 'grid-3', props: { heading: 'What Moves the Unit Price', items: [{ title: 'Fill size', desc: 'Smaller fills carry more packaging cost per unit.' }, { title: 'Component choice', desc: 'Airless and glass cost more than PET, and change the shipping weight.' }, { title: 'Run quantity', desc: 'Filling setup is amortised over the run.' }] } },
         { type: 'steps', variant: 'vertical', props: { heading: 'Sampling Rounds', items: [{ title: 'Bench sample', desc: 'Texture and scent direction' }, { title: 'Adjusted sample', desc: 'Your feedback applied' }, { title: 'Pre-production sample', desc: 'Sealed as the standard' }] } },
-        { type: 'imageText', variant: 'image-right', props: { heading: 'Bring a benchmark, not a brief', body: 'The fastest way to get what you want is to send the product you are trying to match. We work backwards from it.', image: img('cs-bench') } },
+        { type: 'imageText', variant: 'image-right', props: { heading: 'Bring a benchmark, not a brief', body: 'The fastest way to get what you want is to send the product you are trying to match. We work backwards from it.', image: '' } },
       ],
       poolPick: 2,
     },
@@ -139,7 +146,7 @@ const JEWELRY: Blueprint = {
       title: 'Home', slug: 'home',
       blocks: [
         { type: 'hero', variant: 'minimal', props: { heading: 'New Styles, Small Runs, Fast Turnaround', subheading: 'Stainless steel, sterling silver and plated brass — built for buyers who reorder on short cycles.', ctaLabel: 'See the Lookbook', ctaUrl: '/site/pages/lookbook' } },
-        { type: 'gallery', variant: 'masonry', props: { heading: 'Recent Styles', images: [img('jw-1', 600, 800), img('jw-2', 600, 600), img('jw-3', 600, 900), img('jw-4', 600, 700), img('jw-5', 600, 600), img('jw-6', 600, 800)] } },
+        { type: 'gallery', variant: 'masonry', props: { heading: 'Recent Styles', images: ['', '', '', '', '', ''] } },
         { type: 'features', variant: 'list-rows', props: { heading: 'What Buyers Check First', items: [{ title: 'Base material', desc: 'Stainless steel, sterling silver, plated brass or zinc alloy — stated per style.' }, { title: 'Plating', desc: 'Plating thickness and finish specified before sampling, not after.' }, { title: 'Nickel & allergen testing', desc: 'Nickel release and heavy metal testing arranged when your market requires it.' }, { title: 'Reorder cycle', desc: 'Repeat orders on existing styles run without re-sampling.' }] } },
         { type: 'productGrid', variant: 'grid', props: { heading: 'Catalog' } },
         { type: 'cta', variant: 'inline', props: { heading: 'Building a season?', body: 'Send the styles you like and your quantity per style.', buttonLabel: 'Request Pricing', buttonUrl: '/site/contact' } },
@@ -147,7 +154,7 @@ const JEWELRY: Blueprint = {
       pool: [
         { type: 'features', variant: 'grid-3', props: { heading: 'Order Rhythm', items: [{ title: 'Sample first', desc: 'One piece per style before you commit.' }, { title: 'Small first run', desc: 'Test the style in your market.' }, { title: 'Fast reorder', desc: 'Repeat runs skip re-sampling.' }] } },
         { type: 'faq', variant: 'two-column', props: { heading: 'What Buyers Ask', items: [{ q: 'Can you copy a style I send?', a: 'We can produce to your design or your sample. If a piece is clearly someone else\u2019s protected design we will tell you rather than take the order.' }, { q: 'How is plating specified?', a: 'By thickness and finish, agreed before sampling — it is the single biggest factor in how long a piece looks new.' }] } },
-        { type: 'imageText', variant: 'stacked', props: { heading: 'Packaging as part of the piece', body: 'Pouches, boxes and cards produced with the order, so the unboxing matches the price point.', image: img('jw-pack') } },
+        { type: 'imageText', variant: 'stacked', props: { heading: 'Packaging as part of the piece', body: 'Pouches, boxes and cards produced with the order, so the unboxing matches the price point.', image: '' } },
         { type: 'banner', variant: 'solid', props: { heading: 'New styles added regularly', body: 'Ask for the latest catalog before you plan a season.' } },
       ],
       poolPick: 2,
@@ -156,7 +163,7 @@ const JEWELRY: Blueprint = {
       title: 'Lookbook', slug: 'lookbook',
       blocks: [
         { type: 'hero', variant: 'minimal', props: { heading: 'Lookbook', subheading: 'Browse by style. Every piece here can be produced under your own brand.' } },
-        { type: 'gallery', variant: 'grid', props: { images: [img('jw-lb1', 700, 700), img('jw-lb2', 700, 700), img('jw-lb3', 700, 700), img('jw-lb4', 700, 700), img('jw-lb5', 700, 700), img('jw-lb6', 700, 700)] } },
+        { type: 'gallery', variant: 'grid', props: { images: ['', '', '', '', '', ''] } },
       ],
     },
     {
@@ -194,7 +201,7 @@ const BAGS: Blueprint = {
       pool: [
         { type: 'features', variant: 'grid-3', props: { heading: 'Branding Options', items: [{ title: 'Woven labels', desc: 'Main and care labels to your artwork.' }, { title: 'Embossing', desc: 'On leather and PU panels.' }, { title: 'Custom hardware', desc: 'Branded zipper pullers and plates.' }] } },
         { type: 'faq', variant: 'accordion', props: { heading: 'Sampling Questions', items: [{ q: 'Can you copy a bag I send?', a: 'We can work from a physical sample. Send it with notes on what you want changed — most buyers change fabric weight or compartment layout.' }, { q: 'How many sample rounds are normal?', a: 'Two is typical: a proto to check structure, then a pre-production sample to seal.' }] } },
-        { type: 'imageText', variant: 'image-left', props: { heading: 'Where cost actually sits', body: 'Hardware and lining usually move the price more than the outer fabric. We show the split so you can cut cost without cutting the part buyers touch.', image: img('bg-cost') } },
+        { type: 'imageText', variant: 'image-left', props: { heading: 'Where cost actually sits', body: 'Hardware and lining usually move the price more than the outer fabric. We show the split so you can cut cost without cutting the part buyers touch.', image: '' } },
         { type: 'steps', variant: 'vertical', props: { heading: 'Quality Checks', items: [{ title: 'Material inspection', desc: 'Fabric and hardware on arrival' }, { title: 'In-line', desc: 'Stitching and assembly' }, { title: 'Final', desc: 'Full inspection before packing' }] } },
       ],
       poolPick: 2,
@@ -233,7 +240,7 @@ const PET: Blueprint = {
       pool: [
         { type: 'faq', variant: 'accordion', props: { heading: 'Common Questions', items: [{ q: 'Can you hold stock for me?', a: 'For repeat SKUs we can keep an agreed buffer so your reorder ships faster. Terms agreed in advance.' }, { q: 'Do you do sizing for different breeds?', a: 'Size charts are part of the spec. Send the size range you sell and we build to it.' }] } },
         { type: 'features', variant: 'grid-3', props: { heading: 'Packaging for Marketplaces', items: [{ title: 'Retail box', desc: 'Printed to your artwork.' }, { title: 'Barcodes', desc: 'Applied to your marketplace spec.' }, { title: 'Inserts', desc: 'Instructions and care cards.' }] } },
-        { type: 'imageText', variant: 'image-right', props: { heading: 'Launch a SKU without a container', body: 'Trial quantities let you validate a listing before committing to full production.', image: img('pet-trial') } },
+        { type: 'imageText', variant: 'image-right', props: { heading: 'Launch a SKU without a container', body: 'Trial quantities let you validate a listing before committing to full production.', image: '' } },
         { type: 'steps', variant: 'horizontal', props: { heading: 'From SKU Idea to Listing', items: [{ title: 'Pick product', desc: 'From catalog or your design' }, { title: 'Sample', desc: 'Check fit and finish' }, { title: 'Trial run', desc: 'Small quantity to test' }, { title: 'Reorder', desc: 'Scale what sells' }] } },
       ],
       poolPick: 2,
@@ -271,16 +278,16 @@ const EMOBILITY: Blueprint = {
     {
       title: 'Home', slug: 'home',
       blocks: [
-        { type: 'hero', variant: 'fullbleed', props: { heading: 'Electric Mobility Built for Regulated Markets', subheading: 'Motor, battery and controller specified per market — with the test reports your importer will ask for.', ctaLabel: 'Request Specs', ctaUrl: '/site/contact', bgImage: img('em-hero', 1600, 900) } },
+        { type: 'hero', variant: 'fullbleed', props: { heading: 'Electric Mobility Built for Regulated Markets', subheading: 'Motor, battery and controller specified per market — with the test reports your importer will ask for.', ctaLabel: 'Request Specs', ctaUrl: '/site/contact', bgImage: '' } },
         { type: 'features', variant: 'grid-2', props: { heading: 'What Decides the Order', items: [{ title: 'Battery', desc: 'Cell brand, capacity and BMS stated openly — this is what your certifier looks at first.' }, { title: 'Motor & controller', desc: 'Rated power matched to the class your market allows.' }, { title: 'Certification path', desc: 'Testing to EN 15194, UL 2849 or your local standard arranged before shipment.' }, { title: 'Spare parts', desc: 'Parts availability agreed up front, so your warranty claims do not stall.' }] } },
         { type: 'stats', variant: 'row', props: { heading: 'Configurable Per Order', items: [{ label: 'Voltage', value: '36V / 48V' }, { label: 'Motor', value: 'Hub / Mid' }, { label: 'Frame', value: 'Alloy / Steel' }, { label: 'Display', value: 'LCD / LED' }] } },
         { type: 'productGrid', variant: 'featured', props: { heading: 'Models' } },
-        { type: 'cta', variant: 'split-image', props: { heading: 'Importing into a regulated market?', body: 'Tell us the destination and we map the testing path before you commit.', buttonLabel: 'Talk to Engineering', buttonUrl: '/site/contact', image: img('em-cta') } },
+        { type: 'cta', variant: 'split-image', props: { heading: 'Importing into a regulated market?', body: 'Tell us the destination and we map the testing path before you commit.', buttonLabel: 'Talk to Engineering', buttonUrl: '/site/contact', image: '' } },
       ],
       pool: [
         { type: 'faq', variant: 'accordion', props: { heading: 'Importer Questions', items: [{ q: 'Who is responsible for certification?', a: 'We arrange testing to the standard you name. The importer of record carries the market obligations — we make sure you know which is which before shipping.' }, { q: 'Can batteries ship with the vehicles?', a: 'Depends on route and packing. We confirm both before booking rather than discovering it at the port.' }] } },
         { type: 'features', variant: 'grid-3', props: { heading: 'After-Sales', items: [{ title: 'Spare parts', desc: 'Availability agreed before launch.' }, { title: 'Service manual', desc: 'In your language.' }, { title: 'Warranty terms', desc: 'Written into the contract.' }] } },
-        { type: 'imageText', variant: 'image-left', props: { heading: 'Configure before you certify', body: 'Motor rating and battery capacity decide which class your product falls into. Fixing them first avoids certifying a product you cannot sell.', image: img('em-conf') } },
+        { type: 'imageText', variant: 'image-left', props: { heading: 'Configure before you certify', body: 'Motor rating and battery capacity decide which class your product falls into. Fixing them first avoids certifying a product you cannot sell.', image: '' } },
         { type: 'steps', variant: 'vertical', props: { heading: 'Project Timeline', items: [{ title: 'Spec fixed', desc: 'Class and market confirmed' }, { title: 'Sample', desc: 'Ride and function check' }, { title: 'Certification', desc: 'Testing to your standard' }, { title: 'Production', desc: 'With spare parts package' }] } },
       ],
       poolPick: 2,
@@ -319,15 +326,15 @@ const TOYS: Blueprint = {
     {
       title: 'Home', slug: 'home',
       blocks: [
-        { type: 'hero', variant: 'fullbleed', props: { heading: 'Toys That Clear Safety Review the First Time', subheading: 'Age grading, material choice and testing planned before tooling — not discovered at inspection.', ctaLabel: 'Start a Project', ctaUrl: '/site/contact', bgImage: img('toy-hero', 1600, 900) } },
+        { type: 'hero', variant: 'fullbleed', props: { heading: 'Toys That Clear Safety Review the First Time', subheading: 'Age grading, material choice and testing planned before tooling — not discovered at inspection.', ctaLabel: 'Start a Project', ctaUrl: '/site/contact', bgImage: '' } },
         { type: 'features', variant: 'grid-2', props: { heading: 'Where Toy Orders Go Wrong', items: [{ title: 'Age grading decided late', desc: 'Age group drives small-parts and testing rules. We fix it at the brief, not at inspection.' }, { title: 'Material swapped mid-run', desc: 'Materials are locked to the approved sample; any substitution comes back to you for sign-off.' }, { title: 'Testing planned after tooling', desc: 'Testing to EN 71, ASTM F963 or CPSIA is scoped before tooling is cut.' }, { title: 'Packaging fails the warning rules', desc: 'Warning marks and packaging text checked against the destination market.' }] } },
-        { type: 'gallery', variant: 'bento', props: { heading: 'Recent Work', images: [img('toy-1', 800, 800), img('toy-2', 600, 800), img('toy-3', 800, 600), img('toy-4', 600, 600), img('toy-5', 800, 700)] } },
+        { type: 'gallery', variant: 'bento', props: { heading: 'Recent Work', images: ['', '', '', '', ''] } },
         { type: 'productGrid', variant: 'grid', props: { heading: 'Catalog' } },
         { type: 'cta', variant: 'band', props: { heading: 'Have a concept or a sample?', body: 'Send it with your target age group and market.', buttonLabel: 'Get a Quote', buttonUrl: '/site/contact' } },
       ],
       pool: [
         { type: 'features', variant: 'grid-3', props: { heading: 'Packaging & Retail', items: [{ title: 'Retail box', desc: 'Printed with the required warning marks.' }, { title: 'Display units', desc: 'Counter and floor display options.' }, { title: 'Multi-market text', desc: 'Packaging text per destination.' }] } },
-        { type: 'imageText', variant: 'image-right', props: { heading: 'From sketch to sample', body: 'Send a drawing, a photo or a competitor product. We come back with a 3D print or a hand sample before any tooling is cut.', image: img('toy-sketch') } },
+        { type: 'imageText', variant: 'image-right', props: { heading: 'From sketch to sample', body: 'Send a drawing, a photo or a competitor product. We come back with a 3D print or a hand sample before any tooling is cut.', image: '' } },
         { type: 'steps', variant: 'vertical', props: { heading: 'Tooling Workflow', items: [{ title: 'Design freeze', desc: 'Including age grading' }, { title: '3D print', desc: 'Check shape and scale' }, { title: 'Tooling', desc: 'Cut after sign-off' }, { title: 'T1 sample', desc: 'First shots for approval' }] } },
         { type: 'faq', variant: 'two-column', props: { heading: 'Questions Buyers Ask', items: [{ q: 'Can you do audits?', a: 'Third-party factory audits such as BSCI or Sedex can be arranged when your retailer requires one.' }, { q: 'What lead time should I plan?', a: 'Tooling dominates the first order. Tell us your on-shelf date and we work backwards from it.' }] } },
       ],
@@ -363,13 +370,13 @@ const PACKAGING: Blueprint = {
         { type: 'hero', variant: 'centered', props: { heading: 'Packaging Built Around Your Product', subheading: 'Structure, material and print finish quoted together — send dimensions or the product itself.', ctaLabel: 'Request a Dieline', ctaUrl: '/site/contact' } },
         { type: 'features', variant: 'grid-3', props: { heading: 'What We Quote', items: [{ title: 'Structure', desc: 'Dieline designed or adapted from your existing pack.' }, { title: 'Material', desc: 'Board grade, corrugation and film specified per use case.' }, { title: 'Finish', desc: 'Offset, digital, foil, emboss, spot UV and soft-touch.' }] } },
         { type: 'steps', variant: 'horizontal', props: { heading: 'From Dimensions to Delivery', items: [{ title: 'Dimensions', desc: 'Or the product to measure' }, { title: 'Dieline', desc: 'Structure proof for approval' }, { title: 'Print proof', desc: 'Colour sign-off before the run' }, { title: 'Production', desc: 'Run and flat-pack shipping' }] } },
-        { type: 'gallery', variant: 'grid', props: { heading: 'Work Samples', images: [img('pk-1', 700, 700), img('pk-2', 700, 700), img('pk-3', 700, 700), img('pk-4', 700, 700)] } },
+        { type: 'gallery', variant: 'grid', props: { heading: 'Work Samples', images: ['', '', '', ''] } },
         { type: 'cta', variant: 'boxed', props: { heading: 'Know your dimensions?', body: 'Send them with your run quantity and we come back with a dieline and price.', buttonLabel: 'Get a Quote', buttonUrl: '/site/contact' } },
       ],
       pool: [
         { type: 'faq', variant: 'accordion', props: { heading: 'Before You Order', items: [{ q: 'Can you match a colour exactly?', a: 'We match to Pantone with a printed proof. Screen colours are not a reliable reference — always sign off on the physical proof.' }, { q: 'What is the minimum run?', a: 'It depends on print method: digital runs go far lower than offset. We quote both so you can see the crossover.' }] } },
         { type: 'features', variant: 'grid-3', props: { heading: 'Prototyping', items: [{ title: 'White mock-up', desc: 'Check structure and fit.' }, { title: 'Printed proof', desc: 'Check colour and finish.' }, { title: 'Drop test', desc: 'Check it survives shipping.' }] } },
-        { type: 'imageText', variant: 'image-left', props: { heading: 'Send the product, not just the dimensions', body: 'Fit problems usually come from what the drawing left out. If you can send a unit, we design around the real thing.', image: img('pk-fit') } },
+        { type: 'imageText', variant: 'image-left', props: { heading: 'Send the product, not just the dimensions', body: 'Fit problems usually come from what the drawing left out. If you can send a unit, we design around the real thing.', image: '' } },
         { type: 'steps', variant: 'vertical', props: { heading: 'Colour Approval', items: [{ title: 'Digital proof', desc: 'Layout and text check' }, { title: 'Printed proof', desc: 'Colour sign-off' }, { title: 'Press check', desc: 'Optional, on long runs' }] } },
       ],
       poolPick: 2,
@@ -409,7 +416,7 @@ const MACHINERY: Blueprint = {
       pool: [
         { type: 'faq', variant: 'accordion', props: { heading: 'Before Purchase', items: [{ q: 'Can we see it running on our material?', a: 'Send a material sample and we run it before shipment, on video or with you present. This is the single best way to avoid a mismatch.' }, { q: 'What voltage and standards do you build to?', a: 'Tell us the destination — voltage, frequency and safety standard are set before build, not adapted after arrival.' }] } },
         { type: 'features', variant: 'grid-3', props: { heading: 'Documentation', items: [{ title: 'Manuals', desc: 'Operation and maintenance in your language.' }, { title: 'Electrical drawings', desc: 'For your maintenance team.' }, { title: 'Parts list', desc: 'With wear intervals.' }] } },
-        { type: 'imageText', variant: 'image-right', props: { heading: 'Sized to your throughput, not our catalog', body: 'Give us target output per shift and the material spec. We size the machine to that instead of selling you the model we have in stock.', image: img('mc-size') } },
+        { type: 'imageText', variant: 'image-right', props: { heading: 'Sized to your throughput, not our catalog', body: 'Give us target output per shift and the material spec. We size the machine to that instead of selling you the model we have in stock.', image: '' } },
         { type: 'stats', variant: 'boxed', props: { heading: 'Configurable', items: [{ label: 'Output', value: 'Per your spec' }, { label: 'Voltage', value: 'Per market' }, { label: 'Automation', value: 'Manual to inline' }, { label: 'Footprint', value: 'Layout planned' }] } },
       ],
       poolPick: 2,
@@ -440,7 +447,7 @@ const POWERTOOLS: Blueprint = {
     {
       title: 'Home', slug: 'home',
       blocks: [
-        { type: 'hero', variant: 'fullbleed', props: { heading: 'Cordless Tools Under Your Own Brand', subheading: 'One battery platform across the range, certified for your market, with parts you can still buy in three years.', ctaLabel: 'Request the Range', ctaUrl: '/site/contact', bgImage: img('pt-hero', 1600, 900) } },
+        { type: 'hero', variant: 'fullbleed', props: { heading: 'Cordless Tools Under Your Own Brand', subheading: 'One battery platform across the range, certified for your market, with parts you can still buy in three years.', ctaLabel: 'Request the Range', ctaUrl: '/site/contact', bgImage: '' } },
         { type: 'features', variant: 'grid-2', props: { heading: 'What Makes a Tool Range Sell', items: [{ title: 'One battery platform', desc: 'Shared batteries across the range — the reason customers buy the second tool from you.' }, { title: 'Brushless options', desc: 'Brushed and brushless versions of the same tool, priced separately.' }, { title: 'Market certification', desc: 'Testing to CE, GS or UL arranged for the market you sell into.' }, { title: 'Service parts', desc: 'Carbon brushes, chucks and switches available after launch.' }] } },
         { type: 'stats', variant: 'boxed', props: { heading: 'Range at a Glance', items: [{ label: 'Voltage', value: '12V / 20V' }, { label: 'Motor', value: 'Brushed / Brushless' }, { label: 'Battery', value: '2.0–5.0Ah' }, { label: 'Branding', value: 'Full private label' }] } },
         { type: 'productGrid', variant: 'grid', props: { heading: 'Tool Range' } },
@@ -449,7 +456,7 @@ const POWERTOOLS: Blueprint = {
       pool: [
         { type: 'faq', variant: 'accordion', props: { heading: 'Private Label Questions', items: [{ q: 'How many tools should a first range have?', a: 'Enough to make the battery platform worth buying into — usually a drill, an impact driver and one saw. We can advise based on your channel.' }, { q: 'Can we add tools later?', a: 'Yes, as long as they share the battery platform. That is the main reason to fix the platform before the first order.' }] } },
         { type: 'features', variant: 'grid-3', props: { heading: 'Packaging Options', items: [{ title: 'Blow-moulded case', desc: 'Retail-ready presentation.' }, { title: 'Tool bag', desc: 'Lower cost, lighter shipping.' }, { title: 'Bare tool', desc: 'For battery-platform upsell.' }] } },
-        { type: 'imageText', variant: 'image-left', props: { heading: 'Certification in whose name?', body: 'Decide early whether test certificates are issued to you or to us. It determines who can legally place the product on the market.', image: img('pt-cert') } },
+        { type: 'imageText', variant: 'image-left', props: { heading: 'Certification in whose name?', body: 'Decide early whether test certificates are issued to you or to us. It determines who can legally place the product on the market.', image: '' } },
         { type: 'steps', variant: 'vertical', props: { heading: 'Launch Sequence', items: [{ title: 'Platform chosen', desc: 'Voltage and battery' }, { title: 'Range selected', desc: 'First-wave tools' }, { title: 'Branding', desc: 'Colour, logo, packaging' }, { title: 'Certification', desc: 'For your market' }] } },
       ],
       poolPick: 2,
@@ -491,12 +498,12 @@ const ELECTRONICS: Blueprint = {
         { type: 'features', variant: 'grid-2', props: { heading: 'How Projects Start', items: [{ title: 'From a reference design', desc: 'Fastest route to market when the function is standard.' }, { title: 'From your BOM', desc: 'We quote against your component list and flag anything with supply risk.' }, { title: 'From a benchmark product', desc: 'Send the product you want to match and we work backwards.' }, { title: 'Certification path first', desc: 'CE, FCC and RoHS testing scoped before tooling, not after the first container.' }] } },
         { type: 'steps', variant: 'horizontal', props: { heading: 'To Mass Production', items: [{ title: 'Spec & BOM', desc: 'Locked and quoted' }, { title: 'EVT / DVT sample', desc: 'Function and reliability' }, { title: 'Certification', desc: 'Testing for your market' }, { title: 'Mass production', desc: 'With packaging and retail box' }] } },
         { type: 'productGrid', variant: 'featured', props: { heading: 'Product Lines' } },
-        { type: 'cta', variant: 'split-image', props: { heading: 'Have a spec or a sample?', body: 'Send it with your target market and volume.', buttonLabel: 'Start a Project', buttonUrl: '/site/contact', image: img('el-cta') } },
+        { type: 'cta', variant: 'split-image', props: { heading: 'Have a spec or a sample?', body: 'Send it with your target market and volume.', buttonLabel: 'Start a Project', buttonUrl: '/site/contact', image: '' } },
       ],
       pool: [
         { type: 'faq', variant: 'accordion', props: { heading: 'Project Questions', items: [{ q: 'Can you quote from our BOM?', a: 'Yes. We also flag components with long lead times or single-source risk, because that is what usually delays a launch.' }, { q: 'Who owns the tooling and firmware?', a: 'Agree it in writing at the start. Custom tooling and custom firmware can belong to you; reference designs stay ours.' }] } },
         { type: 'features', variant: 'grid-3', props: { heading: 'Packaging & Retail', items: [{ title: 'Retail box', desc: 'Printed to your artwork.' }, { title: 'Manuals', desc: 'Multi-language inserts.' }, { title: 'Accessories', desc: 'Cables and adapters bundled.' }] } },
-        { type: 'imageText', variant: 'image-right', props: { heading: 'Component risk is the real schedule risk', body: 'We review your BOM for parts with long lead times or a single source, and propose alternates before the schedule depends on them.', image: img('el-bom') } },
+        { type: 'imageText', variant: 'image-right', props: { heading: 'Component risk is the real schedule risk', body: 'We review your BOM for parts with long lead times or a single source, and propose alternates before the schedule depends on them.', image: '' } },
         { type: 'steps', variant: 'vertical', props: { heading: 'Build Stages', items: [{ title: 'EVT', desc: 'Function proven' }, { title: 'DVT', desc: 'Design and reliability' }, { title: 'PVT', desc: 'Process proven at volume' }, { title: 'MP', desc: 'Mass production' }] } },
       ],
       poolPick: 2,

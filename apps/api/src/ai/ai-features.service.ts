@@ -330,9 +330,17 @@ export class AiFeaturesService {
       ? await this.localizeBlueprintCopy(ctx, bpKey, safeDesc, lang)
       : false;
 
+    // ---- 首屏配图:按业务描述生成一张,替掉留空的 hero 背景 ----
+    // 只生**首屏这一张**。页面观感里图片权重最大,而首屏图权重又最大;
+    // 中段配图应该是客户自己的车间/产品实拍 —— 那比 AI 生成的可信得多,
+    // 我们替他生一堆假车间照,反而是帮他把站做假。
+    // 生图有成本,所以是"锦上添花"而非必需:失败一律跳过,不影响其余产出。
+    const heroImaged = appliedLabel ? await this.generateHeroImage(ctx, bpKey, safeDesc) : false;
+
     const parts = [`${productsCreated} 个产品`, `${postsCreated} 篇文章`];
     if (pagesCreated > 0) parts.push(`${pagesCreated} 个页面`);
     if (copyLocalized) parts.push('首页文案已按你的业务改写');
+    if (heroImaged) parts.push('首屏配图已生成');
     const summary = appliedLabel
       ? `已套用「${appliedLabel}」行业模板并生成草稿:${parts.join('、')}。模块/导航/版式已就位,可在后台编辑后发布。`
       : `已根据业务描述生成草稿:${parts.join('、')}。可在后台编辑后发布。`;
@@ -413,6 +421,55 @@ export class AiFeaturesService {
       return true;
     } catch (e) {
       this.logger.warn(`文案本地化失败,保留蓝图原文。${String(e)}`);
+      return false;
+    }
+  }
+
+  // 给落地页首屏生成一张配图。
+  //
+  // 只做首屏一张,理由见调用处。这里额外守两件事:
+  //   · 只在 hero 确实**没有图**时才生成 —— 客户已经传了图就不该被 AI 覆盖掉
+  //   · 任何失败(额度不足 / provider 挂 / 提示词被内容过滤拦下)都只是跳过,
+  //     绝不让"配图"这种加分项把整站生成带崩
+  private async generateHeroImage(
+    ctx: TenantContext,
+    blueprintKey: string,
+    businessDesc: string,
+  ): Promise<boolean> {
+    try {
+      const bp = getBlueprint(blueprintKey);
+      if (!bp) return false;
+      const page = await this.prisma.page.findFirst({
+        where: { tenantId: ctx.tenantId, slug: bp.landingSlug },
+        select: { id: true, blocks: true },
+      });
+      const blocks = Array.isArray(page?.blocks) ? (page!.blocks as any[]) : [];
+      const heroIdx = blocks.findIndex((b) => b?.type === 'hero');
+      if (heroIdx < 0) return false;
+      // 已有图就不动:客户自己传的图永远优先于我们生成的。
+      if (blocks[heroIdx]?.props?.bgImage) return false;
+
+      // 提示词刻意限定成**场景照**而不是产品照:
+      // 产品照必须是客户的真实产品,AI 画一个不存在的产品放在首屏是误导买家。
+      // 场景(车间、产线、材料特写)则是行业通用的氛围图,不构成对具体产品的声称。
+      const prompt =
+        `Professional wide-angle photograph for a B2B manufacturer website hero banner. ` +
+        `Industry: ${bp.label}. Business: ${businessDesc}. ` +
+        `Show a clean industrial workshop or production environment, natural lighting, ` +
+        `no text, no logos, no people facing camera, no product close-ups.`;
+      const { url } = await this.generateImageAsset(ctx, prompt);
+      if (!url) return false;
+
+      const next = blocks.map((b, i) =>
+        i === heroIdx ? { ...b, props: { ...(b.props ?? {}), bgImage: url } } : b,
+      );
+      const safe = sanitizeBlocks(next);
+      if (!safe || safe.length !== blocks.length) return false;
+      await this.prisma.page.update({ where: { id: page!.id }, data: { blocks: safe as object } });
+      return true;
+    } catch (e) {
+      // 额度不足是最常见的一种,属于预期内:不打 error,只记一行。
+      this.logger.warn(`首屏配图生成跳过。${String(e)}`);
       return false;
     }
   }

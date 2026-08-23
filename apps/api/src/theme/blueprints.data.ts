@@ -62,7 +62,14 @@ export interface Skin {
 
 import { INDUSTRY_BLUEPRINTS } from './blueprints.industry';
 
-const img = (s: string, w = 800, h = 600) => `https://picsum.photos/seed/${s}/${w}/${h}`;
+// 图片一律留空,不再用 picsum 占位。
+//
+// 占位图不是"暂时用着",是**主动放错的内容**:picsum 给的是随机风景照,
+// 于是一个五金厂的首屏顶着一张山景、一个玩具站配着湖泊 —— 比没有图更伤可信度。
+// 而且所有租户拿到的是同一批图,本身就是雷同的最大来源。
+//
+// 留空之后:公开站按区块各自的降级路径处理(相册整块不渲染、图文退成纯文字排版),
+// 编辑器里显示"待填图片",老板知道该传什么。首屏图由 AI 按业务描述单独生成。
 
 // ---------- 皮肤库(6 套,完整设计语言) ----------
 //
@@ -239,7 +246,7 @@ const B2B: Blueprint = {
         { type: 'features', variant: 'stat-row', props: { heading: 'Why Buyers Choose Us', items: [{ title: 'OEM / ODM', desc: 'Built to your drawing or sample' }, { title: 'Low MOQ', desc: 'Trial quantities before you commit' }, { title: 'In-house QC', desc: 'Inspection report with every shipment' }, { title: 'Global shipping', desc: 'FOB, CIF or DDP as you prefer' }] } },
         { type: 'steps', variant: 'horizontal', props: { heading: 'How It Works', items: [{ title: 'Send Inquiry', desc: 'Share specs & quantity' }, { title: 'Sampling', desc: 'Prototype & approve' }, { title: 'Production', desc: 'Bulk manufacturing' }, { title: 'Delivery', desc: 'Global shipping' }] } },
         { type: 'productGrid', variant: 'featured', props: { heading: 'Featured Products' } },
-        { type: 'logoWall', variant: 'row-grayscale', props: { heading: 'Trusted By', logos: [{ image: img('b2b-l1', 240, 120), name: 'Client A' }, { image: img('b2b-l2', 240, 120), name: 'Client B' }, { image: img('b2b-l3', 240, 120), name: 'Client C' }, { image: img('b2b-l4', 240, 120), name: 'Client D' }] } },
+        { type: 'logoWall', variant: 'row-grayscale', props: { heading: 'Trusted By', logos: [{ image: '', name: 'Client A' }, { image: '', name: 'Client B' }, { image: '', name: 'Client C' }, { image: '', name: 'Client D' }] } },
         { type: 'cta', variant: 'band', props: { heading: 'Ready to source with confidence?', body: 'Tell us what you need — we reply within 24 hours.', buttonLabel: 'Get a Quote', buttonUrl: '/site/pages/contact' } },
       ],
     },
@@ -249,7 +256,7 @@ const B2B: Blueprint = {
     ] },
     { title: 'About', slug: 'about', blocks: [
       { type: 'hero', variant: 'minimal', props: { heading: 'About Us', subheading: 'A manufacturer built for overseas buyers.' } },
-      { type: 'imageText', variant: 'image-right', props: { heading: 'Factory-direct, buyer-first', body: 'OEM/ODM production, in-house QC, and a sales team that answers in your language and time zone.', image: img('b2b-about') } },
+      { type: 'imageText', variant: 'image-right', props: { heading: 'Factory-direct, buyer-first', body: 'OEM/ODM production, in-house QC, and a sales team that answers in your language and time zone.', image: '' } },
     ] },
     { title: 'Contact', slug: 'contact', blocks: [
       { type: 'hero', variant: 'minimal', props: { heading: 'Contact / Inquiry', subheading: 'Send your inquiry and a dedicated rep will follow up.' } },
@@ -283,13 +290,13 @@ const BLOG: Blueprint = {
     { title: 'Home', slug: 'home', blocks: [
       { type: 'hero', variant: 'minimal', props: { heading: 'Words & Work', subheading: 'Essays, notes, and selected projects.' } },
       { type: 'blogList', variant: 'magazine', props: { heading: 'Latest Writing', limit: 6 } },
-      { type: 'gallery', variant: 'masonry', props: { heading: 'Selected Work', images: [{ url: img('blog-w1') }, { url: img('blog-w2') }, { url: img('blog-w3') }, { url: img('blog-w4') }, { url: img('blog-w5') }, { url: img('blog-w6') }] } },
+      { type: 'gallery', variant: 'masonry', props: { heading: 'Selected Work', images: [{ url: '' }, { url: '' }, { url: '' }, { url: '' }, { url: '' }, { url: '' }] } },
       { type: 'cta', variant: 'inline', props: { heading: 'Subscribe', body: 'New essays in your inbox.', buttonLabel: 'Subscribe', buttonUrl: '/site/pages/contact' } },
     ] },
     { title: 'Work', slug: 'work', blocks: [
       { type: 'hero', variant: 'minimal', props: { heading: 'Work', subheading: 'A selection of projects.' } },
-      { type: 'gallery', variant: 'masonry', props: { images: [{ url: img('blog-p1') }, { url: img('blog-p2') }, { url: img('blog-p3') }, { url: img('blog-p4') }] } },
-      { type: 'imageText', variant: 'image-left', props: { heading: 'Case: Brand Refresh', body: 'A short write-up of the project, goals, and outcome.', image: img('blog-case') } },
+      { type: 'gallery', variant: 'masonry', props: { images: [{ url: '' }, { url: '' }, { url: '' }, { url: '' }] } },
+      { type: 'imageText', variant: 'image-left', props: { heading: 'Case: Brand Refresh', body: 'A short write-up of the project, goals, and outcome.', image: '' } },
     ] },
     { title: 'About', slug: 'about', blocks: [
       { type: 'hero', variant: 'minimal', props: { heading: 'About', subheading: 'Writer & maker.' } },
@@ -332,8 +339,8 @@ const CORP: Blueprint = {
       // 数字位留空占位(—),等客户填真实数据。原来写死 200+ 客户 / 15 年,
       // 是替客户编的。留空看着是"待填",填了假数是"在撒谎",前者代价小得多。
       { type: 'stats', variant: 'boxed', props: { heading: 'By the Numbers', items: [{ value: '—', label: 'Clients served' }, { value: '—', label: 'Years in business' }, { value: '—', label: 'Team size' }] } },
-      { type: 'imageText', variant: 'image-right', props: { heading: 'About Our Company', body: 'We partner with organizations to deliver measurable outcomes.', image: img('corp-about') } },
-      { type: 'logoWall', variant: 'grid', props: { heading: 'Our Clients', logos: [{ image: img('corp-l1', 240, 120), name: 'Acme' }, { image: img('corp-l2', 240, 120), name: 'Globex' }, { image: img('corp-l3', 240, 120), name: 'Initech' }, { image: img('corp-l4', 240, 120), name: 'Umbrella' }] } },
+      { type: 'imageText', variant: 'image-right', props: { heading: 'About Our Company', body: 'We partner with organizations to deliver measurable outcomes.', image: '' } },
+      { type: 'logoWall', variant: 'grid', props: { heading: 'Our Clients', logos: [{ image: '', name: 'Acme' }, { image: '', name: 'Globex' }, { image: '', name: 'Initech' }, { image: '', name: 'Umbrella' }] } },
       { type: 'steps', variant: 'vertical', props: { heading: 'How We Engage', items: [{ title: 'Discovery', desc: 'Understand goals.' }, { title: 'Proposal', desc: 'Scope & plan.' }, { title: 'Delivery', desc: 'Execute & iterate.' }] } },
       { type: 'cta', variant: 'boxed', props: { heading: "Let's work together", body: 'Reach out for a free consultation.', buttonLabel: 'Contact Us', buttonUrl: '/site/pages/contact' } },
     ] },
@@ -343,7 +350,7 @@ const CORP: Blueprint = {
     ] },
     { title: 'Cases', slug: 'cases', blocks: [
       { type: 'hero', variant: 'centered', props: { heading: 'Case Studies' } },
-      { type: 'gallery', variant: 'grid', props: { images: [{ url: img('corp-c1') }, { url: img('corp-c2') }, { url: img('corp-c3') }] } },
+      { type: 'gallery', variant: 'grid', props: { images: [{ url: '' }, { url: '' }, { url: '' }] } },
     ] },
     { title: 'About', slug: 'about', blocks: [
       { type: 'hero', variant: 'centered', props: { heading: 'About Us', subheading: 'Who we are.' } },

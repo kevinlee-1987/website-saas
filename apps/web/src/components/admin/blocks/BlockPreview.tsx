@@ -204,12 +204,12 @@ function BlockPreviewBody({ block }: { block: BlockNode }) {
         </section>
       );
     case "imageText":
-      return <ImageTextBlock {...asImageText(p)} variant={block.variant} card="soft" />;
+      return <ImageTextBlock {...asImageText(p)} variant={block.variant} card="soft" preview />;
     case "features":
       // 编辑器预览直接复用站点 sections 组件(含变体),真正所见即所得。
       return <FeaturesBlock {...asFeatures(p)} variant={block.variant} card="soft" />;
     case "gallery":
-      return <GalleryBlock {...asGallery(p)} variant={block.variant} card="soft" />;
+      return <GalleryBlock {...asGallery(p)} variant={block.variant} card="soft" preview />;
     case "cta":
       return <CtaBlock {...asCta(p)} variant={block.variant} />;
     case "productGrid": {

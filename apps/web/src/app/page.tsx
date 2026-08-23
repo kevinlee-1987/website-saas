@@ -518,7 +518,7 @@ function Growth() {
           值得单独说一句 —— 它比任何功能列表都更能回答"AI 写的东西能用吗"。 */}
       <p className="mt-8 max-w-3xl text-sm leading-relaxed text-text-soft">
         贯穿其中的是同一条底线:<span className="font-medium text-text">不替客户编造事实</span>。
-        AI 生成的内容只能引用站点里已有的产品与参数,行业模板的默认文案里也不会出现"15 年经验""99% 准时"
+        AI 生成的内容只能引用站点里已有的产品与参数,行业模板的默认文案里也不会出现「15 年经验」「99% 准时」
         这类客户没说过的话。你的客户不必先逐字校对一遍才敢发布。
       </p>
       <div className="mt-8 flex flex-wrap gap-3">

@@ -156,7 +156,11 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 
 ## 🔴 上线前必办（人工，我做不了）
 
-- [ ] **轮换平台超管口令 `kevinlee`** —— 旧口令进过 git 历史（测试文件），代码已清、历史仍在。
+- [ ] **轮换平台超管口令 `kevinlee`** —— 旧口令进过 git 历史（测试文件），历史仍在。
+  ⚠️ **「代码已清」此前是不准确的**：`apps/web/src/lib/api/mock.ts` 里还留着真实的
+  超管邮箱 + 口令对（注释写明「mirrors root .env PLATFORM_ADMIN_*」）。2026-08-24 已改成
+  mock 专用占位 `mock-platform-admin`（mock 模式不连 API，无需与真实口令一致）。
+  轮换动作本身仍待你执行。
 - [ ] **法律页 `/legal/*` 是模板草稿** —— 填占位 `[公司主体名称]/[联系邮箱]/[主体所在地]` + 法务审定后发布。
 - [x] **生产构建 mock 护栏已加** —— `NODE_ENV=production` + `NEXT_PUBLIC_USE_MOCK=1` 时构建直接失败
   (逃生阀 `ALLOW_MOCK_BUILD=1` 会打印醒目警告)。此前这条纯靠人记,而 API 的生产 fail-fast 管不到 web 构建期变量。

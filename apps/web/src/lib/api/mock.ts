@@ -217,10 +217,16 @@ const SEED_EMAIL = "owner@demo.com";
 const SEED_PASSWORD = "demo1234";
 const SEED_SLUG = "demo";
 
-// Platform super-admin (mirrors root .env PLATFORM_ADMIN_*). Login returns an
-// EMPTY memberships array -> the app routes this user to /platform.
+// Platform super-admin. Login returns an EMPTY memberships array -> the app
+// routes this user to /platform.
+//
+// The password here is a mock-only placeholder and must NEVER mirror the real
+// root .env PLATFORM_ADMIN_PASSWORD: this file is checked in, so mirroring it
+// puts the live super-admin credential in the repo (and in every clone's git
+// history) — which is exactly the leak the credential rotation is meant to end.
+// Mock mode never talks to the API, so nothing outside this file needs to match.
 const PLATFORM_EMAIL = "jan19870622@gmail.com";
-const PLATFORM_PASSWORD = "kevinlee";
+const PLATFORM_PASSWORD = "mock-platform-admin";
 
 const templates: TemplateDto[] = [
   {

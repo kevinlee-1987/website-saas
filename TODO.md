@@ -225,9 +225,16 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   与详情 + 发布快照固定(与 page/product/post 同语义)+ sitemap/robots 收录 + 封面 srcset。
   B2B 与博客蓝图带该模块,corp-clean 有意不带(保留精简官网定位)。专属 e2e 60/60。
   **未接版本历史**:ContentRevision 是 page/product/post 三类的闭合联合,加第四类要改契约(按规矩需报 Commander)。
-- [ ] **AI 内容审核真实 API 未接(已评估,有意暂缓)** —— `callRealModeration()` 恒返 null,生产仅启发式兜底。
-  失效方向是**开放**(审核失败即放行),公开 AI 客服直接对匿名访客吐模型输出。缓解:可按租户关掉公开 AI + 日限额。
-  接 OpenAI `/v1/moderations` 约半小时(免费端点,无 key 自动回退启发式)。**有合规要求或放开给不可信流量前必须先接。**
+- [x] **AI 内容审核真实 API 已接入(2026-08-21,commit `2a113b2`)** —— 本条此前一直挂着"未接",
+  实际早已完成,是清单没跟上。`callRealModeration()` 走 OpenAI `/v1/moderations`(免费端点),
+  key 取 `AI_MODERATION_API_KEY`,没配则复用 `OPENAI_API_KEY`,两者都没有时回退启发式。
+  接入点:公开客服同步 `chat`、流式 `quickScan`(逐段)、以及 `ai.service` 的 `content` 生成。
+  **关键设计**:真实 API 与启发式取**并集**而非替换 —— OpenAI moderation 管有害内容,
+  **不管 prompt 泄露**(公开客服最要防的一类),写成 `if (real) return real` 会把这层防护丢掉,
+  比不接更不安全;`src/ai/moderation-merge.spec.ts` 是这个坑的守门人。
+  失效方向仍是"回退启发式"而非全部放行;超时 4s(串在响应链路上),送审文本截断 4000 字。
+  剩下的只有 👤 **配 key 后人工验一次真实调用**(本地 `AI_FORCE_STUB=1` 下不打真实 API),
+  已在 `docs/operations/release-checklist.md` 7.5 列为人工项。
 
 ## 🟢 技术债 / 测试（非阻塞）
 

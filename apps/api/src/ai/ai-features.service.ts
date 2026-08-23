@@ -16,6 +16,7 @@ import { PageService } from '../page/page.service';
 import { sanitizeBlocks } from '../page/blocks.sanitizer';
 import { blocksCatalogForPrompt, type BlockNode } from '../page/blocks.registry';
 import { applyRestyle, buildRestyleInventory, restylePrompt } from './restyle.util';
+import { applyTextSlots, collectTextSlots, rewriteIsSafe } from './copy-rewrite.util';
 import {
   AiChatDto,
   AiComposeFieldDto,
@@ -321,12 +322,99 @@ export class AiFeaturesService {
       safeDesc,
     );
 
+    // ---- 文案本地化:保留蓝图结构,把文字换成这家工厂自己的 ----
+    // 区块池让十家玩具厂页面**组成**不同了,但首屏标题还是同一句 ——
+    // 那是页面上最大的一行字,一眼看出是同一套模板。这一步补的就是这半截。
+    // 失败/不安全一律回退蓝图原文(那本来就是能用的文案),绝不因此打断整站生成。
+    const copyLocalized = appliedLabel
+      ? await this.localizeBlueprintCopy(ctx, bpKey, safeDesc, lang)
+      : false;
+
     const parts = [`${productsCreated} 个产品`, `${postsCreated} 篇文章`];
     if (pagesCreated > 0) parts.push(`${pagesCreated} 个页面`);
+    if (copyLocalized) parts.push('首页文案已按你的业务改写');
     const summary = appliedLabel
       ? `已套用「${appliedLabel}」行业模板并生成草稿:${parts.join('、')}。模块/导航/版式已就位,可在后台编辑后发布。`
       : `已根据业务描述生成草稿:${parts.join('、')}。可在后台编辑后发布。`;
     return { themeId, productsCreated, postsCreated, pagesCreated, summary };
+  }
+
+  // 把蓝图落地页的文案改写成这家工厂自己的话。只动文字,不动结构。
+  //
+  // 结构不变**不是靠请求 LLM 配合**,是靠实现方式保证的:
+  // 我们把文本槽位抽成一个纯字符串数组交给它,拿回同样长度的数组按位填回去。
+  // 它根本没有机会动区块类型、顺序、变体、图片或链接 —— 那些压根没进 prompt。
+  //
+  // 任何一步不顺就返回 false 保留蓝图原文:蓝图文案是我们自己写好的行业文案,
+  // 本来就能用。为了"更个性化一点"去冒险上线一段没校验过的文字,不划算。
+  private async localizeBlueprintCopy(
+    ctx: TenantContext,
+    blueprintKey: string,
+    businessDesc: string,
+    lang: string,
+  ): Promise<boolean> {
+    try {
+      const bp = getBlueprint(blueprintKey);
+      if (!bp) return false;
+      const page = await this.prisma.page.findFirst({
+        where: { tenantId: ctx.tenantId, slug: bp.landingSlug },
+        select: { id: true, blocks: true },
+      });
+      if (!page?.blocks) return false;
+
+      const slots = collectTextSlots(page.blocks);
+      if (slots.length === 0) return false;
+
+      const build = (): AiPrompt => ({
+        system:
+          '你是 B2B 外贸网站文案。只返回 JSON 数组,不要任何解释或 markdown 围栏。' +
+          SAFETY_SYSTEM,
+        prompt:
+          `把下面这组网站文案改写成贴合该工厂业务的版本(语言 ${lang})。\n` +
+          `<业务描述>\n${businessDesc}\n</业务描述>\n` +
+          // 逐条约束,每条都对应一种会毁掉页面的具体失败
+          '要求:\n' +
+          '1. 严格返回同样长度的 JSON 字符串数组,顺序一一对应,不要增删条目。\n' +
+          '2. 每条保持原条目的角色和长度量级(标题仍是标题,不要写成段落)。\n' +
+          '3. **不要编造任何资质**:不写经营年限、客户数量、准时率、厂房面积,' +
+          '不写"已通过 XX 认证"。认证只能写成"可按 XX 检测"。' +
+          '这些事实我们不知道,写了就是替客户撒谎。\n' +
+          '4. 只依据业务描述里出现过的信息;描述里没有的,保留原文的说法。\n' +
+          `<原文>\n${JSON.stringify(slots.map((s) => s.text))}\n</原文>` +
+          metaBlock({ feature: 'site_gen', step: 'copy', businessDesc, count: slots.length, lang }),
+        maxTokens: 4000,
+      });
+
+      const { result } = await this.gateway.run(ctx, 'site_gen', build);
+      const parsed = parseJsonLoose(result.text);
+      const texts: unknown = Array.isArray(parsed) ? parsed : parsed?.texts;
+      // 长度对不上说明 LLM 增删了条目,按位填回去就会**整页文案错位** ——
+      // 标题跑到按钮上、问题跑到答案里。宁可整批不要。
+      if (!Array.isArray(texts) || texts.length !== slots.length) {
+        this.logger.warn(`文案本地化:条目数不符(${(texts as unknown[])?.length} vs ${slots.length}),保留蓝图原文。`);
+        return false;
+      }
+      const strings = texts.map((t) => (typeof t === 'string' ? t : ''));
+      if (!rewriteIsSafe(strings)) {
+        // 蓝图文案里的编造资质我们靠测试挡住了;LLM 写的靠这里挡。
+        // 标准必须一致,否则就成了"我们自己不敢写的话,让 AI 写出来"。
+        this.logger.warn('文案本地化:检出编造资质,整批作废,保留蓝图原文。');
+        return false;
+      }
+
+      const next = applyTextSlots(page.blocks, slots, strings);
+      // 回一遍白名单清洗:改写只碰文本,但落库前仍按统一口径过一次。
+      const safe = sanitizeBlocks(next);
+      if (!safe || safe.length === 0) return false;
+      await this.prisma.page.update({
+        where: { id: page.id },
+        data: { blocks: safe as object },
+      });
+      return true;
+    } catch (e) {
+      this.logger.warn(`文案本地化失败,保留蓝图原文。${String(e)}`);
+      return false;
+    }
   }
 
   // P4:把 LLM 给的蓝图 key 收敛到白名单;非法/缺失 → 按业务描述关键词启发式 → 兜底 b2b-classic。

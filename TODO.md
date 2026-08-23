@@ -252,16 +252,21 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   孤儿 User:移除最后一个 membership 后,User 行与 MFA 恢复码一并删除(还有其他租户/渠道归属时不删)。
   有意保留的(审计日志、订单金额、历史备份)已在 Runbook「删除权处理」写明理由与后续义务。
   专属 e2e 51/51,每条断言成对:「目标没了」+「旁人/他租户还在」。
-- [ ] **god 文件拆分（已评估，建议下一轮做）** —— 按近 3 月改动频率排:
-  `mock.ts`(5220 行 / 16 次改动)、`ai-features.service.ts`(1549 / 11 次) 值得拆;
-  `products/page.tsx`(1243 / 4 次)、`sections.tsx`(1174 / 5 次) 不值得 ——
-  **拆分收益与改动频率成正比,没人碰的长文件不产生成本**。
-  `ai-features.service.ts` 内部其实是两个不相干的东西:整站生成簇(约 900 行,
-  generateSite/siteBrief/siteProposals/siteApply/enrichBlueprintSite/文案改写/生图/选型)
-  与零散 AI 功能(translate/image/restyle/composeField/chat)。前者可抽 `site-gen.service.ts`,
-  依赖完全一致不会成环。**刻意押后**:纯结构调整、零行为变化,
-  但它动的是本轮所有新功能的落点,而当前仓库全绿、随时可上线 ——
-  "上线前最后一次大改"本身有成本,这笔债又不痛(文件长但结构清晰、注释完整)。
+- [x] **god 文件拆分:`ai-features.service.ts` 已拆（2026-08-24）** —— 1549 行 → 388 行,
+  整站生成簇独立成 `site-gen.service.ts`(1149 行):generateSite / enrichBlueprintSite /
+  siteBrief / siteProposals / siteApply + 它们共用的落地管线(套蓝图、建主题、建产品文章、
+  编排页面、文案本地化、首屏配图)。留在 `ai-features.service.ts` 的是彼此不相干的零散功能
+  (translate / image / restyle / composeField / chat)。
+  两边共用的 prompt 片段与不可信输出解析(`SAFETY_SYSTEM` / `clampStr` / `metaBlock` /
+  `parseJsonLoose`)抽到 `llm.util.ts` —— 各抄一份的话,反注入声明和 JSON 解析兜底会各自漂移,
+  **而且漂移了不会报错**。
+  依赖方向单向:`SiteGenService → AiFeaturesService.generateImageAsset`(首屏配图复用生图),
+  不成环;AiFeaturesService 顺带瘦掉 4 个不再用到的注入(shop/blog/theme/page)。
+  **纯结构调整、零行为变化**:搬动的代码逐行不变(只改静态成员前缀与那一处生图调用),
+  路由与 DTO 零改动。验证:tsc + `nest build` + 单测 39/39 + API e2e 46/47
+  (余 1 套 `commercial-domain` 需 web 起在 :3200,与本次无关)。
+  同批评估里 `mock.ts`(5220 行 / 16 次改动)仍值得拆,`products/page.tsx`、`sections.tsx`
+  不值得 —— **拆分收益与改动频率成正比,没人碰的长文件不产生成本**。
 - [x] **根目录文档已归档** —— 根目录从 20 个 .md 收到 3 个活文档(README / TODO / CONTEXT);
   其余 17 份按 briefs / specs / research / history 归入 `docs/archive/`,**每份顶部加时效标注**
   (✅ 已实施 / 📘 参考 / ⛔ 已废弃或已被取代)—— 归档而不标时效等于把过期文档藏得更深。

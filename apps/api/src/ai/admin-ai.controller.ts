@@ -19,6 +19,7 @@ import type { AppRequest } from '../common/request.types';
 import { openSse, sseEvent, sseError, abortOnClose } from './sse.util';
 import { AiService } from './ai.service';
 import { AiFeaturesService } from './ai-features.service';
+import { SiteGenService } from './site-gen.service';
 import { AiReportService } from './ai-report.service';
 import { TopupService } from './topup.service';
 import {
@@ -45,6 +46,7 @@ export class AdminAiController {
   constructor(
     private readonly ai: AiService,
     private readonly features: AiFeaturesService,
+    private readonly siteGen: SiteGenService,
     private readonly report: AiReportService,
     private readonly topup: TopupService,
   ) {}
@@ -144,14 +146,14 @@ export class AdminAiController {
     @CurrentTenant() ctx: TenantContext,
     @Body() dto: AiGenerateSiteDto,
   ) {
-    return this.features.generateSite(ctx, dto);
+    return this.siteGen.generateSite(ctx, dto);
   }
 
   // 套完蓝图后补个性化(ADMIN+):文案本地化 + 首屏配图。
   //
   // 开通引导用的就是这个:它先 applyBlueprint(纯数据、必成功),再调这里(要额度、允许失败)。
   // 分两步而不是合并进 applyBlueprint,是因为后者在 ThemeService 里,
-  // 让它反过来依赖 AiFeaturesService 会成环。
+  // 让它反过来依赖 SiteGenService 会成环。
   //
   // 限流与整站生成同档:同样是"一次调用烧一大笔"的操作。
   @Post('enrich-blueprint')
@@ -163,7 +165,7 @@ export class AdminAiController {
     @CurrentTenant() ctx: TenantContext,
     @Body() dto: AiEnrichBlueprintDto,
   ) {
-    return this.features.enrichBlueprintSite(ctx, dto.blueprintKey, dto.businessDesc, dto.lang);
+    return this.siteGen.enrichBlueprintSite(ctx, dto.blueprintKey, dto.businessDesc, dto.lang);
   }
 
   // 向导式整站生成(ADMIN+;三步均消耗 site_gen)。
@@ -177,7 +179,7 @@ export class AdminAiController {
     @CurrentTenant() ctx: TenantContext,
     @Body() dto: AiSiteBriefRequestDto,
   ) {
-    return this.features.siteBrief(ctx, dto);
+    return this.siteGen.siteBrief(ctx, dto);
   }
 
   // step2:生成 2-3 套风格方案(只读不落库)。
@@ -190,7 +192,7 @@ export class AdminAiController {
     @CurrentTenant() ctx: TenantContext,
     @Body() dto: AiSiteProposalsRequestDto,
   ) {
-    return this.features.siteProposals(ctx, dto);
+    return this.siteGen.siteProposals(ctx, dto);
   }
 
   // step3:选定方案落地(服务端二次清洗 proposal;建主题/产品/文章草稿)。
@@ -203,7 +205,7 @@ export class AdminAiController {
     @CurrentTenant() ctx: TenantContext,
     @Body() dto: AiSiteApplyRequestDto,
   ) {
-    return this.features.siteApply(ctx, dto);
+    return this.siteGen.siteApply(ctx, dto);
   }
 
   // 生图(EDITOR+):Gemini 生图 → 对象存储 → MediaAsset,按张计价 → 按租户限流 10 次/分钟。

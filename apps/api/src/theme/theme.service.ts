@@ -480,8 +480,12 @@ export class ThemeService {
   // 页面就会散:首屏是极简风、下面的 features 却是大卡片、cta 又是通栏。
   // 皮肤里那份 variantFamily 是设计时一起定的,这里只借它,不动 token。
   // skinId 非法 → 原样返回,绝不因为一个拼错的 id 把页面打乱。
-  applyVariantFamily(blocks: unknown[], skinId: string | undefined): unknown[] {
-    return applyVariantFamilyUtil(Array.isArray(blocks) ? blocks : [], skinId);
+  applyVariantFamily(
+    blocks: unknown[],
+    skinId: string | undefined,
+    seed?: string,
+  ): unknown[] {
+    return applyVariantFamilyUtil(Array.isArray(blocks) ? blocks : [], skinId, seed);
   }
 
   // 按皮肤 variantFamily 覆盖各区块变体:仅改 variant,props 一律原样保留。
@@ -489,8 +493,8 @@ export class ThemeService {
   // 因此换肤路径无需再过 sanitizeBlocks —— 避免重跑清洗误改租户已有 props(select 兜底/截断/丢字段)。
   // 换肤路径与 AI 建站路径共用同一份实现 —— 两份逻辑分叉的话,
   // "换肤时协调、AI 生成时不协调"这种差异不会有人发现。
-  private applySkinVariants(blocks: any[], skin: Skin): any[] {
-    return applyVariantFamilyUtil(Array.isArray(blocks) ? blocks : [], skin.id);
+  private applySkinVariants(blocks: any[], skin: Skin, seed?: string): any[] {
+    return applyVariantFamilyUtil(Array.isArray(blocks) ? blocks : [], skin.id, seed);
   }
   // 确保 Template 行存在(平台共享蓝本):存在即复用,不存在才创建。不再写 modules(已迁租户级)。
   private async ensureTemplate(
@@ -579,7 +583,7 @@ export class ThemeService {
       // 用随机数的话客户点两次"套用模板"页面组成就变了,他会以为系统坏了,
       // 而且出问题永远无法复现。
       const composed = composePage(page, ctx.tenantId);
-      const blocks = sanitizeBlocks(this.applySkinVariants(composed, skin)) ?? [];
+      const blocks = sanitizeBlocks(this.applySkinVariants(composed, skin, ctx.tenantId)) ?? [];
       const exists = await this.prisma.page.findFirst({
         where: { tenantId: ctx.tenantId, slug: page.slug },
         select: { id: true },
@@ -657,6 +661,11 @@ export class ThemeService {
     for (const p of pages) {
       if (!Array.isArray(p.blocks)) continue;
       // 只重排变体,不重跑 sanitizeBlocks:换肤绝不动租户已有 props/文案/图。
+      //
+      // **刻意不传租户种子**:换肤只该改"皮肤有意见"的那些区块。
+      // 传了种子的话,皮肤没意见的区块也会被重新抽一遍 ——
+      // 老板只是想换个配色,结果页面上一半区块的版式跟着变了,
+      // 他会觉得换肤是个不敢碰的按钮。差异化在套蓝图时定一次就够了。
       const rewritten = this.applySkinVariants(p.blocks as any[], skin);
       await this.prisma.page.update({ where: { id: p.id }, data: { blocks: rewritten as object } });
     }

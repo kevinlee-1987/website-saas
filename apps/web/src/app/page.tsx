@@ -11,7 +11,7 @@ import { UsageCalculator } from "@/components/marketing/UsageCalculator";
 export const metadata: Metadata = {
   title: "Site Builder Studio — 两层白标 × AI 计量的 B2B 建站底座",
   description:
-    "把建站能力变成你自己的 SaaS 生意：两层多租户白标转售 + AI 按量计费，内置询价报价、多语言 SEO 与行业模板。",
+    "把建站能力变成你自己的 SaaS 生意：两层多租户白标转售 + AI 按量计费。11 个行业模板开箱可用，交付之后站点还会自己选题写稿、自查事实、异常预警。",
 };
 
 const PRODUCT = "Site Builder Studio";
@@ -48,6 +48,7 @@ export default function Home() {
         <B2BFeatures />
         <BuildExperience />
         <GlobalSeo />
+        <Growth />
         <Templates />
         <DirectUse />
         <Pricing />
@@ -197,6 +198,7 @@ function SiteHeader() {
         <nav className="hidden items-center gap-7 text-sm text-text-soft md:flex">
           <a href="#whitelabel" className="transition hover:text-text">两层白标</a>
           <a href="#metering" className="transition hover:text-text">AI 计量</a>
+          <a href="#growth" className="transition hover:text-text">增长自动化</a>
           <a href="#templates" className="transition hover:text-text">模板</a>
           <a href="#pricing" className="transition hover:text-text">定价</a>
           <a href="#faq" className="transition hover:text-text">FAQ</a>
@@ -229,7 +231,7 @@ function Hero() {
         }}
       >
         <Reveal>
-          <Eyebrow>多租户白标 · AI 按量赢利</Eyebrow>
+          <Eyebrow>多租户白标 · AI 按量赢利 · 站点自己会运营</Eyebrow>
         </Reveal>
         <Reveal delay={80}>
           <h1 className="mt-6 max-w-4xl text-4xl font-extrabold leading-[1.05] text-text sm:text-6xl">
@@ -238,9 +240,14 @@ function Hero() {
           </h1>
         </Reveal>
         <Reveal delay={140}>
+          {/* H1(转售者主张)没动:这个定位是对的,定价档位也是按它设的。
+              但副标题此前完全没提"交付之后站点自己会运营"——
+              那是整轮改版的出发点,也是客户第二年凭什么续费的理由。
+              建站能力现在人人都有,能持续产生价值的才卖得动。 */}
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-text-soft">
-            两层白标多租户 × AI 按量计费 —— 一套能转售、能靠 AI 用量持续赢利的 B2B
-            建站底座。内置询价报价、多语言 SEO 与行业模板。
+            两层白标多租户 × AI 按量计费 —— 一套能转售、能靠 AI
+            用量持续赢利的 B2B 建站底座。交付之后站点还会自己找选题、写稿、自查事实、
+            发现异常就提醒,让你卖的不只是一次建站。
           </p>
         </Reveal>
         <Reveal delay={200}>
@@ -459,25 +466,117 @@ function GlobalSeo() {
   );
 }
 
+/* ----------------------------------------------------------------- growth */
+
+// 增长自动化。这是整轮改版的出发点,而营销页此前一个字没提 ——
+// 我们做完了"站点自己会运营",外面看到的还是"多租户白标 + 询价表单"。
+//
+// 文案口径按本文件开头那条规矩:只讲已具备的能力,且**说清前提**。
+// 增长四期的外部服务(Search Console / AI provider / Perplexity)都要运营方自己配凭据,
+// 所以措辞是"接上 Search Console 之后",不是"自动同步你的搜索数据" ——
+// 后者会让人以为开箱即用,上线第一天就产生一次失望。
+function Growth() {
+  const items = [
+    {
+      title: "按真实搜索数据选题",
+      desc: "接上 Search Console 之后,从真实排名与点击里找有机会的题目,而不是拍脑袋写。",
+    },
+    {
+      title: "写完先自查事实",
+      desc: "文中每条数字和规格都要能在站内找到出处;找不到就退回待审,不会替客户编造参数。",
+    },
+    {
+      title: "异常主动提醒",
+      desc: "排名或流量掉了会提醒。按周对比、设绝对量下限、跳过数据回填期,避免小波动天天报警。",
+    },
+    {
+      title: "AI 搜索收录追踪",
+      desc: "追踪 AI 问答里有没有引用到客户站点。引用、提到、没出现分开记,不合成一个看着好看的比率。",
+    },
+  ];
+  return (
+    <Section id="growth">
+      <Heading
+        eyebrow="增长自动化"
+        title="交付之后,站点自己会运营"
+        lead="建站只是第一天。真正难卖的是第二年 —— 客户凭什么继续付费。这套东西是你可以持续转售的价值,不是一次性交付。"
+      />
+      <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2">
+        {items.map((x, i) => (
+          <div key={x.title} className="site-card p-6">
+            {/* 编号在这里是有信息量的:它确实是一条有先后的链路
+                (取数 → 写稿 → 自查 → 预警),不是四个并列卖点。 */}
+            <div className="flex items-baseline gap-3">
+              <span className="font-mono text-xs text-text-soft">{String(i + 1).padStart(2, "0")}</span>
+              <h3 className="text-lg font-bold text-text">{x.title}</h3>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-text-soft">{x.desc}</p>
+          </div>
+        ))}
+      </div>
+      {/* "不编造"是贯穿全系统的一条线,也是这类产品最容易翻车的地方,
+          值得单独说一句 —— 它比任何功能列表都更能回答"AI 写的东西能用吗"。 */}
+      <p className="mt-8 max-w-3xl text-sm leading-relaxed text-text-soft">
+        贯穿其中的是同一条底线:<span className="font-medium text-text">不替客户编造事实</span>。
+        AI 生成的内容只能引用站点里已有的产品与参数,行业模板的默认文案里也不会出现"15 年经验""99% 准时"
+        这类客户没说过的话。你的客户不必先逐字校对一遍才敢发布。
+      </p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <SecondaryCta href="#contact">聊聊怎么用起来</SecondaryCta>
+      </div>
+    </Section>
+  );
+}
+
 /* -------------------------------------------------------------- templates */
 
 function Templates() {
-  const tpl = [
-    { name: "B2B 展示", desc: "产品 + 询价 + 自定义页", tone: "rgb(var(--brand) / 0.16)" },
-    { name: "博客作品集", desc: "内容 / 案例驱动，编辑风", tone: "rgb(16 185 129 / 0.16)" },
-    { name: "企业官网", desc: "品牌展示 + 获客，沉稳", tone: "rgb(245 158 11 / 0.16)" },
+  // 这里原来只列 3 套(B2B / 博客 / 官网),那是最早的通用蓝图。
+  // 现在是 11 个行业 + 3 套通用,而且每套的**栏目、模块和文案**都按该行业
+  // 采购方真正在问的问题编排 —— 五金问公差和表面处理,玩具问年龄分级和 EN 71,
+  // 这两件事没法用同一个页面表达。只写"选一套几分钟上线"就把这层价值漏掉了。
+  const industries = [
+    "五金 / 金属件",
+    "化妆品 / 个护",
+    "饰品 / 配饰",
+    "箱包 / 皮具",
+    "宠物用品",
+    "电动车 / 出行",
+    "玩具 / 童品",
+    "包装 / 印刷",
+    "机械 / 设备",
+    "电动工具",
+    "3C / 消费电子",
   ];
   return (
     <Section id="templates" className="bg-surface/30">
-      <Heading eyebrow="模板画廊" title="选一套，几分钟上线" lead="切模板即应用到站点，亮 / 暗自适应，支持 PC / 手机预览。" />
-      <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
-        {tpl.map((t) => (
-          <div key={t.name} className="site-card site-lift overflow-hidden p-0">
-            <div className="h-40" style={{ background: `linear-gradient(135deg, ${t.tone}, transparent)` }} />
-            <div className="p-5">
-              <h3 className="text-lg font-bold text-text">{t.name}</h3>
-              <p className="mt-1 text-sm text-text-soft">{t.desc}</p>
-            </div>
+      <Heading
+        eyebrow="行业模板"
+        title="11 个行业开箱可用，同行之间也不撞脸"
+        lead="每套模板的栏目、启用模块和默认文案都按该行业采购方真正在问的问题编排。同一行业的不同客户，页面组成也不一样 —— 他们是同行，会互相看到。"
+      />
+      <div className="mt-10 flex flex-wrap gap-2">
+        {industries.map((name) => (
+          <span
+            key={name}
+            className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm text-text-soft"
+          >
+            {name}
+          </span>
+        ))}
+        <span className="rounded-full border border-brand/30 bg-brand/10 px-3.5 py-1.5 text-sm text-brand">
+          + 3 套通用
+        </span>
+      </div>
+      <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-3">
+        {[
+          { k: "6 套设计语言", v: "配色、排版、留白、圆角成套定义，不是只换个主色" },
+          { k: "按业务改写文案", v: "填一句业务描述，默认页文案改写成贴合你客户的版本" },
+          { k: "不编造资质", v: "模板文案里不会出现客户没说过的年限、认证与准时率" },
+        ].map((x) => (
+          <div key={x.k} className="site-card p-6">
+            <h3 className="text-base font-bold text-text">{x.k}</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-text-soft">{x.v}</p>
           </div>
         ))}
       </div>
@@ -631,6 +730,10 @@ function Faq() {
     { q: "AI 出错也扣费吗？", a: "失败或明显错误的结果不计费、可补偿，不让平台 bug 由你买单。" },
     { q: "支持多语言吗？", a: "支持多语言内容 + hreflang + AI 翻译，SEO 友好，天生面向跨境。" },
     { q: "上线要多久？", a: "选模板 → 配主题 → 传内容，最快几分钟即可上线一个站。" },
+    // 这两条是客户听到"AI 写文章"时真正会问的:能用吗、要不要自己配。
+    // 不放进 FAQ 的话,销售现场每次都要口头解释一遍,而且解释得未必一致。
+    { q: "AI 写的内容能直接发吗？", a: "写完会先自查事实：文中的数字与规格必须能在站点已有内容里找到出处，找不到就退回待审、不会自动发布。这条底线是为了不替客户编造参数——采购方拿着页面上的规格来问，答不上来的是你的客户。" },
+    { q: "增长功能要自己配什么？", a: "Search Console 与 AI 供应商的凭据由平台方(你)统一配置，客户侧无需操作。凭据没配好之前，相关功能不会假装有数据，而是明确显示未接入。" },
     { q: "白标怎么收费？", a: "按套餐档位订阅（入门 / 标准 / 专业 / 旗舰·白标，见定价区）+ AI 用量按 credits 计量；旗舰档含 SALES 角色、跨租户报表与自有域名白标。年付 8 折。" },
   ];
   return (

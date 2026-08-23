@@ -651,12 +651,30 @@ export class ThemeService {
     });
     if (!site) throw new NotFoundException('站点不存在');
 
-    const theme = await this.createTheme(ctx, {
-      name: skin.label,
-      templateKey: site.template.key,
-      tokens: this.skinTokens(skin),
-      setDefault: true,
+    // 同一套皮肤**复用同一条主题**,不要每次换肤都新建一条。
+    //
+    // 原来是无条件 createTheme:老板在"专业蓝 / 极简黑白 / 暖色亲和"之间来回试几轮,
+    // 主题列表里就攒出一堆同名条目(实测测试时攒到 33 条),而且每条都当过一次默认。
+    // 他下次想换回某一套时,面对的是五个都叫「专业蓝(B2B)」的选项 —— 分不清哪个是哪个,
+    // 也不敢删。这不是脏数据的问题,是把一个可逆操作变得不可逆。
+    //
+    // 按 (templateKey, 皮肤名) 找已有的那条:找到就刷新它的 token 并设为默认。
+    // 覆盖是对的 —— "应用这套皮肤"本来就是在要求一套原样的皮肤 token;
+    // 如果老板在主题编辑器里改过颜色,再点一次换肤就该回到皮肤原样,这符合直觉。
+    const tokens = this.skinTokens(skin);
+    const existingTheme = await this.prisma.themeConfig.findFirst({
+      where: { tenantId: ctx.tenantId, templateKey: site.template.key, name: skin.label },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
     });
+    const theme = existingTheme
+      ? await this.updateTheme(ctx, existingTheme.id, { tokens, setDefault: true })
+      : await this.createTheme(ctx, {
+          name: skin.label,
+          templateKey: site.template.key,
+          tokens,
+          setDefault: true,
+        });
 
     const pages = await this.prisma.page.findMany({
       where: { tenantId: ctx.tenantId },

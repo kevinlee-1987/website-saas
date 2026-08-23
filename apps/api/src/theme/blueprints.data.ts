@@ -1,4 +1,4 @@
-// 行业模板 v2 — 运行时数据(蓝图 + 皮肤),api 自包含(不依赖 prisma/theme-packs.ts,避免 build 越界)。
+// 行业模板 v2 — 运行时数据(蓝图 + 皮肤)。api 自包含,不跨包引数据(避免 build 越界)。
 // 蓝图 = 业务结构(modules + nav + 默认页面编排);皮肤 = 设计语言(tokens + layout + variantFamily)。
 // 页面区块 type/variant/props 落库前全部过 sanitizeBlocks 白名单。
 import type { ModuleId, SkinId } from '../common/contract.types';

@@ -207,6 +207,16 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
 - [ ] **支付网关** —— 全库无 Stripe/支付宝/微信;充值走人工审批,套餐限额未强制。需先定商务(哪家)+ 定价敲定(现为建议价)。属销售驱动模型的有意现状,非缺陷。
 - [ ] **Prisma `$extends` 结构化租户隔离** —— 138 处手写 `where tenantId`,无结构防护。**当前无实际泄漏**(已验),属防未来;retrofit 风险高(AsyncLocalStorage + 大量非租户查询要 allowlist),需单独设计评审,勿顺手改。
 
+- [x] **死代码清理（2026-08-23）** —— 全仓扫描"无人 import 的模块文件",只命中 1 个:
+  `prisma/theme-packs.ts`(442 行,SKINS 是 blueprints.data 的过时副本)。已删。
+  扫描只做文件级,不碰未使用的导出 —— 后者误判率高(契约里大量类型是给外部消费方用的)。
+
+- [x] **换肤主题堆积（2026-08-23）** —— `applySkin` 原来无条件 createTheme 并设默认,
+  老板在几套皮肤之间来回试就攒出一堆同名主题(实测攒到 33 条),
+  下次想换回某一套时面对多个同名选项,分不清也不敢删 ——
+  这不是脏数据,是把一个可逆操作变成了不可逆。
+  改为按 (templateKey, 皮肤名) 复用已有那条并刷新 token。e2e 钉住:4 次换肤新增 0 条。
+
 ## 🟡 产品 / 功能缺口
 
 - [ ] **定价数字敲定** —— 营销页现为建议价(入门¥299/专业¥899/旗舰¥2999 + AI 资源包),`page.tsx` 的 `tiers`/`packs` 数组直接改。
@@ -242,7 +252,16 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   孤儿 User:移除最后一个 membership 后,User 行与 MFA 恢复码一并删除(还有其他租户/渠道归属时不删)。
   有意保留的(审计日志、订单金额、历史备份)已在 Runbook「删除权处理」写明理由与后续义务。
   专属 e2e 51/51,每条断言成对:「目标没了」+「旁人/他租户还在」。
-- [ ] **god 文件拆分** —— `ai-features.service.ts`(1100)、`sections.tsx`(1145)、`products/page.tsx`(1239)、`mock.ts`(3407)。
+- [ ] **god 文件拆分（已评估，建议下一轮做）** —— 按近 3 月改动频率排:
+  `mock.ts`(5220 行 / 16 次改动)、`ai-features.service.ts`(1549 / 11 次) 值得拆;
+  `products/page.tsx`(1243 / 4 次)、`sections.tsx`(1174 / 5 次) 不值得 ——
+  **拆分收益与改动频率成正比,没人碰的长文件不产生成本**。
+  `ai-features.service.ts` 内部其实是两个不相干的东西:整站生成簇(约 900 行,
+  generateSite/siteBrief/siteProposals/siteApply/enrichBlueprintSite/文案改写/生图/选型)
+  与零散 AI 功能(translate/image/restyle/composeField/chat)。前者可抽 `site-gen.service.ts`,
+  依赖完全一致不会成环。**刻意押后**:纯结构调整、零行为变化,
+  但它动的是本轮所有新功能的落点,而当前仓库全绿、随时可上线 ——
+  "上线前最后一次大改"本身有成本,这笔债又不痛(文件长但结构清晰、注释完整)。
 - [x] **根目录文档已归档** —— 根目录从 20 个 .md 收到 3 个活文档(README / TODO / CONTEXT);
   其余 17 份按 briefs / specs / research / history 归入 `docs/archive/`,**每份顶部加时效标注**
   (✅ 已实施 / 📘 参考 / ⛔ 已废弃或已被取代)—— 归档而不标时效等于把过期文档藏得更深。

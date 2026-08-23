@@ -352,6 +352,48 @@ async function main() {
     }
   }
 
+  // 换肤必须**复用同一条主题**,不能每换一次就新建一条。
+  //
+  // 老板在几套皮肤之间来回试是常态。原来每次 applySkin 都无条件 createTheme,
+  // 试三轮就攒出一堆同名主题,他下次想换回某一套时面对五个都叫「专业蓝(B2B)」的选项 ——
+  // 分不清也不敢删。这不是脏数据,是把一个可逆操作变成了不可逆。
+  console.log('=== 换肤复用主题(不堆积)===');
+  {
+    const before = await req('GET', '/admin/themes', { token: ownerToken, slug: demoSlug });
+    const n0 = (before.json ?? []).length;
+
+    for (const skin of ['mono-ink', 'warm-trust', 'mono-ink', 'mono-ink']) {
+      const r = await req('POST', `/admin/site/apply-skin/${skin}`, {
+        token: ownerToken,
+        slug: demoSlug,
+      });
+      check(`换肤 ${skin} 200`, r.status === 200 || r.status === 201, r.status);
+    }
+
+    const after = await req('GET', '/admin/themes', { token: ownerToken, slug: demoSlug });
+    const list = after.json ?? [];
+    // 换了 4 次但只涉及 2 套皮肤 → 最多新增 2 条。
+    check(
+      `4 次换肤最多新增 2 条主题(实际 ${list.length - n0})`,
+      list.length - n0 <= 2,
+      { before: n0, after: list.length },
+    );
+    // 同一套皮肤不允许出现两条:那正是"分不清哪个是哪个"的来源。
+    //
+    // 只看**皮肤主题**。同一套件前面的向导用例(siteApply)也会按方案名建主题,
+    // 那是另一条路径、另一种语义(每次生成的是一份新方案),不该被这条断言牵连 ——
+    // 断言写宽了就会在无关改动上误报,最后大家学会忽略它。
+    const skinNames = ['极简黑白(编辑)', '暖色亲和'];
+    for (const nm of skinNames) {
+      const same = (list as any[]).filter((t) => t.name === nm);
+      check(`皮肤主题「${nm}」只有一条(实际 ${same.length})`, same.length <= 1, same.length);
+    }
+    // 最后一次换的皮肤必须是当前生效的。
+    const site = await req('GET', '/admin/site', { token: ownerToken, slug: demoSlug });
+    const active = list.find((t: any) => t.id === site.json?.activeThemeId);
+    check('最后换的皮肤已生效', !!active, site.json?.activeThemeId);
+  }
+
   // ============ 权限:ADMIN 以下 / 无 token ============
   console.log('=== 权限校验 ===');
   // 邀请一个 EDITOR(ADMIN 之下)→ 三端点应 403

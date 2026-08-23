@@ -249,6 +249,16 @@ const B2B: Blueprint = {
         { type: 'logoWall', variant: 'row-grayscale', props: { heading: 'Trusted By', logos: [{ image: '', name: 'Client A' }, { image: '', name: 'Client B' }, { image: '', name: 'Client C' }, { image: '', name: 'Client D' }] } },
         { type: 'cta', variant: 'band', props: { heading: 'Ready to source with confidence?', body: 'Tell us what you need — we reply within 24 hours.', buttonLabel: 'Get a Quote', buttonUrl: '/site/pages/contact' } },
       ],
+      // 通用蓝图也要有池:行业匹配不上时兜底走的就是它,反而用得最多,
+      // 却唯独没有区分度 —— 两家说不清自己属于哪个行业的工厂会拿到一模一样的站。
+      // 池里放的是"任何外贸工厂都成立"的加分项,不涉及具体品类。
+      pool: [
+        { type: 'faq', variant: 'accordion', props: { heading: 'Before You Order', items: [{ q: 'What is your minimum order quantity?', a: 'It depends on the product and whether tooling is involved. Tell us what you need and we quote the smallest run that still makes sense for you.' }, { q: 'Can you produce to our design?', a: 'Yes. Send a drawing, a tech pack or a sample and we work from it. Where something is not manufacturable as drawn we say so before quoting.' }, { q: 'How do samples work?', a: 'We make a sample for your approval before bulk. Once you sign off, that sample is the standard the run is inspected against.' }] } },
+        { type: 'features', variant: 'grid-3', props: { heading: 'How We Work', items: [{ title: 'Quote on spec', desc: 'Priced against what you actually asked for, with any assumptions stated.' }, { title: 'Sample first', desc: 'Approved sample becomes the production standard.' }, { title: 'Inspection', desc: 'Report before shipment, not after arrival.' }] } },
+        { type: 'imageText', variant: 'image-left', props: { heading: 'Second-source without starting over', body: 'Send the specification you already use with your current supplier. We quote against the same spec so the comparison is like for like.' } },
+        { type: 'steps', variant: 'vertical', props: { heading: 'Shipping & Terms', items: [{ title: 'Incoterms', desc: 'FOB, CIF or DDP as you prefer' }, { title: 'Documents', desc: 'Prepared for your customs clearance' }, { title: 'Tracking', desc: 'Shared once the shipment is booked' }] } },
+      ],
+      poolPick: 2,
     },
     { title: 'Solutions', slug: 'solutions', blocks: [
       { type: 'hero', variant: 'minimal', props: { heading: 'Solutions by Industry', subheading: 'From apparel to accessories — tailored production for your category.' } },

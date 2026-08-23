@@ -17,6 +17,7 @@ import { sanitizeBlocks } from '../page/blocks.sanitizer';
 import { blocksCatalogForPrompt, type BlockNode } from '../page/blocks.registry';
 import { applyRestyle, buildRestyleInventory, restylePrompt } from './restyle.util';
 import { applyTextSlots, collectTextSlots, rewriteIsSafe } from './copy-rewrite.util';
+import type { TextSlot } from './copy-rewrite.util';
 import {
   AiChatDto,
   AiComposeFieldDto,
@@ -339,7 +340,7 @@ export class AiFeaturesService {
 
     const parts = [`${productsCreated} 个产品`, `${postsCreated} 篇文章`];
     if (pagesCreated > 0) parts.push(`${pagesCreated} 个页面`);
-    if (copyLocalized) parts.push('首页文案已按你的业务改写');
+    if (copyLocalized) parts.push('页面文案已按你的业务改写');
     if (heroImaged) parts.push('首屏配图已生成');
     const summary = appliedLabel
       ? `已套用「${appliedLabel}」行业模板并生成草稿:${parts.join('、')}。模块/导航/版式已就位,可在后台编辑后发布。`
@@ -347,13 +348,20 @@ export class AiFeaturesService {
     return { themeId, productsCreated, postsCreated, pagesCreated, summary };
   }
 
-  // 把蓝图落地页的文案改写成这家工厂自己的话。只动文字,不动结构。
+  // 把蓝图**全部页面**的文案改写成这家工厂自己的话。只动文字,不动结构。
   //
   // 结构不变**不是靠请求 LLM 配合**,是靠实现方式保证的:
   // 我们把文本槽位抽成一个纯字符串数组交给它,拿回同样长度的数组按位填回去。
   // 它根本没有机会动区块类型、顺序、变体、图片或链接 —— 那些压根没进 prompt。
   //
-  // 任何一步不顺就返回 false 保留蓝图原文:蓝图文案是我们自己写好的行业文案,
+  // 为什么覆盖全部页面而不只是落地页:
+  // Capabilities / Safety / Compliance 这些二级页恰恰是**行业性最强**的内容,
+  // 也是采购方真正会读完的部分。只改首页的话,同行业租户点进第二层就全一样了。
+  //
+  // 为什么一次调用而不是每页一次:成本,以及**语气一致** ——
+  // 分开调会出现首页很正式、能力页忽然口语化,那比不改还怪。
+  //
+  // 任何一步不顺就整体放弃,保留蓝图原文:蓝图文案是我们自己写好的行业文案,
   // 本来就能用。为了"更个性化一点"去冒险上线一段没校验过的文字,不划算。
   private async localizeBlueprintCopy(
     ctx: TenantContext,
@@ -364,14 +372,24 @@ export class AiFeaturesService {
     try {
       const bp = getBlueprint(blueprintKey);
       if (!bp) return false;
-      const page = await this.prisma.page.findFirst({
-        where: { tenantId: ctx.tenantId, slug: bp.landingSlug },
-        select: { id: true, blocks: true },
+      const slugs = bp.pages.map((pg) => pg.slug);
+      const pages = await this.prisma.page.findMany({
+        where: { tenantId: ctx.tenantId, slug: { in: slugs } },
+        select: { id: true, slug: true, blocks: true },
       });
-      if (!page?.blocks) return false;
+      if (pages.length === 0) return false;
 
-      const slots = collectTextSlots(page.blocks);
-      if (slots.length === 0) return false;
+      // 逐页收槽位,记下每页占的区间,回填时按区间切回去。
+      const perPage: { id: string; blocks: unknown; slots: TextSlot[]; from: number }[] = [];
+      const allTexts: string[] = [];
+      for (const pg of pages) {
+        if (!pg.blocks) continue;
+        const slots = collectTextSlots(pg.blocks);
+        if (slots.length === 0) continue;
+        perPage.push({ id: pg.id, blocks: pg.blocks, slots, from: allTexts.length });
+        allTexts.push(...slots.map((sl) => sl.text));
+      }
+      if (allTexts.length === 0) return false;
 
       const build = (): AiPrompt => ({
         system:
@@ -380,7 +398,6 @@ export class AiFeaturesService {
         prompt:
           `把下面这组网站文案改写成贴合该工厂业务的版本(语言 ${lang})。\n` +
           `<业务描述>\n${businessDesc}\n</业务描述>\n` +
-          // 逐条约束,每条都对应一种会毁掉页面的具体失败
           '要求:\n' +
           '1. 严格返回同样长度的 JSON 字符串数组,顺序一一对应,不要增删条目。\n' +
           '2. 每条保持原条目的角色和长度量级(标题仍是标题,不要写成段落)。\n' +
@@ -388,37 +405,42 @@ export class AiFeaturesService {
           '不写"已通过 XX 认证"。认证只能写成"可按 XX 检测"。' +
           '这些事实我们不知道,写了就是替客户撒谎。\n' +
           '4. 只依据业务描述里出现过的信息;描述里没有的,保留原文的说法。\n' +
-          `<原文>\n${JSON.stringify(slots.map((s) => s.text))}\n</原文>` +
-          metaBlock({ feature: 'site_gen', step: 'copy', businessDesc, count: slots.length, lang }),
-        maxTokens: 4000,
+          `<原文>\n${JSON.stringify(allTexts)}\n</原文>` +
+          metaBlock({ feature: 'site_gen', step: 'copy', businessDesc, count: allTexts.length, lang }),
+        maxTokens: 8000,
       });
 
       const { result } = await this.gateway.run(ctx, 'site_gen', build);
       const parsed = parseJsonLoose(result.text);
       const texts: unknown = Array.isArray(parsed) ? parsed : parsed?.texts;
-      // 长度对不上说明 LLM 增删了条目,按位填回去就会**整页文案错位** ——
-      // 标题跑到按钮上、问题跑到答案里。宁可整批不要。
-      if (!Array.isArray(texts) || texts.length !== slots.length) {
-        this.logger.warn(`文案本地化:条目数不符(${(texts as unknown[])?.length} vs ${slots.length}),保留蓝图原文。`);
+      // 长度对不上说明 LLM 增删了条目,按位填回去就会**整站文案错位** ——
+      // 标题跑到按钮上、问题跑到答案里,而且是跨页面的。宁可整批不要。
+      if (!Array.isArray(texts) || texts.length !== allTexts.length) {
+        this.logger.warn(
+          `文案本地化:条目数不符(${(texts as unknown[])?.length} vs ${allTexts.length}),保留蓝图原文。`,
+        );
         return false;
       }
       const strings = texts.map((t) => (typeof t === 'string' ? t : ''));
       if (!rewriteIsSafe(strings)) {
-        // 蓝图文案里的编造资质我们靠测试挡住了;LLM 写的靠这里挡。
-        // 标准必须一致,否则就成了"我们自己不敢写的话,让 AI 写出来"。
+        // 蓝图文案里的编造资质靠测试挡住;LLM 写的靠这里挡。标准必须一致,
+        // 否则就成了"我们自己不敢写的话,让 AI 写出来"。
         this.logger.warn('文案本地化:检出编造资质,整批作废,保留蓝图原文。');
         return false;
       }
 
-      const next = applyTextSlots(page.blocks, slots, strings);
-      // 回一遍白名单清洗:改写只碰文本,但落库前仍按统一口径过一次。
-      const safe = sanitizeBlocks(next);
-      if (!safe || safe.length === 0) return false;
-      await this.prisma.page.update({
-        where: { id: page.id },
-        data: { blocks: safe as object },
-      });
-      return true;
+      let updated = 0;
+      for (const pg of perPage) {
+        const mine = strings.slice(pg.from, pg.from + pg.slots.length);
+        const next = applyTextSlots(pg.blocks, pg.slots, mine);
+        const safe = sanitizeBlocks(next);
+        // 单页清洗失败就跳过这一页,不影响其它页 ——
+        // 这里已经过了整体安全校验,剩下的只是形态问题,没必要整站回退。
+        if (!safe || safe.length === 0) continue;
+        await this.prisma.page.update({ where: { id: pg.id }, data: { blocks: safe as object } });
+        updated++;
+      }
+      return updated > 0;
     } catch (e) {
       this.logger.warn(`文案本地化失败,保留蓝图原文。${String(e)}`);
       return false;
@@ -427,7 +449,8 @@ export class AiFeaturesService {
 
   // 给落地页首屏生成一张配图。
   //
-  // 只做首屏一张,理由见调用处。这里额外守两件事:
+  // 只做首屏一张:中段配图应该是客户自己的车间/产品实拍,那比 AI 生成的可信得多,
+  // 替他生一堆假车间照是帮他把站做假。这里额外守两件事:
   //   · 只在 hero 确实**没有图**时才生成 —— 客户已经传了图就不该被 AI 覆盖掉
   //   · 任何失败(额度不足 / provider 挂 / 提示词被内容过滤拦下)都只是跳过,
   //     绝不让"配图"这种加分项把整站生成带崩
@@ -450,8 +473,8 @@ export class AiFeaturesService {
       if (blocks[heroIdx]?.props?.bgImage) return false;
 
       // 提示词刻意限定成**场景照**而不是产品照:
-      // 产品照必须是客户的真实产品,AI 画一个不存在的产品放在首屏是误导买家。
-      // 场景(车间、产线、材料特写)则是行业通用的氛围图,不构成对具体产品的声称。
+      // 产品照必须是客户的真实产品,AI 画一个不存在的产品放在首屏是误导买家 ——
+      // 跟"不编造资质"是同一条线。
       const prompt =
         `Professional wide-angle photograph for a B2B manufacturer website hero banner. ` +
         `Industry: ${bp.label}. Business: ${businessDesc}. ` +

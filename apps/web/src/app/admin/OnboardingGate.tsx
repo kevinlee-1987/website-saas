@@ -14,12 +14,6 @@ type Sk = Awaited<ReturnType<typeof api.listSkins>>[number];
 
 const skipKey = (siteId: string) => `sb-onboarding-skipped-${siteId}`;
 
-// 业务一句话简介(key 命中则用,否则回退模块数)。
-const BIZ_DESC: Record<string, string> = {
-  "b2b-classic": "外贸 / 制造 / 批发:产品展示 + 询价 + 阶梯价 + 客户分组",
-  "blog-editorial": "博客 / 内容 / 作品集:文章 + 作品集 + 自定义页",
-  "corp-clean": "企业官网 / 咨询 / 服务:服务介绍 + 案例 + 自定义页",
-};
 
 export function OnboardingGate({ children }: { children: React.ReactNode }) {
   const [site, setSite] = useState<SiteDto | null>(null);
@@ -28,6 +22,11 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   const [blueprints, setBlueprints] = useState<Bp[]>([]);
   const [skins, setSkins] = useState<Sk[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
+  // 一句话业务描述。**可留空** —— 留空就只套蓝图(和以前一样),
+  // 填了才额外跑文案本地化 + 首屏配图。
+  // 做成选填而不是必填:开通引导上多一个必填框就会多一批人卡在这里,
+  // 而这一步的价值是"锦上添花",不该变成上线门槛。
+  const [bizDesc, setBizDesc] = useState("");
   const [skin, setSkin] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -84,6 +83,17 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
       await api.applyBlueprint(picked);
       // 选了与默认不同的皮肤才叠加换肤(仅 token+变体,不动文案)。
       if (skin && bp && skin !== bp.defaultSkin) await api.applySkin(skin);
+      // 填了业务描述才跑个性化(文案本地化 + 首屏配图)。
+      // **失败一律吞掉**:套蓝图已经成功、站已经能用了,
+      // 没必要因为"配图没生成"把人拦在开通页面上重试。
+      // 额度不足是最常见的失败原因,而新租户额度为 0 是完全正常的状态。
+      if (bizDesc.trim()) {
+        try {
+          await api.enrichBlueprint({ blueprintKey: picked, businessDesc: bizDesc.trim() });
+        } catch {
+          /* 个性化是加分项,失败不阻断开通 */
+        }
+      }
       location.reload(); // activeThemeId 已落定 → 门不再拦,进入后台
     } catch (e) {
       setErr(e instanceof Error ? e.message : "建站失败,请重试");
@@ -126,7 +136,8 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
           </p>
         )}
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        {/* 14 套蓝图,三列会拉得很长;两列/三列自适应更好扫。 */}
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {blueprints.map((b) => (
             <button
               key={b.key}
@@ -140,8 +151,12 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
               }
             >
               <p className="text-sm font-semibold text-text">{b.label}</p>
+              {/* 说明文字来自接口(Blueprint.fit),不再本地写死 ——
+                  写死的那份只覆盖最早 3 套,加了 11 套行业蓝图之后
+                  选型器里 11 项会退化成"N 个模块",而这是客户唯一用来
+                  判断"我该选哪个"的信息。 */}
               <p className="mt-1.5 text-xs leading-relaxed text-text-soft">
-                {BIZ_DESC[b.key] ?? `${b.modules.length} 个模块`}
+                {b.fit || `${b.modules.length} 个模块`}
               </p>
             </button>
           ))}
@@ -173,6 +188,30 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {picked && (
+          <div className="mt-6">
+            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-text-soft">
+              一句话说说你做什么(选填)
+            </label>
+            {/* 选填,不是必填。开通引导上每多一个必填框就会多一批人卡住,
+                而这一步的价值是锦上添花,不该变成上线门槛。
+                填了的话:页面文案会按你的业务改写,首屏配图也会按业务生成;
+                不填就跟以前一样只套蓝图。 */}
+            <textarea
+              value={bizDesc}
+              onChange={(e) => setBizDesc(e.target.value)}
+              rows={2}
+              maxLength={400}
+              placeholder="例:宁波的五金厂,做不锈钢紧固件和 CNC 车削件,按图纸生产"
+              className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text outline-none transition-colors placeholder:text-text-soft/60 focus:border-brand"
+            />
+            <p className="mt-1.5 text-xs text-text-soft">
+              填了的话,我们会把默认页面的文案改写成贴合你业务的版本,并生成一张首屏配图。
+              留空也能直接开始,之后随时能在 AI 建站向导里补。
+            </p>
           </div>
         )}
 

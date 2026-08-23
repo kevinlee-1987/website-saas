@@ -713,8 +713,13 @@ export const realClient: ApiClient = {
   getSite: () => request<SiteDto>("/admin/site"),
   updateSite: (dto: UpdateSiteDto) =>
     request<SiteDto>("/admin/site", { method: "PATCH", body: dto }),
+  enrichBlueprint: (dto: { blueprintKey: string; businessDesc: string; lang?: string }) =>
+    request<{ copyLocalized: boolean; heroImaged: boolean }>("/admin/ai/enrich-blueprint", {
+      method: "POST",
+      body: dto,
+    }),
   listBlueprints: () =>
-    request<{ key: string; label: string; modules: ModuleId[]; defaultSkin: SkinId; preview: BlockNode[] }[]>(
+    request<{ key: string; label: string; fit: string; modules: ModuleId[]; defaultSkin: SkinId; preview: BlockNode[] }[]>(
       "/admin/site/blueprints",
     ),
   listSkins: () =>

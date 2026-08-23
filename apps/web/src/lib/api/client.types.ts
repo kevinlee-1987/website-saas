@@ -307,7 +307,7 @@ export interface ApiClient {
   getSite(): Promise<SiteDto>;
   updateSite(dto: UpdateSiteDto): Promise<SiteDto>;
   // ---- 行业模板 v2(蓝图 × 皮肤) ----
-  listBlueprints(): Promise<{ key: string; label: string; modules: ModuleId[]; defaultSkin: SkinId; preview: BlockNode[] }[]>;
+  listBlueprints(): Promise<{ key: string; label: string; fit: string; modules: ModuleId[]; defaultSkin: SkinId; preview: BlockNode[] }[]>;
   listSkins(): Promise<
     {
       id: SkinId;
@@ -317,6 +317,12 @@ export interface ApiClient {
       variantFamily: Record<string, string>;
     }[]
   >;
+  // 套完蓝图后补个性化(文案本地化 + 首屏配图)。与 applyBlueprint 分两步:
+  // 前者纯数据必成功,后者要烧额度、允许失败。
+  enrichBlueprint(dto: { blueprintKey: string; businessDesc: string; lang?: string }): Promise<{
+    copyLocalized: boolean;
+    heroImaged: boolean;
+  }>;
   applyBlueprint(key: string): Promise<{ applied: string; skin: string; pagesCreated: number; modules: ModuleId[] }>;
   applySkin(skinId: string): Promise<{ skin: string; themeId: string }>;
   getThemes(): Promise<ThemeConfigDto[]>;

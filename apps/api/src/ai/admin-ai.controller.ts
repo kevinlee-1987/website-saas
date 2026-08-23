@@ -24,6 +24,7 @@ import { TopupService } from './topup.service';
 import {
   AiComposeFieldDto,
   AiGenerateContentDto,
+  AiEnrichBlueprintDto,
   AiGenerateSiteDto,
   AiImageDto,
   AiProductOptimizeDto,
@@ -144,6 +145,25 @@ export class AdminAiController {
     @Body() dto: AiGenerateSiteDto,
   ) {
     return this.features.generateSite(ctx, dto);
+  }
+
+  // 套完蓝图后补个性化(ADMIN+):文案本地化 + 首屏配图。
+  //
+  // 开通引导用的就是这个:它先 applyBlueprint(纯数据、必成功),再调这里(要额度、允许失败)。
+  // 分两步而不是合并进 applyBlueprint,是因为后者在 ThemeService 里,
+  // 让它反过来依赖 AiFeaturesService 会成环。
+  //
+  // 限流与整站生成同档:同样是"一次调用烧一大笔"的操作。
+  @Post('enrich-blueprint')
+  @HttpCode(200)
+  @TenantRoles('ADMIN')
+  @UseGuards(AiTenantThrottlerGuard)
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  enrichBlueprint(
+    @CurrentTenant() ctx: TenantContext,
+    @Body() dto: AiEnrichBlueprintDto,
+  ) {
+    return this.features.enrichBlueprintSite(ctx, dto.blueprintKey, dto.businessDesc, dto.lang);
   }
 
   // 向导式整站生成(ADMIN+;三步均消耗 site_gen)。

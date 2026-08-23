@@ -348,6 +348,36 @@ export class AiFeaturesService {
     return { themeId, productsCreated, postsCreated, pagesCreated, summary };
   }
 
+  // 给"已经套好蓝图"的站点补上个性化:文案本地化 + 首屏配图。
+  //
+  // 为什么单独开一个入口,而不是塞进 applyBlueprint:
+  // applyBlueprint 在 ThemeService 里,而这两件事都要调 AI —— ThemeService 反过来
+  // 依赖 AiFeaturesService 会成环。所以让调用方分两步:先套蓝图(纯数据,必成功),
+  // 再来这里补个性化(要花额度,允许失败)。
+  //
+  // 这条路服务的是**开通引导**:每个新租户第一次看到自己的站都走那里,
+  // 而它此前只调 applyBlueprint —— 于是新客户的第一印象永远是通用蓝图文案 + 没有配图,
+  // 个性化只有等他哪天自己去跑一遍 AI 建站向导才会发生。第一印象只有一次。
+  //
+  // 两件事各自独立成败:文案没改成不影响配图,反之亦然。
+  async enrichBlueprintSite(
+    ctx: TenantContext,
+    blueprintKey: string,
+    businessDesc: string,
+    lang?: string,
+  ): Promise<{ copyLocalized: boolean; heroImaged: boolean }> {
+    const safeDesc = sanitizeUserText(businessDesc);
+    if (!safeDesc.trim()) return { copyLocalized: false, heroImaged: false };
+    const copyLocalized = await this.localizeBlueprintCopy(
+      ctx,
+      blueprintKey,
+      safeDesc,
+      lang ?? DEFAULT_LANG,
+    );
+    const heroImaged = await this.generateHeroImage(ctx, blueprintKey, safeDesc);
+    return { copyLocalized, heroImaged };
+  }
+
   // 把蓝图**全部页面**的文案改写成这家工厂自己的话。只动文字,不动结构。
   //
   // 结构不变**不是靠请求 LLM 配合**,是靠实现方式保证的:

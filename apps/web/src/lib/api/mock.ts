@@ -2947,6 +2947,12 @@ export const mockClient: ApiClient = {
   },
 
   // ---- 行业模板 v2(mock:真后端落地;mock 给可演示数据 + 设 site.modules) ----
+  async enrichBlueprint() {
+    await delay(120);
+    // mock 里当作"跑过但没改动":真实行为受额度和模型输出影响,
+    // 假装成功会让前端在 mock 下显示一条与线上不符的成功提示。
+    return { copyLocalized: false, heroImaged: false };
+  },
   async listBlueprints() {
     await delay(80);
     const heroPrev = (h: string, s: string): BlockNode[] => [
@@ -2954,9 +2960,9 @@ export const mockClient: ApiClient = {
       { id: rid("blk"), type: "features", variant: "grid-3", props: { heading: "Highlights", items: [{ title: "A", desc: "" }, { title: "B", desc: "" }, { title: "C", desc: "" }] } },
     ];
     return [
-      { key: "b2b-classic", label: "B2B 定制现货展示", modules: ["products", "quote", "priceTier", "customerGroup", "blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "pro-blue" as SkinId, preview: heroPrev("Custom & In-Stock Manufacturing", "Low MOQ, OEM/ODM, fast lead times.") },
-      { key: "blog-editorial", label: "博客 · 作品集", modules: ["blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "mono-ink" as SkinId, preview: heroPrev("Words & Work", "Essays, notes, and selected projects.") },
-      { key: "corp-clean", label: "企业官网", modules: ["pages", "blog", "forms"] as ModuleId[], defaultSkin: "corp-calm" as SkinId, preview: heroPrev("Reliable Solutions for Growing Businesses", "Consulting, delivery, and support.") },
+      { key: "b2b-classic", label: "B2B 定制现货展示", fit: "外贸 / 制造 / 批发,有产品目录与询价流程", modules: ["products", "quote", "priceTier", "customerGroup", "blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "pro-blue" as SkinId, preview: heroPrev("Custom & In-Stock Manufacturing", "Low MOQ, OEM/ODM, fast lead times.") },
+      { key: "blog-editorial", label: "博客 · 作品集", fit: "博客 / 内容 / 媒体 / 作品集,以文章和案例为主", modules: ["blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "mono-ink" as SkinId, preview: heroPrev("Words & Work", "Essays, notes, and selected projects.") },
+      { key: "corp-clean", label: "企业官网", fit: "咨询 / 服务 / 机构官网,重品牌介绍不重产品目录", modules: ["pages", "blog", "forms"] as ModuleId[], defaultSkin: "corp-calm" as SkinId, preview: heroPrev("Reliable Solutions for Growing Businesses", "Consulting, delivery, and support.") },
     ];
   },
   async listSkins() {

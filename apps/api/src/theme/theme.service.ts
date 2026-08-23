@@ -438,6 +438,10 @@ export class ThemeService {
       return {
         key: b.key,
         label: b.label,
+        // 适合什么业务。**必须从数据出来** —— 开通引导原来自己维护了一份写死的说明,
+        // 只覆盖最早那 3 套;加了 11 套行业蓝图之后,选型器里 11 项没有说明文字,
+        // 而这正是客户唯一用来判断"我该选哪个"的信息。
+        fit: b.fit,
         modules: b.modules,
         defaultSkin: b.defaultSkin,
         // 选型向导实时预览用:landing 页区块(过白名单)。

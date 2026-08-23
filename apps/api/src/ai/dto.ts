@@ -184,6 +184,26 @@ export class AiSiteProposalsRequestDto {
 }
 
 // proposal 嵌套对象只做粗校验;hex/限长/字段清洗交给 service 二次清洗。
+// 套完蓝图之后补个性化(文案本地化 + 首屏配图)。
+// 与 AiGenerateSiteDto 分开:那个会自己挑蓝图并生成产品/文章,
+// 这个只针对"用户已经选好蓝图"的场景,不碰选型也不建内容。
+export class AiEnrichBlueprintDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  blueprintKey!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(4000)
+  businessDesc!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  lang?: string;
+}
+
 export class AiSiteProposalThemeDto {
   @IsOptional()
   @IsString()

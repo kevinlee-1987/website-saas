@@ -145,6 +145,15 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   - `938a7ff` 合规面 → 法律页 + 数据导出 + 买家 PII 删除
   - `62ad641` 前端接入 vitest（19 例，覆盖 CSS 注入白名单）
 
+**本地全量已跑通(2026-08-24)**:47/47 套件全部通过 —— 此前长期是 46/47,
+缺的那套 `commercial-domain` 只是因为没人把 web 起在 :3200(不是代码问题)。
+web 用 `npm run build:web` + `npm --prefix apps/web run start` 起生产构建比 dev 稳(dev 首次编译会超时)。
+
+**Windows/Git Bash 手工验接口时注意**:MSYS 会把以 `/` 开头的参数当路径转换,
+`curl --data-urlencode "_next=/site/pages/home"` 到达服务端会变成
+`C:/Program Files/Git/site/pages/home` —— 看起来像"回跳被开放重定向防护挡了"的 bug,
+实际是测试命令被改写。加 `MSYS_NO_PATHCONV=1`。
+
 **本地跑全量 e2e 的前提**(踩过):① 用 `node apps/api/dist/main.js` 起 API,不能用 tsx 直接跑 src
 (esbuild 不产 `emitDecoratorMetadata`,Nest DI 会 undefined);② 测试进程要带上根 `.env`
 (`PLATFORM_ADMIN_*` 不注入则超管登录 401,连带 32 套挂);③ AI 三套要清空真实 provider key 走 stub
@@ -168,6 +177,11 @@ NestJS API(`apps/api`) + Next 16 App Router web(`apps/web`) + 共享 `contracts/
   此前 seed 会无条件种下 `owner@demo.com / demo1234`(某租户的 OWNER)= 弱口令后门;
   而模板又是新租户开通的前置依赖,不能简单地「生产别跑 seed」。
 - [ ] **反代限流** 设 `TRUST_PROXY=1`（否则限流按反代 IP 计桶，合法流量互相打满）。
+  **2026-08-24 本机实测确认这条不是"最好设一下"，是硬依赖**：无 JS 原生表单提交走 web 服务端
+  代理，其访客 IP 靠 `X-Forwarded-For` 转发过来，而 Express 不信任代理时根本不看 XFF。
+  实测:`TRUST_PROXY=1` 时访客 A 打满 20 次/分钟后，访客 B 第一次提交仍然成功;
+  不设时 A 打满之后 **B 直接被拒**（跨租户互相打满，与修复前一致）。
+  漏配不会有任何报错，只是所有租户的无 JS 询盘继续悄悄丢。
 - [ ] **多实例必须配 `REDIS_URL`** —— 公开读缓存的发布失效靠 Redis 代际号跨实例一致;未配则退化为
   进程内缓存,A 实例发布后 B 实例最长还会返回 `PUBLIC_CACHE_TTL`(默认 60s)的旧内容。启动日志会打印当前形态。
 - [ ] **CDN 必须按 Host 分桶** —— 公开读响应已带 `Vary: Host`,边缘配置若忽略它,会把 A 租户页面发给 B 租户域名。

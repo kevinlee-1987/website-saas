@@ -47,8 +47,15 @@ jobs:
       # 确定性:AI 一律走 stub。CI 现在没有 provider key,但一旦有人往 secrets 里
       # 加了一个,测试就会开始烧真钱且结果不再可复现 —— 显式声明比依赖"碰巧没有"可靠。
       AI_FORCE_STUB: "1"
+      # Domain E2E needs a deterministic SaaS fallback target to generate the
+      # post-certificate routing record. No DNS request is made to this host.
+      CF_FALLBACK_ORIGIN: origin.ci.invalid
       PLATFORM_ADMIN_EMAIL: admin@ci.local
       PLATFORM_ADMIN_PASSWORD: ci-admin-pass
+      # commercial-domain.e2e exercises the real Next storefront on :3200.
+      NEXT_PUBLIC_API_BASE: http://localhost:3001
+      NEXT_PUBLIC_DEMO_SITE_URL: https://demo.ci.invalid
+      NEXT_PUBLIC_CONTACT_URL: https://contact.ci.invalid
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v4
@@ -56,10 +63,11 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install deps (root + api)
+      - name: Install deps (root + api + web)
         run: |
           npm install
           npm install --prefix apps/api
+          npm install --prefix apps/web
 
       - name: Prisma generate
         run: npx prisma generate
@@ -76,6 +84,11 @@ jobs:
           npm run build:seo
           npm run build:api
 
+      - name: Build Web storefront
+        env:
+          NODE_ENV: production
+        run: npm run build:web
+
       - name: Start API (background, throttle disabled)
         run: |
           node apps/api/dist/main.js &
@@ -88,15 +101,31 @@ jobs:
           done
           echo "API failed to start"; exit 1
 
+      - name: Start Web storefront (background)
+        env:
+          NODE_ENV: production
+        run: |
+          npm --prefix apps/web run start &
+          echo $! > web.pid
+          for i in $(seq 1 30); do
+            if curl -sf -o /dev/null http://localhost:3200/site; then
+              echo "Web storefront ready"; exit 0
+            fi
+            sleep 1
+          done
+          echo "Web storefront failed to start"; exit 1
+
       - name: Run e2e suite
         run: npm --prefix apps/api run test:e2e:all
 
       - name: Run unit tests
         run: npm --prefix apps/api run test:unit
 
-      - name: Stop API
+      - name: Stop runtime services
         if: always()
-        run: kill "$(cat api.pid)" || true
+        run: |
+          test ! -f web.pid || kill "$(cat web.pid)" || true
+          test ! -f api.pid || kill "$(cat api.pid)" || true
 
   web-build:
     name: Web typecheck + test + build

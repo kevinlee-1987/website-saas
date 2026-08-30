@@ -21,6 +21,26 @@ function loadProductionConfig(overrides: Record<string, string | undefined>) {
 }
 
 describe("production marketing build configuration", () => {
+  it("provisions the Web storefront and domain-routing fixtures for API e2e", () => {
+    const workflow = readFileSync(
+      path.resolve(__dirname, "../../../../.github/workflows/ci.yml"),
+      "utf8",
+    );
+    const apiTestsJob = workflow.match(/\n  api-tests:[\s\S]*?\n  web-build:/)?.[0];
+    expect(apiTestsJob).toBeTruthy();
+    for (const key of [
+      "CF_FALLBACK_ORIGIN",
+      "NEXT_PUBLIC_API_BASE",
+      "NEXT_PUBLIC_DEMO_SITE_URL",
+      "NEXT_PUBLIC_CONTACT_URL",
+    ]) {
+      expect(apiTestsJob).toMatch(new RegExp(`^\\s+${key}:\\s*\\S+`, "m"));
+    }
+    expect(apiTestsJob).toMatch(/npm install --prefix apps\/web/);
+    expect(apiTestsJob).toMatch(/npm run build:web/);
+    expect(apiTestsJob).toMatch(/npm --prefix apps\/web run start/);
+  });
+
   it("supplies every public build value in the CI web-build job", () => {
     const workflow = readFileSync(
       path.resolve(__dirname, "../../../../.github/workflows/ci.yml"),

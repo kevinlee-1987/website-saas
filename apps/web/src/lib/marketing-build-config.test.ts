@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -20,6 +21,22 @@ function loadProductionConfig(overrides: Record<string, string | undefined>) {
 }
 
 describe("production marketing build configuration", () => {
+  it("supplies every public build value in the CI web-build job", () => {
+    const workflow = readFileSync(
+      path.resolve(__dirname, "../../../../.github/workflows/ci.yml"),
+      "utf8",
+    );
+    const webBuildJob = workflow.match(/\n  web-build:[\s\S]*?\n  container-build:/)?.[0];
+    expect(webBuildJob).toBeTruthy();
+    for (const key of [
+      "NEXT_PUBLIC_API_BASE",
+      "NEXT_PUBLIC_DEMO_SITE_URL",
+      "NEXT_PUBLIC_CONTACT_URL",
+    ]) {
+      expect(webBuildJob).toMatch(new RegExp(`^\\s+${key}:\\s*\\S+`, "m"));
+    }
+  });
+
   it("rejects a missing public demo URL", () => {
     const result = loadProductionConfig({
       NEXT_PUBLIC_DEMO_SITE_URL: undefined,

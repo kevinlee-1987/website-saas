@@ -101,6 +101,13 @@ jobs:
   web-build:
     name: Web typecheck + test + build
     runs-on: ubuntu-latest
+    # Production next.config fail-fast intentionally rejects missing marketing
+    # destinations. CI uses non-routable values; deploy builds must inject the
+    # real public URLs before compiling NEXT_PUBLIC_* into the image.
+    env:
+      NEXT_PUBLIC_API_BASE: https://api.ci.invalid
+      NEXT_PUBLIC_DEMO_SITE_URL: https://demo.ci.invalid
+      NEXT_PUBLIC_CONTACT_URL: https://contact.ci.invalid
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

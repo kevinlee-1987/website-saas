@@ -75,7 +75,7 @@
 - Web lint：0 errors，54 个既有 warnings。
 - Web production build：通过，42 个页面完成生成。
 
-注：本机 Node 24 的 `tsx` 会触发 `uv_os_get_passwd ENOMEM`；本次按相同测试源使用 Node 原生 TypeScript stripping，SEO 单测先编译到一次性目录再执行。CI 的 Node 20 仍使用仓库原命令。
+注：本机 Node 24 的 `tsx` 会触发 `uv_os_get_passwd ENOMEM`；本次按相同测试源使用 Node 原生 TypeScript stripping，SEO 单测先编译到一次性目录再执行。CI 与生产镜像统一使用仍受支持的 Node 22 LTS。
 
 ## 节点 3：Account / Workspace / Reseller 商业归属边界
 
@@ -388,4 +388,3 @@
 ### 放行结论
 
 仓库侧节点 7 全部通过，可作为**商业发布候选版**。正式放行仍需签署 `docs/operations/release-checklist.md` 中标 👤 的人工项：轮换超管口令、设置 `METRICS_TOKEN`、多实例配 `REDIS_URL`、CDN 按 Host 分桶、生产开启 PITR 与每周恢复演练、法律页审定、`USE_MOCK=false`、`TRUST_PROXY=1`、告警接收人落实、定价敲定。
-

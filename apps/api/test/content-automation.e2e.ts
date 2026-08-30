@@ -110,6 +110,12 @@ async function main() {
     });
   }
   const tenantA = idOf(slugA);
+  const foreignCategory = await req('POST', '/admin/post-categories', {
+    token: ownerB,
+    slug: slugB,
+    body: { name: 'B only category', slug: `b-only-${uniq}` },
+  });
+  check('B 站跨租户测试分类已建立', foreignCategory.status === 201, foreignCategory);
 
   // 生成整篇文章要走 AiGateway 计量扣费,新租户余额为 0 会直接 402。
   // 充够额度,否则测的就变成"没钱"而不是"核验拦不拦得住"。
@@ -323,6 +329,11 @@ async function main() {
   await req('PATCH', '/admin/content-automation', {
     token: ownerA, slug: slugA, body: { mode: 'UNATTENDED' },
   });
+  // 模拟修复上线前已经存在的历史脏配置：业务断言仍走公开生成链路。
+  await prisma.contentAutomation.update({
+    where: { tenantId: tenantA },
+    data: { categoryId: foreignCategory.json?.id },
+  });
   // 用一个标题不含数字的选题夹具,走完全相同的生成 → 核验 → 判定 → 发布链路。
   // 不靠"这批机会词恰好不带数字"来碰运气,否则这条断言会时绿时红。
   const cleanTopic = await prisma.topicCandidate.create({
@@ -356,9 +367,23 @@ async function main() {
   const autoPost = cleanAfter.json?.postId
     ? await prisma.post.findUnique({
         where: { id: cleanAfter.json.postId },
-        select: { status: true, publishedSlug: true, publishedSnapshot: true },
+        select: {
+          status: true,
+          publishedSlug: true,
+          publishedSnapshot: true,
+          categories: { select: { id: true } },
+        },
       })
     : null;
+  check(
+    '历史脏配置不会把 B 站分类挂到 A 站文章',
+    !autoPost?.categories.some((category) => category.id === foreignCategory.json?.id),
+    autoPost?.categories,
+  );
+  await prisma.contentAutomation.update({
+    where: { tenantId: tenantA },
+    data: { categoryId: null },
+  });
   check('文章真的上线了', autoPost?.status === 'PUBLISHED', autoPost?.status);
   check(
     '自动发布同样固定了发布快照',

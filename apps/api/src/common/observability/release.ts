@@ -1,9 +1,13 @@
-// Bump this contract in the same change that adds a migration. Readiness uses
-// it to prevent an application revision from receiving traffic before its
-// required schema has been applied.
+import { LATEST_MIGRATION } from './required-migration.generated';
+
+// prebuild regenerates LATEST_MIGRATION from prisma/migrations. The optional
+// environment override may move the gate forward, but can never let a stale
+// deployment value lower the schema required by this application artifact.
+const configuredMigration = process.env.REQUIRED_MIGRATION?.trim();
 export const REQUIRED_MIGRATION =
-  process.env.REQUIRED_MIGRATION ??
-  '20260820144500_add_content_revisions';
+  configuredMigration && configuredMigration > LATEST_MIGRATION
+    ? configuredMigration
+    : LATEST_MIGRATION;
 
 export const RELEASE =
   process.env.RELEASE_SHA?.trim() ||

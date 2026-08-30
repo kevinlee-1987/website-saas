@@ -2,7 +2,7 @@
 set -eu
 
 : "${ADMIN_DATABASE_URL:?ADMIN_DATABASE_URL must point to the postgres maintenance database}"
-: "${REQUIRED_MIGRATION:=20260820144500_add_content_revisions}"
+: "${REQUIRED_MIGRATION:=20260822010000_add_domain_txt_prevalidation}"
 
 backup_file="${1:?usage: verify-postgres-backup.sh /absolute/path/to/backup.dump}"
 case "$backup_file" in

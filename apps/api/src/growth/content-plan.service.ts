@@ -146,7 +146,16 @@ export class ContentPlanService {
       data.postsPerWeek = dto.postsPerWeek;
     }
     if (dto.lang !== undefined) data.lang = dto.lang;
-    if (dto.categoryId !== undefined) data.categoryId = dto.categoryId;
+    if (dto.categoryId !== undefined) {
+      if (dto.categoryId !== null) {
+        const category = await this.prisma.postCategory.findFirst({
+          where: { id: dto.categoryId, tenantId: ctx.tenantId },
+          select: { id: true },
+        });
+        if (!category) throw new NotFoundException('文章分类不存在');
+      }
+      data.categoryId = dto.categoryId;
+    }
     if (dto.author !== undefined) data.author = dto.author;
     if (dto.minImpressions !== undefined) {
       if (dto.minImpressions < 0) throw new BadRequestException('展示量门槛不能为负');
@@ -491,6 +500,22 @@ export class ContentPlanService {
       }
     }
 
+    // 保存配置时的校验不是最终安全边界：旧版本、手工导入或脏数据
+    // 都可能留下外租户 categoryId。真正建文章前再按 Workspace 归属校验。
+    let categoryId: string | null = null;
+    if (cfg?.categoryId) {
+      const ownedCategory = await this.prisma.postCategory.findFirst({
+        where: { id: cfg.categoryId, tenantId: ctx.tenantId },
+        select: { id: true },
+      });
+      categoryId = ownedCategory?.id ?? null;
+      if (!ownedCategory) {
+        this.logger.warn(
+          `忽略非当前 Workspace 的内容自动化分类: tenant=${ctx.tenantId}`,
+        );
+      }
+    }
+
     const slug = await this.uniqueSlug(ctx.tenantId, row.title);
     const post = await this.prisma.post.create({
       data: {
@@ -500,8 +525,8 @@ export class ContentPlanService {
         content: body,
         status: 'DRAFT',
         author: cfg?.author ?? undefined,
-        ...(cfg?.categoryId
-          ? { categories: { connect: [{ id: cfg.categoryId }] } }
+        ...(categoryId
+          ? { categories: { connect: [{ id: categoryId }] } }
           : {}),
       },
       select: { id: true },

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "prebuild": "tsc -p ../../contracts/tsconfig.json && tsc -p ../../packages/seo/tsconfig.json",
+    "prebuild": "node scripts/sync-required-migration.mjs && tsc -p ../../contracts/tsconfig.json && tsc -p ../../packages/seo/tsconfig.json",
     "build": "nest build",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -43,6 +43,16 @@
     "typescript": "^5.6.0"
   },
   "overrides": {
-    "multer": "^2.2.0"
+    "multer": "^2.2.0",
+    "fast-uri": "3.1.5",
+    "js-yaml": "4.3.1",
+    "postcss": "8.5.26",
+    "nanoid": "3.3.18",
+    "minimatch@3.1.5": {
+      "brace-expansion": "1.1.18"
+    },
+    "minimatch@10.2.5": {
+      "brace-expansion": "5.0.9"
+    }
   }
 }

@@ -4,6 +4,27 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..", "..");
 
+if (process.env.NODE_ENV === "production") {
+  const demoUrl = process.env.NEXT_PUBLIC_DEMO_SITE_URL?.trim() ?? "";
+  const contactUrl = process.env.NEXT_PUBLIC_CONTACT_URL?.trim() ?? "";
+  const errors = [];
+  if (!/^https:\/\/[^\s]+$/i.test(demoUrl)) {
+    errors.push("NEXT_PUBLIC_DEMO_SITE_URL must be an absolute HTTPS URL");
+  }
+  if (
+    !/^(?:https:\/\/[^\s]+|mailto:[^\s@]+@[^\s@]+|tel:\+?[0-9() .-]{6,})$/i.test(
+      contactUrl,
+    )
+  ) {
+    errors.push(
+      "NEXT_PUBLIC_CONTACT_URL must be a valid HTTPS, mailto, or tel destination",
+    );
+  }
+  if (errors.length > 0) {
+    throw new Error(`Production marketing configuration is incomplete:\n- ${errors.join("\n- ")}`);
+  }
+}
+
 // ---- 构建期护栏:生产构建绝不能带 mock 数据 ----
 //
 // NEXT_PUBLIC_USE_MOCK 是**构建期**变量,值会被编译进产物,运行时改不了。
@@ -52,6 +73,31 @@ const nextConfig = {
   // Allow an isolated build dir (e.g. CI / verify build) so it never clobbers a
   // running dev server's .next. Unset -> default ".next".
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
+  async headers() {
+    const baseline = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=(), payment=()",
+      },
+      {
+        key: "Strict-Transport-Security",
+        value: "max-age=31536000; includeSubDomains",
+      },
+    ];
+    const denyEmbedding = [
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+    ];
+    return [
+      { source: "/:path*", headers: baseline },
+      { source: "/login", headers: denyEmbedding },
+      { source: "/admin/:path*", headers: denyEmbedding },
+      { source: "/platform/:path*", headers: denyEmbedding },
+      { source: "/reseller/:path*", headers: denyEmbedding },
+    ];
+  },
   webpack(config) {
     // Resolve workspace-style imports without a real package manager workspace.
     config.resolve.alias = {

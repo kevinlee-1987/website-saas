@@ -105,39 +105,45 @@ export class AiFeaturesService {
       throw new BadRequestException(imgCheck.reason ?? '提示词包含违规内容,已拒绝生成。');
     }
 
-    // 调用前查额度(不足 → 402,别先烧成本)。
-    await this.gateway.assertHasCredits(ctx);
-
-    // 生图固定走 Gemini provider(key:DB > env;无 key → stub png)。
-    // 经 gateway.generateImageOnce:带服务端超时但【绝不重试、不 failover】——
-    // 生图有副作用(下面建 MediaAsset + chargeFlat),重试会重复建资产 + 重复扣费。
-    // 一次失败即如实抛错,此时尚未建资产、尚未扣费。
-    const { key } = await this.appConfig.resolveKey('gemini');
-    const out = await this.gateway.generateImageOnce(prompt, key ?? undefined);
-
-    // 存对象存储(本地回退):{tenantId}/{uuid}.png。
-    const ext = out.mimeType.includes('jpeg') ? 'jpg' : 'png';
-    const objectKey = `${ctx.tenantId}/${randomUUID()}.${ext}`;
-    const url = await this.storage.put(objectKey, out.buffer, out.mimeType);
-
-    // 建 MediaAsset(强制 ctx.tenantId 隔离)。
-    const asset = await this.media.create(ctx, {
-      url,
-      mimeType: out.mimeType,
-      size: out.buffer.length,
-      alt: prompt.slice(0, 200),
-    });
-
-    // 按张固定计价 + 记 AiUsage(feature=image, tokensIn/out=0)+ AiCreditTxn。
     const creditsPerImage = resolveCreditsPerImage();
-    await this.gateway.chargeFlat(
-      ctx,
-      'image',
-      `gemini:${out.model}`,
-      creditsPerImage,
-    );
+    // 固定价格必须全额预留成功后才能调用 provider，避免余额不足仍烧平台成本。
+    const reserved = await this.gateway.reserveFlat(ctx, creditsPerImage);
+    let settled = false;
+    try {
+      // 生图固定走 Gemini provider(key:DB > env;无 key → stub png)。
+      // 经 gateway.generateImageOnce:带服务端超时但【绝不重试、不 failover】。
+      const { key } = await this.appConfig.resolveKey('gemini');
+      const out = await this.gateway.generateImageOnce(prompt, key ?? undefined);
 
-    return { mediaId: asset.id, url: asset.url };
+      // 存对象存储(本地回退):{tenantId}/{uuid}.png。
+      const ext = out.mimeType.includes('jpeg') ? 'jpg' : 'png';
+      const objectKey = `${ctx.tenantId}/${randomUUID()}.${ext}`;
+      const url = await this.storage.put(objectKey, out.buffer, out.mimeType);
+
+      // 建 MediaAsset(强制 ctx.tenantId 隔离)。
+      const asset = await this.media.create(ctx, {
+        url,
+        mimeType: out.mimeType,
+        size: out.buffer.length,
+        alt: prompt.slice(0, 200),
+      });
+
+      // 结算会在同一事务内归还预留并按固定价格记 usage/credit txn。
+      await this.gateway.chargeFlat(
+        ctx,
+        'image',
+        `gemini:${out.model}`,
+        creditsPerImage,
+        reserved,
+      );
+      settled = true;
+      return { mediaId: asset.id, url: asset.url };
+    } catch (error) {
+      if (!settled) {
+        await this.gateway.refundFlatReservation(ctx, reserved);
+      }
+      throw error;
+    }
   }
 
   // ============================================================

@@ -260,6 +260,45 @@ async function main() {
 
   // ============================================================
   console.log('=== 清理 ===');
+  // Fixed-price image generation must reserve the full price before any
+  // provider/storage/media side effect. A positive balance below the image
+  // price is still insufficient and must remain untouched.
+  const lowCreditGrant = await req('POST', `/platform/tenants/${tenant2Id}/ai-credits`, {
+    token: adminToken,
+    body: { amount: 1 },
+  });
+  check(
+    'low-credit tenant funded with 1 credit',
+    lowCreditGrant.status === 200 || lowCreditGrant.status === 201,
+    lowCreditGrant,
+  );
+  const lowMediaBefore = await req('GET', '/admin/media', {
+    token: owner2Token,
+    slug: slug2,
+  });
+  const lowImage = await req('POST', '/admin/ai/image', {
+    token: owner2Token,
+    slug: slug2,
+    body: { prompt: 'A clean studio product photograph of a metal bottle' },
+  });
+  check('image rejects balance below full fixed price with 402', lowImage.status === 402, lowImage);
+  const lowBalanceAfter = await req('GET', '/admin/ai/balance', {
+    token: owner2Token,
+    slug: slug2,
+  });
+  check('failed image reservation refunds partial balance', lowBalanceAfter.json?.aiCredits === 1, lowBalanceAfter);
+  const lowMediaAfter = await req('GET', '/admin/media', {
+    token: owner2Token,
+    slug: slug2,
+  });
+  check(
+    'insufficient image balance creates no media asset',
+    Array.isArray(lowMediaBefore.json) &&
+      Array.isArray(lowMediaAfter.json) &&
+      lowMediaAfter.json.length === lowMediaBefore.json.length,
+    { before: lowMediaBefore.json?.length, after: lowMediaAfter.json?.length },
+  );
+
   await req('DELETE', `/platform/tenants/${tenant2Id}`, { token: adminToken });
 
   console.log(`\n=== 结果: ${pass} PASS / ${fail} FAIL ===`);

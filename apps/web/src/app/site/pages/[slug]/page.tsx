@@ -59,7 +59,7 @@ export default async function SitePage({
     const takeover =
       "[data-site-header],[data-site-footer]{display:none!important}" +
       "[data-site-main]{max-width:none!important;padding:0!important;margin:0!important}";
-    // 插槽必须在这里也渲染一遍。这条分支是 middleware 判定失败时的降级路径
+    // 插槽必须在这里也渲染一遍。这条分支是 proxy 判定失败时的降级路径
     // (API 慢/抖、边缘运行时没配 NEXT_PUBLIC_API_BASE),原本只把 customHtml 原样注入 ——
     // 于是 <div data-sb-block> 全部渲染成空 div:产品网格、博客列表,**以及联系/询价表单**
     // 一个都不出现。页面看着完好,只是彻底不产生询盘了,而且没有任何报错。

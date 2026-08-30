@@ -15,6 +15,9 @@
 - [x] 两端 typecheck:`npx tsc --noEmit`(apps/api、apps/web 各一次)
 - [x] Web lint:`npm --prefix apps/web run lint` → 0 error
 - [x] 生产构建:`npm run build`(seo + api + web)
+- [x] Web/API 依赖审计:`npm audit` → 两端均为 0 vulnerability
+- [x] Node 22 LTS 生产容器构建:API、migration、Web 三个 target 全部通过
+- [x] 生产配置 fail-fast:数据库/Redis 缺失、示例占位密钥、短密钥、非完整 Git SHA 均拒绝启动
 - [x] Migration:`npx prisma migrate status` → No pending migrations
   - [x] 新增迁移的**时间戳排在末尾**(见记忆/踩坑:排前面会让 fresh deploy 顺序错乱)
 
@@ -47,7 +50,11 @@
 ## 5. 数据与灾备
 
 - [x] 备份 → checksum → 临时库恢复 → 迁移/关键表/数据计数不变量:`scripts/ops/verify-local-backup.ps1`
-  - 最近一次:`restore_verification=passed`,自动识别到最新迁移 `20260820151000_add_media_derivatives`
+  - 最近一次(2026-08-30):`restore_verification=passed`,自动识别到最新迁移
+    `20260822010000_add_domain_txt_prevalidation`;恢复后 users=1471、tenants=172、subscriptions=172。
+- [x] 隔离 staging 库生产演练(2026-08-30):42 个 migration 从空库完整执行;
+      API/Web 容器均 healthy,readiness 为 `db=up`、`migration=up`,发布 SHA 与迁移头匹配;
+      演练容器、网络、数据库和临时配置均已清理。
 - [ ] 👤 托管 PostgreSQL 开启 **PITR**,配置异地备份调度
 - [ ] 👤 **每周恢复演练**并保存演练记录(RTO/RPO 达标)
 - [ ] 👤 回滚演练:随机抽一个旧 SHA 能重新拉起(见 Runbook「回滚」)
@@ -156,7 +163,7 @@
 
 **已定(Kevin 2026-08):Demo 对外公开,落点是租户前台(只读站点)。后台两个入口保持需登录、不公开凭据。**
 
-营销页上有 4 处「看 Demo」按钮,全部读 `NEXT_PUBLIC_DEMO_SITE_URL`。上线前要做两件事,
+营销页的 Demo 与销售联系入口都是构建期配置。上线前要完成以下事项,
 缺任一按钮就是坏的 —— 而且**只在生产坏,本地永远测不出来**:
 
 - [ ] **手动开通一个 demo 租户,设强口令。**
@@ -167,7 +174,9 @@
       不能留空走 `/site`:前台租户按 **hostname** 路由(`apps/web/src/lib/api/public-tenant.ts`),
       本机 host 是 localhost 才会回退到 slug `demo`;线上营销页跑在平台主域上,
       `/site` 的路由键变成平台自己的域名,API 查 ACTIVE Domain 查不到,页面直接废。
-- [ ] **这个变量要在 `next build` **之前**就设好。**
+- [ ] **`NEXT_PUBLIC_CONTACT_URL` 指向真实的预约页、销售邮箱或电话**。
+      允许 HTTPS、`mailto:` 或 `tel:`；生产构建会拒绝空值和非法格式。
+- [ ] **这两个变量要在 `next build` **之前**就设好。**
       `NEXT_PUBLIC_*` 是构建期内联进产物的,不是运行时读的 —— 部署后再改环境变量、
       重启进程都没用,必须重新构建。CI/CD 里要确认它进了 build 步骤的环境,而不只是 runtime。
 
@@ -214,11 +223,11 @@
 
 | 项 | 状态 | 签署人 | 日期 |
 | --- | --- | --- | --- |
-| 代码门禁 | 通过 | 自动化 | 2026-08-20 |
+| 代码门禁 | 通过 | 自动化 | 2026-08-30 |
 | 权限与隔离 | 通过(人工项待办) | | |
 | 核心旅程 | 通过 | 自动化 | 2026-08-20 |
 | 缓存/图片 | 通过(人工项待办) | | |
-| 灾备 | 仓库侧通过,生产侧待激活 | | |
+| 灾备 | 本地恢复与 staging 迁移通过,生产侧待激活 | 自动化 | 2026-08-30 |
 | 性能基线 | 本机基线已留档 | 自动化 | 2026-08-20 |
 | 运营合规 | 待办 | | |
 | **发布放行** | **待签** | 👤 Kevin | |

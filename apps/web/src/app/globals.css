@@ -15,6 +15,15 @@
 
 :root {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Self-hosted Fontsource families. These preserve the existing theme token
+     contract without a build-time or visitor-time request to Google Fonts. */
+  --font-jakarta: "Plus Jakarta Sans Variable";
+  --font-inter: "Inter Variable";
+  --font-sora: "Sora Variable";
+  --font-poppins: "Poppins";
+  --font-playfair: "Playfair Display Variable";
+  --font-lora: "Lora Variable";
+  --font-archivo: "Archivo Variable";
 
   /* default tenant/product brand (Cobalt). Overridden by runtime-config on /site. */
   --brand: 42 79 221;        /* #2A4FDD cobalt-600 */
@@ -234,24 +243,13 @@ body,
   box-shadow: var(--site-shadow-lg);
 }
 
-/* One-shot scroll-in reveal (IntersectionObserver toggles data-revealed). */
+/* Progressive entrance motion: content is present in server HTML and does not
+ * depend on hydration. The animation is decoration, never a visibility gate. */
 .site-reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 700ms var(--site-ease), transform 700ms var(--site-ease);
-}
-.site-reveal[data-revealed="true"] {
-  opacity: 1;
-  transform: none;
+  animation: site-rise 700ms var(--site-ease) both;
 }
 
-/* 首屏入场动效。纯 CSS,浏览器解析到样式就开始跑。
- *
- * 首屏**不能**用 .site-reveal:那套是 IntersectionObserver 驱动的,初始 opacity:0,
- * 要等 JS 下载 → 水合 → IO 回调之后才变 1。结果是每次打开站点,首屏都要空白将近一秒;
- * JS 加载失败时标题和 CTA 更是永远不显示 —— SSR 出来的 HTML 里它们的透明度就是 0。
- * 滚动揭示对折叠线以下的内容是对的,对首屏是纯粹的伤害。
- */
+/* 首屏入场动效。纯 CSS，节奏比通用 Reveal 更快。 */
 .site-rise {
   animation: site-rise 620ms var(--site-ease) both;
 }
@@ -284,6 +282,7 @@ body,
     transform: none !important;
   }
   .site-reveal {
+    animation: none !important;
     opacity: 1 !important;
   }
 }

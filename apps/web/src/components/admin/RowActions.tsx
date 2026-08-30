@@ -14,7 +14,7 @@
 // 定位用 fixed 而不是 absolute:表格容器是 overflow-x-auto,
 // 绝对定位的菜单会被容器裁掉一半 —— 这是表格里做下拉最常见的坑。
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 export interface RowAction {
   label: string;
@@ -29,6 +29,7 @@ export function RowActions({ actions, label = "更多操作" }: { actions: RowAc
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
 
   const close = useCallback(() => {
     setOpen(false);
@@ -43,13 +44,31 @@ export function RowActions({ actions, label = "更多操作" }: { actions: RowAc
       close();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+        btnRef.current?.focus();
+        return;
+      }
+
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+      const items = Array.from(
+        menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [],
+      );
+      if (items.length === 0) return;
+      e.preventDefault();
+      const current = items.indexOf(document.activeElement as HTMLButtonElement);
+      if (e.key === "Home") items[0].focus();
+      else if (e.key === "End") items[items.length - 1].focus();
+      else if (e.key === "ArrowDown") items[(current + 1 + items.length) % items.length].focus();
+      else items[(current - 1 + items.length) % items.length].focus();
     };
     // 滚动时关闭而不是跟随:fixed 定位不会跟着滚,留着会飘到错误的位置。
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", close, true);
     window.addEventListener("resize", close);
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
@@ -67,7 +86,7 @@ export function RowActions({ actions, label = "更多操作" }: { actions: RowAc
     if (!r) return;
     // 靠右对齐到触发按钮;菜单高度未知,先按"向下展开"放,
     // 贴近视口底部时改为向上,免得菜单跑到屏幕外。
-    const estimatedHeight = actions.length * 38 + 16;
+    const estimatedHeight = actions.length * 44 + 20;
     const openUpward = r.bottom + estimatedHeight > window.innerHeight - 8;
     setPos({
       top: openUpward ? Math.max(8, r.top - estimatedHeight - 4) : r.bottom + 4,
@@ -86,17 +105,20 @@ export function RowActions({ actions, label = "更多操作" }: { actions: RowAc
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
         aria-label={label}
         onClick={toggle}
-        className="grid h-8 w-8 place-items-center rounded-lg border border-border text-text-soft transition hover:border-brand/40 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className="grid h-11 w-11 place-items-center rounded-lg border border-border text-text-soft transition hover:border-brand/40 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         ⋯
       </button>
 
       {open && pos && (
         <div
+          id={menuId}
           ref={menuRef}
           role="menu"
+          aria-label={label}
           style={{ position: "fixed", top: pos.top, right: pos.right }}
           className="z-50 min-w-44 rounded-xl border border-border bg-surface py-1.5 shadow-card"
         >
@@ -104,7 +126,7 @@ export function RowActions({ actions, label = "更多操作" }: { actions: RowAc
             <MenuItem key={a.label} action={a} onDone={close} />
           ))}
           {danger.length > 0 && normal.length > 0 && (
-            <div className="my-1.5 h-px bg-border" />
+            <div role="separator" className="my-1.5 h-px bg-border" />
           )}
           {danger.map((a) => (
             <MenuItem key={a.label} action={a} onDone={close} />
@@ -120,12 +142,13 @@ function MenuItem({ action, onDone }: { action: RowAction; onDone: () => void })
     <button
       type="button"
       role="menuitem"
+      tabIndex={-1}
       disabled={action.disabled}
       onClick={() => {
         onDone();
         action.onClick();
       }}
-      className={`block w-full px-3 py-2 text-left text-sm transition disabled:opacity-40 ${
+      className={`block min-h-11 w-full px-3 py-2 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand disabled:opacity-40 ${
         action.danger
           ? "text-red-400 hover:bg-red-500/10"
           : "text-text hover:bg-surface-2"

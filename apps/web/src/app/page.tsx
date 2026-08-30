@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Reveal } from "@/components/site/Reveal";
+import { Rise } from "@/components/site/Rise";
 import { UsageCalculator } from "@/components/marketing/UsageCalculator";
 
 // 产品营销页（根 /）。取代旧的 redirect('/admin')：根域名是面向潜在客户的产品门户，
@@ -29,6 +30,11 @@ const PRODUCT = "Site Builder Studio";
 const DEMO_SITE_URL = process.env.NEXT_PUBLIC_DEMO_SITE_URL?.trim() || "/site";
 // 外站要新开标签页:demo 是另一个 origin,让人点完还能退回营销页继续看。
 const DEMO_IS_EXTERNAL = /^https?:\/\//i.test(DEMO_SITE_URL);
+const CONTACT_URL =
+  process.env.NEXT_PUBLIC_CONTACT_URL?.trim() || "/login?next=/platform";
+const CONTACT_LABEL = process.env.NEXT_PUBLIC_CONTACT_URL?.trim()
+  ? "预约一次沟通"
+  : "登录后联系平台";
 
 const DEMOS: { href: string; label: string; desc: string; gated: boolean }[] = [
   { href: DEMO_SITE_URL, label: "租户站点", desc: "访客看到的对外站 · 公开只读", gated: false },
@@ -155,9 +161,15 @@ function MaybeExternalLink({
   className?: string;
   children: ReactNode;
 }) {
-  if (/^https?:\/\//i.test(href)) {
+  if (/^(?:https?:|mailto:|tel:)/i.test(href)) {
+    const opensNewTab = /^https?:\/\//i.test(href);
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      <a
+        href={href}
+        target={opensNewTab ? "_blank" : undefined}
+        rel={opensNewTab ? "noopener noreferrer" : undefined}
+        className={className}
+      >
         {children}
       </a>
     );
@@ -230,16 +242,16 @@ function Hero() {
           outlineOffset: "-1px",
         }}
       >
-        <Reveal>
+        <Rise>
           <Eyebrow>多租户白标 · AI 按量赢利 · 站点自己会运营</Eyebrow>
-        </Reveal>
-        <Reveal delay={80}>
+        </Rise>
+        <Rise delay={80}>
           <h1 className="mt-6 max-w-4xl text-4xl font-extrabold leading-[1.05] text-text sm:text-6xl">
             把建站能力，变成
             <span style={{ color: "rgb(var(--brand))" }}>你自己的 SaaS 生意</span>
           </h1>
-        </Reveal>
-        <Reveal delay={140}>
+        </Rise>
+        <Rise delay={140}>
           {/* H1(转售者主张)没动:这个定位是对的,定价档位也是按它设的。
               但副标题此前完全没提"交付之后站点自己会运营"——
               那是整轮改版的出发点,也是客户第二年凭什么续费的理由。
@@ -249,16 +261,16 @@ function Hero() {
             用量持续赢利的 B2B 建站底座。交付之后站点还会自己找选题、写稿、自查事实、
             发现异常就提醒,让你卖的不只是一次建站。
           </p>
-        </Reveal>
-        <Reveal delay={200}>
+        </Rise>
+        <Rise delay={200}>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <PrimaryCta href={DEMO_SITE_URL} external={DEMO_IS_EXTERNAL}>看在线 Demo</PrimaryCta>
             <SecondaryCta href="#contact">预约沟通</SecondaryCta>
           </div>
-        </Reveal>
-        <Reveal delay={260}>
+        </Rise>
+        <Rise delay={260}>
           <DashboardMock />
-        </Reveal>
+        </Rise>
       </div>
     </Section>
   );
@@ -793,7 +805,16 @@ function ClosingCta() {
           </div>
         </Reveal>
         <Reveal delay={180}>
-          <p className="mt-8 text-sm text-text-soft">想深入了解白标与计量模式？<a href="mailto:" className="font-medium" style={{ color: "rgb(var(--brand))" }}>预约一次沟通</a>。</p>
+          <p className="mt-8 text-sm text-text-soft">
+            想深入了解白标与计量模式？
+            <MaybeExternalLink
+              href={CONTACT_URL}
+              className="font-medium"
+            >
+              <span style={{ color: "rgb(var(--brand))" }}>{CONTACT_LABEL}</span>
+            </MaybeExternalLink>
+            。
+          </p>
         </Reveal>
       </div>
     </Section>

@@ -678,17 +678,46 @@ export class AiGateway {
     );
   }
 
+  // 固定价格调用必须在命中 provider 前预留全额。这里不能复用
+  // reserveCredits 的“余额不足时扣到 0”语义，否则低余额请求仍会烧外部成本。
+  async reserveFlat(ctx: TenantContext, credits: number): Promise<number> {
+    const amount = Math.max(0, Math.ceil(credits));
+    if (amount <= 0) return 0;
+    const reserved = await this.prisma.tenant.updateMany({
+      where: { id: ctx.tenantId, aiCredits: { gte: amount } },
+      data: { aiCredits: { decrement: amount } },
+    });
+    if (reserved.count !== 1) {
+      throw new HttpException('AI 额度不足,请联系充值', 402);
+    }
+    return amount;
+  }
+
+  async refundFlatReservation(ctx: TenantContext, credits: number): Promise<void> {
+    await this.refundReservation(ctx.tenantId, credits);
+  }
+
   // 按张计价的固定扣费(生图等):不走 token 公式。
-  // 调用前查额度(不足 → 402),原子结算:扣固定 credits + 记 AiUsage + AiCreditTxn。
-  // 由调用方先完成实际产出(如生图+存储)后再调本方法落账。
+  // 调用方先 reserveFlat 全额预留，再完成产出并用 reserved 原子结算；
+  // 结算会记 AiUsage + AiCreditTxn，失败则由调用方退还预留。
   async chargeFlat(
     ctx: TenantContext,
     feature: AiFeature,
     model: string,
     credits: number,
+    reserved = 0,
   ): Promise<AiRunUsage> {
     // 复用原子结算:固定 credits、tokens/cost=0(按张计价不走 token 公式)。
-    const settled = await this.settle(ctx, feature, model, 0, 0, credits, 0);
+    const settled = await this.settle(
+      ctx,
+      feature,
+      model,
+      0,
+      0,
+      credits,
+      0,
+      reserved,
+    );
     this.maybeAlertLowCredits(ctx.tenantId, settled.before, settled.after);
     return settled.usage;
   }

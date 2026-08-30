@@ -10,6 +10,7 @@
 ## 首次上线前
 
 1. 从 `.env.production.example` 建立密钥管理系统中的生产配置，不提交 `.env.production`。
+   模板内所有 `replace-*` 都是 fail-fast 占位值，任何一个未替换都会阻断生产启动。
 2. 将 `JWT_SECRET`、`METRICS_TOKEN`、平台初始密码和供应商密钥生成为独立随机值。
 3. 开启托管 PostgreSQL 自动备份与 PITR，并把备份复制到不同账号或区域。
 4. S3 bucket 开启版本控制、生命周期和最小权限；生产环境不允许回退到本地 `uploads/`。
@@ -70,7 +71,7 @@ curl -fsS -H "Authorization: Bearer $METRICS_TOKEN" https://api.example.com/metr
 
 - Prisma migration 只前进，不在生产执行 `migrate dev`、`db push` 或 `migrate reset`。
 - 使用 expand/contract：先增加可空列/新表并保持旧版本可运行，再发布双读/双写或回填，最后在后续版本删除旧结构。
-- 每次新增生产必需 migration 时，同步更新 `apps/api/src/common/observability/release.ts`、`.env.example`、`.env.production.example` 和部署配置中的 `REQUIRED_MIGRATION`。
+- 每次新增生产必需 migration 时，API `prebuild` 会从 `prisma/migrations` 自动生成 readiness 的迁移头；如部署显式设置 `REQUIRED_MIGRATION`，则仍需同步到新头。
 - 大表回填拆成可重入批次，不把长时间数据搬运塞进启动 migration。
 
 ## 回滚
@@ -100,7 +101,7 @@ sh scripts/ops/backup-postgres.sh
 
 ```sh
 ADMIN_DATABASE_URL="postgresql://backup_verifier:***@db:5432/postgres?sslmode=require" \
-REQUIRED_MIGRATION="20260820144500_add_content_revisions" \
+REQUIRED_MIGRATION="20260822010000_add_domain_txt_prevalidation" \
 sh scripts/ops/verify-postgres-backup.sh /var/backups/site-builder/sitebuilder-YYYYMMDDTHHMMSSZ.dump
 ```
 

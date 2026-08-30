@@ -13,7 +13,7 @@
 // 所以审阅区默认展示的是带出处标注的版本,而不是干净正文。
 
 import { useCallback, useEffect, useState } from "react";
-import { Card, Button, Badge, Input, Select, Field, EmptyState } from "@site-builder/ui";
+import { Card, Button, Badge, Input, Select, Field, EmptyState, Modal } from "@site-builder/ui";
 import type { BadgeTone } from "@site-builder/ui";
 import { api } from "@/lib/api";
 import type {
@@ -407,19 +407,26 @@ function ReviewPanel({
   const clean = topic.status === "PUBLISHED" || topic.status === "REJECTED";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 sm:p-8">
-      <Card className="w-full max-w-3xl p-0">
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-          <div className="min-w-0 space-y-1">
-            <h3 className="font-semibold text-text">{topic.title}</h3>
-            <p className="text-xs text-text-soft">来自客户在搜的「{topic.sourceQuery}」</p>
-          </div>
-          <Button variant="secondary" size="sm" onClick={onClose}>
-            关闭
-          </Button>
-        </div>
-
-        <div className="space-y-5 px-5 py-5">
+    <Modal
+      open
+      onClose={onClose}
+      size="xl"
+      title={topic.title}
+      description={`来自客户在搜的「${topic.sourceQuery}」`}
+      footer={
+        !clean && canEdit ? (
+          <>
+            <Button variant="secondary" disabled={busy} onClick={onReject}>
+              否决
+            </Button>
+            <Button disabled={busy} onClick={onApprove}>
+              {busy ? "发布中…" : "发布到网站"}
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      <div className="space-y-5">
           {/* 核验结论放在正文之前 —— 老板要先知道能不能信,再读内容。 */}
           {issues.length > 0 ? (
             <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/5 px-4 py-3">
@@ -475,20 +482,8 @@ function ReviewPanel({
               </ul>
             </details>
           )}
-        </div>
-
-        {!clean && canEdit && (
-          <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-4">
-            <Button variant="secondary" disabled={busy} onClick={onReject}>
-              否决
-            </Button>
-            <Button disabled={busy} onClick={onApprove}>
-              {busy ? "发布中…" : "发布到网站"}
-            </Button>
-          </div>
-        )}
-      </Card>
-    </div>
+      </div>
+    </Modal>
   );
 }
 

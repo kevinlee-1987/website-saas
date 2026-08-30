@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM node:20-bookworm-slim AS dependencies
+FROM node:22-bookworm-slim AS dependencies
 WORKDIR /app
 ENV CI=1
 COPY apps/web/package.json apps/web/package-lock.json ./apps/web/
@@ -10,10 +10,14 @@ COPY contracts ./contracts
 COPY packages ./packages
 COPY apps/web ./apps/web
 ARG NEXT_PUBLIC_API_BASE
+ARG NEXT_PUBLIC_DEMO_SITE_URL
+ARG NEXT_PUBLIC_CONTACT_URL
 ENV NEXT_PUBLIC_API_BASE=$NEXT_PUBLIC_API_BASE
+ENV NEXT_PUBLIC_DEMO_SITE_URL=$NEXT_PUBLIC_DEMO_SITE_URL
+ENV NEXT_PUBLIC_CONTACT_URL=$NEXT_PUBLIC_CONTACT_URL
 RUN npm --prefix apps/web run build
 
-FROM node:20-bookworm-slim AS production
+FROM node:22-bookworm-slim AS production
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3200
 COPY --from=builder /app/apps/web/.next/standalone ./

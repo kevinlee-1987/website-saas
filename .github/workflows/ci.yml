@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install deps (root + api)
         run: |
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install deps (root + web)
         run: |
           npm install
@@ -148,4 +148,6 @@ jobs:
           file: apps/web/Dockerfile
           build-args: |
             NEXT_PUBLIC_API_BASE=https://api.ci.invalid
+            NEXT_PUBLIC_DEMO_SITE_URL=https://demo.ci.invalid
+            NEXT_PUBLIC_CONTACT_URL=https://contact.ci.invalid
           push: false

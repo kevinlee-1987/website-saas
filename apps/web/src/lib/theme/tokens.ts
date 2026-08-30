@@ -23,13 +23,12 @@ const TOKEN_TO_CSSVAR: Record<string, string> = {
   bg: "--tenant-bg",
 };
 
-// FontId -> a FIXED, hardcoded font-family stack. The value references a next/font
-// CSS variable (--font-jakarta etc.) loaded in the /site layout, with safe generic
+// FontId -> a FIXED, hardcoded font-family stack. The value references a self-hosted
+// Fontsource CSS variable (--font-jakarta etc.) loaded at the root, with safe generic
 // fallbacks. Only enum members exist here; any other input never produces output.
 // Each var() carries an inner generic fallback so the whole custom property never
-// becomes "guaranteed-invalid" when the next/font variable is absent (e.g. in the
-// /admin live preview, where /site's next/font vars aren't mounted). That keeps the
-// serif-vs-sans distinction visible in preview, and uses the real webfont on /site.
+// becomes "guaranteed-invalid" if a font asset is unavailable. That keeps the
+// serif-vs-sans distinction visible while the bundled webfont loads.
 const FONT_STACK: Record<FontId, string> = {
   jakarta: "var(--font-jakarta, ui-sans-serif), ui-sans-serif, system-ui, sans-serif",
   inter: "var(--font-inter, ui-sans-serif), ui-sans-serif, system-ui, sans-serif",

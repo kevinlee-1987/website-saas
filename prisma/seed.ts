@@ -4,7 +4,9 @@
 // 依赖: npm i -D tsx ；npm i bcryptjs @prisma/client
 
 import { PrismaClient, Prisma } from '@prisma/client';
-import { entitlementSnapshot } from '../apps/api/src/billing/plans';
+// 直接读 contracts 源码(tsx 可编译 .ts):seed 在 CI 里先于 build:contracts 执行,
+// 走 apps/api 那份再导出会去找尚不存在的 contracts/dist。
+import { entitlementSnapshot } from '../contracts/plans';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();

@@ -1,5 +1,10 @@
 const BASE = process.env.API_BASE ?? 'http://localhost:3001';
 
+import { PrismaClient } from '@prisma/client';
+// 新开账号默认赠体验额度(TRIAL_AI_CREDITS,默认 1000);本用例要的是"余额低于单张生图定价"
+// 这个确定起点,所以开通后先把余额清零(充值接口只收正整数,没有扣减 API,只能走库)。
+const prisma = new PrismaClient();
+
 async function request(
   method: string,
   path: string,
@@ -50,6 +55,7 @@ async function main() {
     });
     assert('create low-credit tenant', created.status === 201, created);
     tenantId = created.json?.id;
+    await prisma.tenant.update({ where: { id: tenantId! }, data: { aiCredits: 0 } });
 
     const grant = await request('POST', `/platform/tenants/${tenantId}/ai-credits`, {
       token: adminToken,
@@ -83,7 +89,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

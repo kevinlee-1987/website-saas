@@ -250,11 +250,22 @@ export class SiteGenService {
       const summary = appliedLabel
         ? `已套用「${appliedLabel}」行业模板并生成草稿:${parts.join('、')}。模块/导航/版式已就位,可在后台编辑后发布。`
         : `已根据业务描述生成草稿:${parts.join('、')}。可在后台编辑后发布。`;
-      const partial = productsCreated < productCount || postsCreated < postCount || pagesCreated === 0 || !themeId;
-      if (partial) await this.gateway.refundUsage(ctx, usage.id);
+      // 蓝图套用成功即算"页面已就位":同一租户重复生成时既有页面按 slug 保留(已有不覆盖),
+      // pagesCreated 会是 0,但那不是失败。
+      const partial =
+        productsCreated < productCount || postsCreated < postCount || !themeId || (!appliedLabel && pagesCreated === 0);
+      const nothingDelivered = productsCreated === 0 && postsCreated === 0 && pagesCreated === 0 && !appliedLabel;
+      // 退款只在**什么都没建出来**时发生。"部分缺失"不退:产品/文章/页面/文案都已落库,
+      // 而缺的那部分多半是套餐上限或同名内容已存在 —— 若照样全额退,重复点"生成"就能
+      // 无限白拿 AI 产出(平台照付 provider 成本),这是安审确认过的计费绕过路径。
+      if (nothingDelivered) await this.gateway.refundUsage(ctx, usage.id);
       return { themeId, productsCreated, postsCreated, pagesCreated,
         status: partial ? 'partial' : 'complete',
-        warnings: partial ? ['部分内容未能创建，本次内容生成额度已退还。请检查已有草稿，避免重复生成。'] : [],
+        warnings: nothingDelivered
+          ? ['本次未能创建任何内容，额度已退还。请检查套餐额度或稍后重试。']
+          : partial
+            ? ['部分内容未能创建（可能已达套餐上限或同名内容已存在），已创建的草稿保留，本次按已生成内容计费。']
+            : [],
         summary: partial ? '部分生成完成：' + parts.join('、') + '。请检查已有草稿。' : summary,
       };
     } catch (error) {
@@ -1109,10 +1120,17 @@ export class SiteGenService {
       if (themeId) parts.push('1 个主题');
       const summary = `已按「${proposal.name}」方案生成草稿:${parts.join('、')}。可在后台编辑后发布。`;
       const partial = productsCreated < productCount || postsCreated < postCount || pagesCreated === 0 || !themeId;
-      if (partial) await this.gateway.refundUsage(ctx, usage.id);
+      // 主题来自方案 token 而非模型输出,不算"内容";退款只在产品/文章/页面一样都没建出来时发生,
+      // 理由同 generateSite:部分缺失(套餐上限 / 同名内容)若全额退,就成了可重复的白拿路径。
+      const nothingDelivered = productsCreated === 0 && postsCreated === 0 && pagesCreated === 0;
+      if (nothingDelivered) await this.gateway.refundUsage(ctx, usage.id);
       return { themeId, productsCreated, postsCreated, pagesCreated,
         status: partial ? 'partial' : 'complete',
-        warnings: partial ? ['部分内容未能创建，本次内容生成额度已退还。请检查已有草稿，避免重复生成。'] : [],
+        warnings: nothingDelivered
+          ? ['本次未能创建任何内容，额度已退还。请检查套餐额度或稍后重试。']
+          : partial
+            ? ['部分内容未能创建（可能已达套餐上限或同名内容已存在），已创建的草稿保留，本次按已生成内容计费。']
+            : [],
         summary: partial ? '部分生成完成：' + parts.join('、') + '。请检查已有草稿。' : summary,
       };
     } catch (error) {

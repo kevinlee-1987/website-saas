@@ -179,6 +179,35 @@ async function main() {
     Array.isArray(themes.json) && themes.json.some((t: any) => t.id === gen.json?.themeId),
   );
 
+  // 回归(安审 2026-09-16):同一租户再跑一次 —— 蓝图页面已存在按 slug 保留,pagesCreated=0,
+  // 但产品/文章照建。此前"部分完成即全额退款"会把这次的 site_gen 额度全退,
+  // 重复点生成就能无限白拿 AI 产出。现在:内容有落库就必须计费。
+  const balBeforeRepeat = await req('GET', '/admin/ai/balance', { token: ownerToken, slug: demoSlug });
+  const genAgain = await req('POST', '/admin/ai/generate-site', {
+    token: ownerToken,
+    slug: demoSlug,
+    body: { businessDesc: '一家做户外露营装备的跨境 B2B 工厂', productCount: 3, postCount: 2 },
+  });
+  const balAfterRepeat = await req('GET', '/admin/ai/balance', { token: ownerToken, slug: demoSlug });
+  check('重复 generate-site 200', genAgain.status === 200, genAgain.status);
+  check('重复 generate-site 仍建出产品', (genAgain.json?.productsCreated ?? 0) > 0, genAgain.json);
+  check(
+    '重复 generate-site 有内容落库就不退款(余额下降)',
+    (balAfterRepeat.json?.aiCredits ?? 0) < (balBeforeRepeat.json?.aiCredits ?? 0),
+    { before: balBeforeRepeat.json?.aiCredits, after: balAfterRepeat.json?.aiCredits, result: genAgain.json },
+  );
+  // 余额下降可能来自文案改写/配图这些单独计量的子调用;真正要盯的是主调用那条 site_gen
+  // 用量没有被 refundUsage 清成 0(usage 按时间倒序,最新一条 site_gen 即本次)。
+  const usageAfterRepeat = await req('GET', '/admin/ai/usage', { token: ownerToken, slug: demoSlug });
+  const latestSiteGen = (Array.isArray(usageAfterRepeat.json) ? usageAfterRepeat.json : []).find(
+    (u: any) => u.feature === 'site_gen',
+  );
+  check(
+    '重复 generate-site 的主调用用量未被退成 0',
+    !!latestSiteGen && latestSiteGen.creditsConsumed > 0,
+    latestSiteGen,
+  );
+
   // EDITOR 不可调 generate-site(需 ADMIN+)—— 这里用更低权限验证;
   // demo owner 是 OWNER,跳过角色降级测试(无 EDITOR 账号),仅验证 ADMIN+ 能调通(已上)。
 

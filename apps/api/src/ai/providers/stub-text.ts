@@ -61,7 +61,37 @@ export function buildStubText(system: string | undefined, prompt: string): strin
     }
     case 'site_gen': {
       // 返回与 service 期望一致的结构化整站 JSON(确定性,供本地/CI 跑通建资源链路)。
+      // 向导三步(brief / proposals / apply)各有自己的输出形态,service 侧
+      // validateSiteOutput 会按 step 硬校验 —— stub 必须按 META.step 分流,
+      // 否则本地/CI 永远走不到"校验通过"这条路,向导整条链路无从验证。
       const desc = meta.businessDesc ?? '示例业务';
+      const step: string = meta.step ?? 'generate';
+      if (step === 'brief') {
+        return JSON.stringify({
+          brief: `「${desc}」面向海外 B2B 采购商,主营定制化产品,强调交期与品质稳定。`,
+          questions: ['主要目标市场是哪些国家?', '偏好稳重还是现代的视觉风格?', '有无必须展示的资质认证?'],
+          suggestedName: '示例品牌',
+        });
+      }
+      if (step === 'proposals') {
+        const n = Math.min(Math.max(meta.count ?? 3, 2), 3);
+        const styles = [
+          { name: '现代极简', style: 'minimal', primary: '#2A4FDD', bg: '#FFFFFF', heroLayout: 'minimal', variantFamily: 'minimal' },
+          { name: '工业稳重', style: 'industrial', primary: '#1F2937', bg: '#F3F4F6', heroLayout: 'split', variantFamily: 'classic' },
+          { name: '活力鲜明', style: 'bold', primary: '#DC2626', bg: '#0F172A', heroLayout: 'fullbleed', variantFamily: 'bold' },
+        ];
+        return JSON.stringify({
+          proposals: styles.slice(0, n).map((s) => ({
+            name: s.name,
+            style: s.style,
+            description: `以「${s.name}」风格呈现「${desc}」的示例方案。`,
+            theme: { primary: s.primary, bg: s.bg, navLayout: 'left', heroLayout: s.heroLayout, cardLayout: 'soft', fontHead: 'inter', fontBody: 'inter', typeScale: 'normal', spacing: 'normal', radius: 8 },
+            variantFamily: s.variantFamily,
+            sampleHeadline: `${desc} —— 稳定交付的合作伙伴`,
+            structure: ['首页', '产品', '关于我们', '联系我们'],
+          })),
+        });
+      }
       const pc = Math.min(Math.max(meta.productCount ?? 3, 1), 8);
       const qc = Math.min(Math.max(meta.postCount ?? 2, 1), 5);
       const products = Array.from({ length: pc }, (_, i) => ({
@@ -84,10 +114,26 @@ export function buildStubText(system: string | undefined, prompt: string): strin
         excerpt: `关于「${desc}」的示例文章 ${i + 1} 摘要。`,
         content: `# 示例文章 ${i + 1}\n\n围绕「${desc}」生成的示例正文内容。`,
       }));
+      // apply 步骤还要编排 1 个首页(合法区块类型 + 变体,过 sanitizeBlocks)。
+      const pages =
+        step === 'apply'
+          ? [
+              {
+                title: 'Home',
+                slug: 'home',
+                blocks: [
+                  { type: 'hero', variant: 'split', props: { heading: `${desc}`, subheading: '稳定交付、可定制、支持小批量试单。', ctaLabel: '立即询价', ctaUrl: '/contact' } },
+                  { type: 'features', variant: 'grid-3', props: { heading: '为什么选择我们' } },
+                  { type: 'cta', variant: 'band', props: { heading: '获取报价', body: '留下需求,24 小时内回复。', buttonLabel: '联系我们', buttonUrl: '/contact' } },
+                ],
+              },
+            ]
+          : undefined;
       return JSON.stringify({
         theme: { primary: '#2A4FDD', bg: '#0F172A' },
         products,
         posts,
+        ...(pages ? { pages } : {}),
       });
     }
     case 'chat': {

@@ -116,7 +116,7 @@
   三项都不影响可用性(回退的是我们自己写的行业文案),但决定这个功能有没有价值。
 - [ ] 👤 **提醒邮件真发(第三期)** —— 配 `RESEND_API_KEY`,确认汇总邮件能实际送达
   (无 key 时只打日志,后台看起来一切正常)。
-- [ ] 👤 **边缘缓存清除** —— 配 `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ZONE_ID`
+- [ ] 👤 **边缘缓存清除** —— 配 `CF_API_TOKEN` + `CF_ZONE_ID`(与域名模块共用;要单独发最小权限 token 则设 `CDN_PURGE_TOKEN`)
   (token 只需 Zone.Cache Purge 权限),发布一次内容后确认边缘确实被清。
   不配是 no-op,表现为"客户发布后线上还是旧的"。
 - [ ] 👤 **内容审核真实 API** —— 配 `AI_MODERATION_API_KEY`(或复用 `OPENAI_API_KEY`),
@@ -206,7 +206,7 @@
   超时 4s(串在响应链路上),送审文本截断 4000 字。
   **上线待办**:配 key 后人工验一次真实调用(本地 `AI_FORCE_STUB=1` 下不打真实 API)。
 - **CDN purge 已接(2026-08-21)** —— 发布/改内容时投 `cache.cdn-purge` 任务清边缘缓存。
-  配 `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ZONE_ID` 生效,不配是 no-op(本地/CI 照常跑通)。
+  配 `CF_API_TOKEN` + `CF_ZONE_ID`(与域名模块共用;要单独发最小权限 token 则设 `CDN_PURGE_TOKEN`) 生效,不配是 no-op(本地/CI 照常跑通)。
   **按主机名清,绝不整站清** —— 所有客户站点跑在同一个 zone 上,
   整站 purge 会把其他所有租户的边缘缓存一起清掉,一个客户改一行字就让全平台回源。
   幂等键按分钟分桶:发布往往连着来(改标题、改正文、再发布),而 purge 接口有速率限制,

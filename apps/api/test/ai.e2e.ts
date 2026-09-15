@@ -6,6 +6,17 @@
 
 const BASE = process.env.API_BASE ?? 'http://localhost:3001';
 
+import { PrismaClient } from '@prisma/client';
+const prisma = new PrismaClient();
+
+// 人工开通的新账号默认赠一笔体验额度(tenant.service:TRIAL_AI_CREDITS,默认 1000)。
+// 额度不足 / 并发预留闸这类用例需要一个确定的 0 起点,所以先验证赠送到账,再直接把余额清零
+// (平台充值接口只收正整数,没有"扣到 0"的 API,这里只能走库)。
+const TRIAL_CREDITS = Number(process.env.TRIAL_AI_CREDITS ?? 1000);
+async function zeroCredits(tenantId: string): Promise<void> {
+  await prisma.tenant.update({ where: { id: tenantId }, data: { aiCredits: 0 } });
+}
+
 let pass = 0;
 let fail = 0;
 function check(name: string, cond: boolean, extra?: unknown) {
@@ -87,6 +98,15 @@ async function main() {
   const tenant2Id: string = create2.json?.id;
   const owner2Login = await login(`o-${slug2}@demo.com`, 'qapass12345');
   const owner2Token: string = owner2Login.json?.token;
+
+  console.log('=== 新开账号体验额度 ===');
+  const balTrial = await req('GET', '/admin/ai/balance', { token: owner2Token, slug: slug2 });
+  check(
+    `新开租户到账体验额度 ${TRIAL_CREDITS}`,
+    balTrial.status === 200 && balTrial.json?.aiCredits === TRIAL_CREDITS,
+    balTrial.json,
+  );
+  await zeroCredits(tenant2Id);
 
   console.log('=== 平台充值 ===');
   // 给 demo 充值 100 credits → balance 反映
@@ -182,20 +202,17 @@ async function main() {
   );
 
   console.log('=== 额度扣到 0 → 402 ===');
-  // 反复调用直到额度耗尽
-  let last402 = false;
-  for (let i = 0; i < 200; i++) {
-    const r = await req('POST', '/admin/ai/content', {
-      token: ownerToken,
-      slug: demoSlug,
-      body: { kind: 'article', brief: '耗尽额度测试 '.repeat(20) },
-    });
-    if (r.status === 402) {
-      last402 = true;
-      break;
-    }
-  }
-  check('额度耗尽后 → 402', last402);
+  // 直接把 demo 余额清零(stub 单次只扣 1~2 分,而前面套件可能已给 demo 充过上千分,
+  // 靠循环调用"烧到 0"既慢又不确定),然后一次调用必须在预留阶段被 402 拒。
+  await zeroCredits(demoId);
+  const drained = await req('POST', '/admin/ai/content', {
+    token: ownerToken,
+    slug: demoSlug,
+    body: { kind: 'article', brief: '耗尽额度测试 '.repeat(20) },
+  });
+  check('额度耗尽后 → 402', drained.status === 402, drained.status);
+  const balDrained = await req('GET', '/admin/ai/balance', { token: ownerToken, slug: demoSlug });
+  check('被拒调用不扣费(仍=0)', balDrained.json?.aiCredits === 0, balDrained.json);
 
   // 回归:并发预留闸(防成本泄漏)。余额此刻为 0 → 充一笔很小的额度,并发发多个昂贵调用。
   // 预留后余额远不足以让全部并发调用各扣一次 → 至少 1 个在预留阶段被 402 拒(不触达 provider),
@@ -245,7 +262,7 @@ async function main() {
   });
   check('跨租户查 balance → 403', crossTenant.status === 403, crossTenant.status);
 
-  // owner2 查自己租户余额(应为 0,隔离)
+  // owner2 查自己租户余额:开头清零后,demo 这边的充值/扣费/预留全程不该碰到它(仍为 0,隔离)
   const bal2 = await req('GET', '/admin/ai/balance', { token: owner2Token, slug: slug2 });
   check('第二租户余额隔离(=0)', bal2.status === 200 && (bal2.json?.aiCredits ?? -1) === 0, bal2.json);
 
@@ -257,7 +274,9 @@ async function main() {
   if (fail > 0) process.exitCode = 1;
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

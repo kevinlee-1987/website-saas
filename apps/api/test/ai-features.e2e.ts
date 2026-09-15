@@ -6,6 +6,14 @@
 
 const BASE = process.env.API_BASE ?? 'http://localhost:3001';
 
+import { PrismaClient } from '@prisma/client';
+const prisma = new PrismaClient();
+
+// 人工开通的新账号默认赠一笔体验额度(tenant.service:TRIAL_AI_CREDITS,默认 1000)。
+// 「额度不足」系列用例需要确定的 0 起点:先验证赠送到账,再直接把余额清零
+// (平台充值接口只收正整数,没有"扣到 0"的 API,这里只能走库)。
+const TRIAL_CREDITS = Number(process.env.TRIAL_AI_CREDITS ?? 1000);
+
 let pass = 0;
 let fail = 0;
 function check(name: string, cond: boolean, extra?: unknown) {
@@ -77,6 +85,14 @@ async function main() {
   const tenant2Id: string = create2.json?.id;
   const owner2Login = await login(`o-${slug2}@demo.com`, 'qapass12345');
   const owner2Token: string = owner2Login.json?.token;
+
+  const balTrial = await req('GET', '/admin/ai/balance', { token: owner2Token, slug: slug2 });
+  check(
+    `新开租户到账体验额度 ${TRIAL_CREDITS}`,
+    balTrial.status === 200 && balTrial.json?.aiCredits === TRIAL_CREDITS,
+    balTrial.json,
+  );
+  await prisma.tenant.update({ where: { id: tenant2Id }, data: { aiCredits: 0 } });
 
   // Anonymous storefront AI is opt-in for new sites.
   await req('PATCH', '/admin/site', {
@@ -305,7 +321,9 @@ async function main() {
   if (fail > 0) process.exitCode = 1;
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

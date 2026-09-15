@@ -296,26 +296,13 @@ async function main() {
 
   const ready = await waitReady(ownerToken, 'demo', assetId);
   check('转码完成 READY', ready?.derivativeStatus === 'READY', ready?.derivativeStatus);
-  const kinds = (ready?.derivatives ?? []).map((d: any) => d.kind).sort();
-  check('生成三档派生图', JSON.stringify(kinds) === JSON.stringify(['LARGE', 'MEDIUM', 'THUMB']), kinds);
+  // 媒体配额按「原图 × 4」预留空间,派生管线因此保证单张派生不超过原图字节数
+  // (media-quota.ts)。1px PNG 只有几十字节,任何一档 WebP 都比它大 → 三档全部跳过,
+  // 状态仍是 READY(管线正常走完),前台回退原图。三档生成的正向断言见下面的真实尺寸图。
   check(
-    '派生图统一 WebP',
-    (ready?.derivatives ?? []).every((d: any) => d.mimeType === 'image/webp'),
+    '微型图:派生图不得大于原图 → 三档全部跳过',
+    (ready?.derivatives ?? []).length === 0,
     ready?.derivatives,
-  );
-  check(
-    '不放大:原图 1px 宽,派生宽度不超过原宽',
-    (ready?.derivatives ?? []).every((d: any) => d.width <= 1),
-    ready?.derivatives,
-  );
-
-  const thumb = (ready?.derivatives ?? []).find((d: any) => d.kind === 'THUMB');
-  const thumbRes = await fetch(`${BASE}${thumb?.url}`);
-  check('派生图可直链取回 200', thumbRes.status === 200, thumbRes.status);
-  check(
-    '派生图带长缓存 immutable',
-    (thumbRes.headers.get('cache-control') ?? '').includes('immutable'),
-    thumbRes.headers.get('cache-control'),
   );
 
   console.log('=== 真实尺寸图:按档缩放且不放大 ===');
@@ -332,7 +319,27 @@ async function main() {
 
   const bigReady = await waitReady(ownerToken, 'demo', upBig.json?.id);
   check('转码完成 READY', bigReady?.derivativeStatus === 'READY', bigReady?.derivativeStatus);
+  const kinds = (bigReady?.derivatives ?? []).map((d: any) => d.kind).sort();
+  check('生成三档派生图', JSON.stringify(kinds) === JSON.stringify(['LARGE', 'MEDIUM', 'THUMB']), kinds);
+  check(
+    '派生图统一 WebP',
+    (bigReady?.derivatives ?? []).every((d: any) => d.mimeType === 'image/webp'),
+    bigReady?.derivatives,
+  );
+  check(
+    '每档派生图都不大于原图(配额预留的前提)',
+    (bigReady?.derivatives ?? []).every((d: any) => d.size <= (upBig.json?.size ?? 0)),
+    { derivatives: bigReady?.derivatives, origin: upBig.json?.size },
+  );
   const byKind = new Map((bigReady?.derivatives ?? []).map((d: any) => [d.kind, d]));
+  const thumb = byKind.get('THUMB') as any;
+  const thumbRes = await fetch(`${BASE}${thumb?.url ?? '/__missing_thumb__'}`);
+  check('派生图可直链取回 200', thumbRes.status === 200, thumbRes.status);
+  check(
+    '派生图带长缓存 immutable',
+    (thumbRes.headers.get('cache-control') ?? '').includes('immutable'),
+    thumbRes.headers.get('cache-control'),
+  );
   check('THUMB 宽 320', (byKind.get('THUMB') as any)?.width === 320, byKind.get('THUMB'));
   check('THUMB 等比高 160', (byKind.get('THUMB') as any)?.height === 160, byKind.get('THUMB'));
   check('MEDIUM 宽 800', (byKind.get('MEDIUM') as any)?.width === 800, byKind.get('MEDIUM'));

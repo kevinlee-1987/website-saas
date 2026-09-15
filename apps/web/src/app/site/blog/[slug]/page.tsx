@@ -12,6 +12,7 @@ import { BlockRenderer } from "@/components/site/blocks/BlockRenderer";
 import { resolveLayout } from "@/lib/theme/layout";
 import { st } from "@/lib/site/i18n";
 import { langParam, siteCanonical, type LangSearchParams } from "@/lib/site/list-meta";
+import { getMarketingAppBase, isMarketingTenantRequest } from "@/lib/marketing/blog-tenant";
 
 // lang 来自 ?lang= 查询串(前台切换器同步过来),命中译文时后端覆盖标题/摘要/正文。
 async function fetchPost(slug: string, lang?: string): Promise<PublicPostDetail | null> {
@@ -36,11 +37,19 @@ export async function generateMetadata({
   const resolvedSearchParams = await searchParams;
   const post = await fetchPost(slug, langParam(resolvedSearchParams));
   if (!post) return { title: "文章未找到" };
-  return metadataFromSeo(post.seo, {
+  const meta = metadataFromSeo(post.seo, {
     title: post.title,
     description: post.excerpt,
     canonicalUrl: await siteCanonical(`/site/blog/${slug}`),
   });
+  // 营销博客复用本租户的文章:租户站这份是重复内容,noindex 并把 canonical 指向根域 /blog/<slug>。
+  // MARKETING_TENANT_SLUG 未配置时 isMarketingTenantRequest 恒 false,下面不生效。
+  if (isMarketingTenantRequest((await headers()).get("host"))) {
+    meta.robots = { index: false, follow: true };
+    const base = getMarketingAppBase();
+    if (base) meta.alternates = { ...meta.alternates, canonical: `${base}/blog/${slug}` };
+  }
+  return meta;
 }
 
 export default async function BlogDetailPage({

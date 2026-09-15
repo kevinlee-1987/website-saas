@@ -201,6 +201,12 @@ import type {
   UpdateAutopilotDto,
   GrowthDigestDto,
   CreatePortalQuoteDto,
+  CreateSignupApplicationDto,
+  SignupApplicationReceipt,
+  SignupApplicationDto,
+  SignupApplicationStatus,
+  UpdateSignupApplicationDto,
+  ActivateSignupApplicationDto,
 } from "./types";
 import { LEAD_STAGES } from "./types";
 import {
@@ -1497,6 +1503,52 @@ let topups: TopupRequestDto[] = loadTopups();
 function saveTopups() {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(TOPUP_KEY, JSON.stringify(topups));
+}
+
+// 开通申请 mock 状态。公开提交进 PENDING; 平台标记联系 / 拒绝 / 开通(建租户回写 ACTIVATED)。
+const SIGNUP_KEY = "sb.mock.signups";
+
+function seedSignups(): SignupApplicationDto[] {
+  return [
+    {
+      id: "app_seed",
+      companyName: "东莞精工五金",
+      industry: "hardware",
+      businessDesc: "做不锈钢紧固件和 CNC 加工件,主要出口欧洲。",
+      contactName: "陈工",
+      email: "chen@jinggong-example.com",
+      phone: "13800138000",
+      wechat: "jinggong-chen",
+      planIntent: "pro",
+      status: "PENDING",
+      note: null,
+      tenantId: null,
+      tenantSlug: null,
+      reseller: null,
+      reviewedBy: null,
+      reviewedAt: null,
+      createdAt: new Date(Date.now() - 3600000).toISOString(),
+    },
+  ];
+}
+
+function loadSignups(): SignupApplicationDto[] {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(SIGNUP_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* fall through */
+    }
+  }
+  return seedSignups();
+}
+
+let signups: SignupApplicationDto[] = loadSignups();
+
+function saveSignups() {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(SIGNUP_KEY, JSON.stringify(signups));
 }
 
 
@@ -4244,6 +4296,109 @@ export const mockClient: ApiClient = {
     });
     saveTopups();
     return { ...(updated as TopupRequestDto) };
+  },
+
+  // ---- 引导注册 / 开通申请 ----
+  async createSignupApplication(dto: CreateSignupApplicationDto): Promise<SignupApplicationReceipt> {
+    await delay(260);
+    // 蜜罐命中: 静默丢弃, 但照样回一张"已收到"(机器人看不出差别)。
+    if (dto.website) return { id: rid("app"), status: "RECEIVED" };
+    if (!dto.companyName?.trim() || !dto.contactName?.trim() || !/^\S+@\S+\.\S+$/.test(dto.email ?? "")) {
+      throw new Error("请填写公司名、联系人和有效邮箱"); // mirror 400
+    }
+    const reseller = dto.ref
+      ? resellers.find((r) => r.slug === dto.ref && r.status === "ACTIVE")
+      : undefined;
+    const created: SignupApplicationDto = {
+      id: rid("app"),
+      companyName: dto.companyName.trim(),
+      industry: dto.industry,
+      businessDesc: dto.businessDesc?.trim() || null,
+      contactName: dto.contactName.trim(),
+      email: dto.email.trim().toLowerCase(),
+      phone: dto.phone?.trim() || null,
+      wechat: dto.wechat?.trim() || null,
+      planIntent: dto.planIntent ?? null,
+      status: "PENDING",
+      note: null,
+      tenantId: null,
+      tenantSlug: null,
+      reseller: reseller ? { id: reseller.id, slug: reseller.slug, name: reseller.name } : null,
+      reviewedBy: null,
+      reviewedAt: null,
+      createdAt: now(),
+    };
+    signups = [created, ...signups];
+    saveSignups();
+    return { id: created.id, status: "RECEIVED" };
+  },
+
+  async listSignupApplications(status?: SignupApplicationStatus): Promise<SignupApplicationDto[]> {
+    await delay(160);
+    return signups.filter((a) => !status || a.status === status).map((a) => ({ ...a }));
+  },
+
+  async getSignupApplication(id: string): Promise<SignupApplicationDto> {
+    await delay(120);
+    const found = signups.find((a) => a.id === id);
+    if (!found) throw new NotFoundError("申请不存在");
+    return { ...found };
+  },
+
+  async updateSignupApplication(id: string, dto: UpdateSignupApplicationDto): Promise<SignupApplicationDto> {
+    await delay(200);
+    const existing = signups.find((a) => a.id === id);
+    if (!existing) throw new NotFoundError("申请不存在");
+    if (existing.status === "ACTIVATED") throw new Error("已开通的申请不能再改状态"); // mirror 409
+    let updated: SignupApplicationDto | undefined;
+    signups = signups.map((a) => {
+      if (a.id !== id) return a;
+      updated = {
+        ...a,
+        status: dto.status ?? a.status,
+        note: dto.note !== undefined ? dto.note : a.note,
+        reviewedBy: currentSessionUserId(),
+        reviewedAt: now(),
+      };
+      return updated;
+    });
+    saveSignups();
+    return { ...(updated as SignupApplicationDto) };
+  },
+
+  async activateSignupApplication(id: string, dto: ActivateSignupApplicationDto): Promise<SignupApplicationDto> {
+    await delay(320);
+    const existing = signups.find((a) => a.id === id);
+    if (!existing) throw new NotFoundError("申请不存在");
+    if (existing.status === "ACTIVATED") throw new Error("该申请已开通"); // mirror 409
+    if (existing.status === "REJECTED") throw new Error("已拒绝的申请不能开通");
+    // ownerEmail 固定取申请邮箱, 与后端一致; 前端不传。
+    const tenant = await this.createTenant({
+      slug: dto.slug,
+      name: dto.name,
+      ownerEmail: existing.email,
+      ownerPassword: dto.ownerPassword,
+      plan: dto.plan ?? "free",
+      contactName: dto.contactName,
+      contactPhone: dto.contactPhone,
+      contactEmail: existing.email,
+    });
+    let updated: SignupApplicationDto | undefined;
+    signups = signups.map((a) => {
+      if (a.id !== id) return a;
+      updated = {
+        ...a,
+        status: "ACTIVATED",
+        note: dto.note !== undefined ? dto.note : a.note,
+        tenantId: tenant.id,
+        tenantSlug: tenant.slug,
+        reviewedBy: currentSessionUserId(),
+        reviewedAt: now(),
+      };
+      return updated;
+    });
+    saveSignups();
+    return { ...(updated as SignupApplicationDto) };
   },
 
   async grantAiCredits(tenantId: string, amount: number): Promise<AiBalanceDto> {

@@ -1,0 +1,62 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+
+// 营销站(根路径)统一的头尾:首页、定价、博客、注册、帮助共用同一套导航,
+// 改导航只改这里。租户站点有自己的 SiteShell,两者不混用。
+const NAV: { href: string; label: string; hide?: 'sm' | 'md' }[] = [
+  { href: '/showcase', label: '行业案例', hide: 'sm' },
+  { href: '/pricing', label: '定价' },
+  { href: '/blog', label: '博客', hide: 'md' },
+  { href: '/help', label: '开通与帮助', hide: 'md' },
+];
+
+export function MarketingHeader() {
+  return (
+    <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
+      <Link href="/" className="flex items-center gap-3 font-semibold">
+        <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-white">S</span>
+        Site Builder <span className="hidden font-normal text-text-soft sm:inline">/ 网站工作室</span>
+      </Link>
+      <nav aria-label="主导航" className="flex items-center gap-5 text-sm">
+        {NAV.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={item.hide === 'sm' ? 'hidden sm:block' : item.hide === 'md' ? 'hidden md:block' : undefined}
+          >
+            {item.label}
+          </Link>
+        ))}
+        <Link href="/login" className="hidden sm:block">登录</Link>
+        <Link href="/signup" className="public-button-secondary">免费申请开通</Link>
+      </nav>
+    </header>
+  );
+}
+
+export function MarketingFooter() {
+  return (
+    <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-5 px-6 py-10 text-sm text-text-soft">
+      <span>Site Builder Studio · 让业务清楚地呈现在网上</span>
+      <div className="flex flex-wrap gap-6">
+        <Link href="/pricing">定价</Link>
+        <Link href="/blog">博客</Link>
+        <Link href="/partners">服务商与白标合作</Link>
+        <Link href="/showcase/credits">素材来源</Link>
+        <Link href="/help">帮助与联系</Link>
+        <Link href="/legal/terms">服务条款</Link>
+        <Link href="/legal/privacy">隐私政策</Link>
+      </div>
+    </footer>
+  );
+}
+
+export function MarketingShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="builder-public min-h-screen">
+      <MarketingHeader />
+      <main>{children}</main>
+      <MarketingFooter />
+    </div>
+  );
+}

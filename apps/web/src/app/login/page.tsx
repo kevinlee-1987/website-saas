@@ -180,7 +180,7 @@ function LoginInner() {
               与
               <a href="/legal/privacy" className="mx-1 underline underline-offset-2 hover:text-text">隐私政策</a>
             </p>
-            <p className="text-center text-sm"><a className="text-brand underline" href="/help">申请开通 / 忘记密码 / 联系支持</a></p>
+            <p className="text-center text-sm"><a className="text-brand underline" href="/signup">还没有账号？免费申请开通</a><span className="mx-2 text-text-soft">·</span><a className="text-brand underline" href="/help">忘记密码 / 联系支持</a></p>
           </Card>
         </div>
       </div>

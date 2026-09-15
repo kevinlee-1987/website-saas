@@ -181,6 +181,35 @@
   给我主体信息即可替换,法务审定仍需人工。
 - [ ] 👤 **第 4 步余下:生产配置与灾备** —— 见下方「上线前必办」与 release-checklist 👤 项,均为环境侧动作。
 
+### 2026-09-16 营销站补全:引导注册 / 定价页 / 平台博客(Kevin 提出,Commander 有条件 GO)
+
+参考同行 ploy.ai(免费起步、按额度分档、推荐档高亮、对比表、FAQ)。**开通仍是人工**,注册页只收申请。
+
+- [x] **引导注册 `/signup`**:三步向导(业务 → 联系 → 套餐意向)+ 蜜罐 + 必勾条款;提交只落 `SignupApplication`
+  (不建 User/Tenant),同邮箱 PENDING 去重返回同一申请号,响应不区分新/重复;`?ref=<经销商 slug>` 解析成
+  `resellerId`(只认 ACTIVE);申请人确认邮件 + 平台通知(`SIGNUP_NOTIFY_EMAIL ?? PLATFORM_ADMIN_EMAIL`,都空则跳过),
+  邮件不出现价格。`ip` 只用于防滥用,不进任何 DTO。
+- [x] **平台「开通申请」`/platform/applications`**(SUPER_ADMIN/SALES/BILLING):页签、备注、标记已联系、拒绝、
+  「开通」(仅 SUPER_ADMIN/SALES)= 预填建租户表单 + 前端生成 16 位初始口令 → `POST .../activate` 建租户并回写
+  ACTIVATED+tenantId;ACTIVATED 只能由这条路径写入;slug 冲突但 OWNER 邮箱=申请邮箱时视为上次已建成、只回写。
+  专属 e2e 48/48。
+- [x] **定价页 `/pricing`**:单一真值 `contracts/commercial-pricing.ts` 的 `SITE_PLANS`(体验 ¥0 / 专业 ¥699 推荐 /
+  企业 面议,**占位,待 Kevin 拍板**);权益对比表从 `contracts/plans.ts` 的 `PLAN_CATALOG` 取(已从 api 搬进 contracts,
+  api 侧再导出);AI 资源包沿用 `MANUAL_CREDIT_PACKAGES`;FAQ 明示人工开通、不绑卡、失败不计费、在线支付规划中。
+  单测锁住"页面里所有 ¥ 数字都来自契约"与"卖点数字与权益真值一致"。
+- [x] **平台博客 `/blog`、`/blog/[slug]`**:复用租户博客——由 Kevin 手工开通一个平台自有租户,`MARKETING_TENANT_SLUG`
+  指向它;slug 只来自 env,不接受 query/host;env 未配或取数失败一律空态不 500;租户子域名的博客页对该租户加
+  noindex + canonical 指根域,防重复内容。3 篇首发文章在 `docs/marketing-blog/`,`npm run marketing:import-posts`
+  只建草稿。**没有营销根域 sitemap**(与租户按 Host 的 sitemap 打架,另立任务)。
+- [x] 导航统一到 `components/marketing/MarketingShell.tsx`(行业案例 / 定价 / 博客 / 开通与帮助 / 登录 / 免费申请开通);
+  登录页与帮助页加注册入口。
+- [ ] 👤 **Kevin 待办**:① 拍板定价数字(`SITE_PLANS`;pro 内部 USD 99 与对外 ¥699 要么一致要么同步改
+  `monthlyPriceCents`);② `/partners` 的渠道价里有一档也叫「专业」¥899,与 `/pricing` 的「专业」¥699 同名不同价,
+  建议改名(如「渠道专业包」)或统一;③ 生产开通 platform-blog 租户并配 `MARKETING_TENANT_SLUG` / `MARKETING_TENANT_HOST`,
+  跑导入脚本后逐篇审、配封面、发布;④ 配 `SIGNUP_NOTIFY_EMAIL`;⑤ 隐私政策真实文案(注册页采集 PII,阻塞项)。
+- [ ] 后续:营销根域 sitemap/robots(按 Host 分流);第二阶段"人工选题 + AI 写"直接用内容自动化的选题/审批流,
+  但平台租户没有产品/公司资料,事实清单需要一份"平台事实"来源。
+
 ## 现状快照（记忆 / 交接）
 
 **定位**：两层白标转售 + AI 按量计费的 **B2B 展示 + 询价**建站底座（不做购物车/在线支付）。

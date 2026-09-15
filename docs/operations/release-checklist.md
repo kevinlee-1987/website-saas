@@ -81,7 +81,8 @@
       已在临时库实测(生产模式 demoUser=0 / tenants=0;非生产照旧完整)。
 - [ ] 👤 反代限流设 `TRUST_PROXY=1`
 - [ ] 👤 告警接收人、升级路径、值班表落实(仓库里的规则文件 ≠ 告警已送达)
-- [ ] 👤 定价数字敲定(营销页当前为建议价)
+- [ ] 👤 **定价数字敲定 —— 阻塞项**:`/pricing` 与 `/signup` 读 `contracts/commercial-pricing.ts` 的 `SITE_PLANS`(占位 ¥0 / ¥699 / 面议),改一处即可;pro 内部口径是 `contracts/plans.ts` 的 USD 99,对外若不取 ¥699 须同步改 `monthlyPriceCents`,否则接支付时有两套 pro 价
+- [ ] 👤 **隐私政策真实文案 —— 阻塞项**:`/signup` 采集 PII 并链接 `/legal/privacy`,占位版不能随注册页一起上线
 
 ## 7.5 增长模块联调(部署到服务器后做)
 

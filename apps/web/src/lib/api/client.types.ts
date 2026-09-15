@@ -193,6 +193,13 @@ import type {
   UpdateAutopilotDto,
   GrowthDigestDto,
   CreatePortalQuoteDto,
+  // 引导注册 / 开通申请
+  CreateSignupApplicationDto,
+  SignupApplicationReceipt,
+  SignupApplicationDto,
+  SignupApplicationStatus,
+  UpdateSignupApplicationDto,
+  ActivateSignupApplicationDto,
 } from "./types";
 
 export interface PublicListQuery {
@@ -498,6 +505,15 @@ export interface ApiClient {
   platformListTopupRequests(status?: TopupStatus): Promise<TopupRequestDto[]>;
   // 平台: 审批一笔申请 (批准发放/拒绝); 成功后返回更新后的 TopupRequestDto
   reviewTopupRequest(id: string, dto: ReviewTopupDto): Promise<TopupRequestDto>;
+
+  // ---- 引导注册 / 开通申请 (signup.contract) ----
+  // 公开提交: 匿名, 不带 Authorization 也不带租户头(申请单是平台级的, 不属于任何租户)。
+  createSignupApplication(dto: CreateSignupApplicationDto): Promise<SignupApplicationReceipt>;
+  // 平台审批 (SUPER_ADMIN/SALES/BILLING; platform token, no slug); 开通仅 SUPER_ADMIN/SALES。
+  listSignupApplications(status?: SignupApplicationStatus): Promise<SignupApplicationDto[]>;
+  getSignupApplication(id: string): Promise<SignupApplicationDto>;
+  updateSignupApplication(id: string, dto: UpdateSignupApplicationDto): Promise<SignupApplicationDto>;
+  activateSignupApplication(id: string, dto: ActivateSignupApplicationDto): Promise<SignupApplicationDto>;
 
   // ---- AI 充值 (platform SUPER_ADMIN / SALES; platform token, no slug) ----
   grantAiCredits(tenantId: string, amount: number): Promise<AiBalanceDto>;

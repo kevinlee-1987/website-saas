@@ -64,6 +64,7 @@ model Tenant {
   mediaAssets      MediaAsset[]
   mediaDerivatives MediaDerivative[]
   topupRequests    CreditTopupRequest[]
+  signupApplications SignupApplication[]
   customerGroups   CustomerGroup[]
   customers        Customer[]
   priceTiers       PriceTier[]
@@ -241,6 +242,7 @@ model Reseller {
 
   memberships ResellerMembership[]
   tenants     Tenant[]
+  signupApplications SignupApplication[]
 
   @@index([status])
 }
@@ -471,6 +473,44 @@ model CreditTopupRequest {
 enum TopupStatus {
   PENDING
   APPROVED
+  REJECTED
+}
+
+// ============================================================
+// 引导注册(开通申请):匿名提交,平台人工联系/开通。不建 User / Tenant,只落申请单。
+// ip 只用于防滥用排查,绝不进 DTO / 列表。
+// ============================================================
+model SignupApplication {
+  id           String                  @id @default(cuid())
+  companyName  String
+  industry     String
+  businessDesc String?
+  contactName  String
+  email        String
+  phone        String?
+  wechat       String?
+  planIntent   String? // 只存套餐 key,不存价
+  status       SignupApplicationStatus @default(PENDING)
+  note         String?
+  tenantId     String?
+  resellerId   String?
+  reviewedBy   String? // 处理人 PlatformAdmin id
+  reviewedAt   DateTime?
+  ip           String?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  tenant   Tenant?   @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  reseller Reseller? @relation(fields: [resellerId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+enum SignupApplicationStatus {
+  PENDING
+  CONTACTED
+  ACTIVATED
   REJECTED
 }
 

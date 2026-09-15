@@ -23,6 +23,7 @@ import { GrowthModule } from './growth/growth.module';
 import { FormModule } from './form/form.module';
 import { ComplianceModule } from './compliance/compliance.module';
 import { ResellerModule } from './reseller/reseller.module';
+import { SignupModule } from './signup/signup.module';
 import { BillingModule } from './billing/billing.module';
 import { TenantResolveMiddleware } from './tenant/tenant-resolve.middleware';
 import { PayloadGuardMiddleware } from './common/payload-guard.middleware';
@@ -66,6 +67,7 @@ import { ContentRevisionModule } from './content-revision/content-revision.modul
     GrowthModule,
     ComplianceModule,
     ResellerModule,
+    SignupModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

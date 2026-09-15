@@ -191,6 +191,12 @@ import type {
   UpdateAutopilotDto,
   GrowthDigestDto,
   CreatePortalQuoteDto,
+  CreateSignupApplicationDto,
+  SignupApplicationReceipt,
+  SignupApplicationDto,
+  SignupApplicationStatus,
+  UpdateSignupApplicationDto,
+  ActivateSignupApplicationDto,
 } from "./types";
 
 // Thrown on HTTP 404 so detail pages can map it to Next's notFound().
@@ -316,6 +322,18 @@ async function publicRequest<T>(
       ...(options.clientIp ? { "x-forwarded-for": options.clientIp } : {}),
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    cache: "no-store",
+  });
+  return unwrap<T>(res);
+}
+
+// 平台级匿名提交(开通申请):既无 Authorization 也无 X-Tenant-Slug / X-Site-Host。
+// 它不是租户接口,带了租户头反而会被当成某站点的请求。
+async function anonymousPost<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
     cache: "no-store",
   });
   return unwrap<T>(res);
@@ -1006,6 +1024,29 @@ export const realClient: ApiClient = {
     ),
   reviewTopupRequest: (id: string, dto: ReviewTopupDto) =>
     request<TopupRequestDto>(`/platform/topup-requests/${id}/review`, {
+      method: "POST",
+      body: dto,
+      platform: true,
+    }),
+
+  // ---- 引导注册 / 开通申请 ----
+  createSignupApplication: (dto: CreateSignupApplicationDto) =>
+    anonymousPost<SignupApplicationReceipt>("/public/signup-applications", dto),
+  listSignupApplications: (status?: SignupApplicationStatus) =>
+    request<SignupApplicationDto[]>(
+      `/platform/signup-applications${status ? `?status=${status}` : ""}`,
+      { platform: true },
+    ),
+  getSignupApplication: (id: string) =>
+    request<SignupApplicationDto>(`/platform/signup-applications/${id}`, { platform: true }),
+  updateSignupApplication: (id: string, dto: UpdateSignupApplicationDto) =>
+    request<SignupApplicationDto>(`/platform/signup-applications/${id}`, {
+      method: "PATCH",
+      body: dto,
+      platform: true,
+    }),
+  activateSignupApplication: (id: string, dto: ActivateSignupApplicationDto) =>
+    request<SignupApplicationDto>(`/platform/signup-applications/${id}/activate`, {
       method: "POST",
       body: dto,
       platform: true,

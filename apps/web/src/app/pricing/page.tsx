@@ -1,0 +1,185 @@
+// TODO(Kevin): 定价未敲定,数字只在 contracts/commercial-pricing.ts 的 SITE_PLANS 改。
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { MANUAL_CREDIT_PACKAGES, SITE_PLANS, type SitePlanTier } from '@contracts/commercial-pricing';
+import { PLAN_CATALOG } from '@contracts/plans';
+import type { EntitlementSnapshot } from '@contracts/tenant.contract';
+import { MarketingShell } from '@/components/marketing/MarketingShell';
+
+export const metadata: Metadata = {
+  title: '定价',
+  description: '体验版免费,专业版按月参考价,企业版面议。开通采用人工确认,不绑卡,不会自动扣款;AI 生成按额度扣减,额度按资源包购买。',
+};
+
+const RMB = (n: number) => `¥${n.toLocaleString('en-US')}`;
+
+// 对比表行:每个数字都从 PLAN_CATALOG 取,页面不手抄限额。
+const COMPARE_ROWS: { label: string; key: keyof EntitlementSnapshot }[] = [
+  { label: '成员数', key: 'members' },
+  { label: '自定义域名', key: 'customDomains' },
+  { label: '产品数', key: 'products' },
+  { label: '页面数', key: 'pages' },
+  { label: '表单数', key: 'forms' },
+  { label: '前台 AI 客服问答', key: 'publicAi' },
+];
+
+function entitlementText(value: number | boolean) {
+  if (typeof value === 'boolean') return value ? '支持' : '不支持';
+  if (value === -1) return '不限';
+  return value.toLocaleString('en-US');
+}
+
+const FAQ: { q: string; a: string }[] = [
+  { q: '需要绑卡吗?', a: '不需要。开通由服务人员人工确认,套餐和金额确认后再付款,系统不会自动扣款。' },
+  { q: '体验版能用多久?', a: '体验版的服务期由服务人员在开通时确认。之后升级到专业版或企业版,站点内容、产品和页面都会保留,不会丢数据。' },
+  { q: 'AI 额度怎么算?', a: 'AI 生成按调用消耗额度,失败的调用不计费。额度按资源包购买,由服务人员开通后计入账户。' },
+  { q: '怎么升级套餐?', a: '联系服务人员说明目标套餐,确认报价后付款,当月按约定处理开通。' },
+  { q: '企业版包含什么?', a: '成员、产品、页面、域名不限量,配备专属服务人员协助开通,并支持经销商后台与白标合作,按需求报价。' },
+  { q: '以后能在线支付吗?', a: '目前采用人工收款。在线支付在规划中,暂不承诺上线时间。' },
+];
+
+function PriceLine({ plan }: { plan: SitePlanTier }) {
+  const price = plan.refPriceRmbMonthly;
+  if (price === null) {
+    return <p className="mt-6 text-3xl font-semibold">面议</p>;
+  }
+  return (
+    <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
+      <span className="text-4xl font-semibold">{RMB(price)}</span>
+      {price > 0 ? <span className="text-text-soft">/ 月</span> : null}
+      <span className="text-xs text-text-soft">参考价</span>
+      {plan.annualDiscount !== null ? (
+        <span className="text-xs text-text-soft">年付 {Math.round(plan.annualDiscount * 10)} 折</span>
+      ) : null}
+    </p>
+  );
+}
+
+function PlanCard({ plan }: { plan: SitePlanTier }) {
+  const recommended = plan.recommended === true;
+  return (
+    <article
+      className={
+        recommended
+          ? 'relative flex flex-col rounded-2xl border-2 border-brand bg-white p-7 shadow-lg'
+          : 'flex flex-col rounded-2xl border border-border bg-white p-7'
+      }
+    >
+      {recommended ? (
+        <span className="absolute -top-3 left-7 rounded-full bg-brand px-3 py-1 text-xs font-medium text-white">最受欢迎</span>
+      ) : null}
+      <h2 className="text-xl font-semibold">{plan.name}</h2>
+      <p className="mt-2 text-sm leading-6 text-text-soft">{plan.tagline}</p>
+      <PriceLine plan={plan} />
+      <ul className="mt-6 flex-1 space-y-3 text-sm leading-6">
+        {plan.highlights.map((item) => (
+          <li key={item} className="flex gap-2">
+            <span aria-hidden className="text-brand">✓</span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <Link href={`/signup?plan=${plan.key}`} className={recommended ? 'public-button mt-8 w-full' : 'public-button-secondary mt-8 w-full'}>
+        {plan.cta}
+      </Link>
+    </article>
+  );
+}
+
+export default function PricingPage() {
+  return (
+    <MarketingShell>
+      <section className="mx-auto max-w-7xl px-6 pb-12 pt-10 lg:pt-16">
+        <p className="mb-5 text-sm font-medium text-brand">定价</p>
+        <h1 className="max-w-2xl text-[clamp(2rem,4vw,3.5rem)] font-semibold leading-[1.23]">按你的阶段选套餐</h1>
+        <p className="mt-6 max-w-2xl text-base leading-8 text-text-soft">参考价，实际以服务人员确认的报价为准。开通采用人工确认，不绑卡，不会自动扣款。</p>
+      </section>
+
+      <section aria-label="套餐" className="mx-auto max-w-7xl px-6 pb-16">
+        <div className="grid gap-6 pt-3 md:grid-cols-3">
+          {SITE_PLANS.map((plan) => (
+            <PlanCard key={plan.key} plan={plan} />
+          ))}
+        </div>
+      </section>
+
+      <section aria-label="套餐对比" className="border-y border-border bg-white py-16">
+        <div className="mx-auto max-w-7xl px-6">
+          <h2 className="text-3xl font-semibold">三档能做什么</h2>
+          <p className="mt-3 text-sm text-text-soft">限额与后台实际生效的套餐边界一致。</p>
+          <div className="mt-8 overflow-x-auto rounded-2xl border border-border">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <thead className="bg-surface-2">
+                <tr>
+                  <th scope="col" className="px-5 py-4 font-medium text-text-soft">权益</th>
+                  {SITE_PLANS.map((plan) => (
+                    <th key={plan.key} scope="col" className="px-5 py-4 font-semibold">{plan.name}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARE_ROWS.map((row) => (
+                  <tr key={row.key} className="border-t border-border">
+                    <th scope="row" className="px-5 py-4 font-normal text-text-soft">{row.label}</th>
+                    {SITE_PLANS.map((plan) => (
+                      <td key={plan.key} className="px-5 py-4 tabular-nums">{entitlementText(PLAN_CATALOG[plan.key].entitlements[row.key])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="AI 资源包" className="mx-auto max-w-7xl px-6 py-16">
+        <div className="max-w-2xl">
+          <h2 className="text-3xl font-semibold">AI 资源包</h2>
+          <p className="mt-4 leading-7 text-text-soft">AI 生成按额度扣减，失败的调用不计费；额度按资源包购买，由服务人员开通。</p>
+        </div>
+        <div className="mt-8 grid gap-5 sm:grid-cols-3">
+          {MANUAL_CREDIT_PACKAGES.map((pack) => (
+            <div key={pack.id} className="rounded-2xl bg-surface-2 p-6">
+              <p className="text-sm font-medium text-text-soft">{pack.label}</p>
+              <p className="mt-3 text-3xl font-semibold tabular-nums">{pack.credits.toLocaleString('en-US')}<span className="ml-1 text-base font-normal text-text-soft">额度</span></p>
+              <p className="mt-2 text-sm text-text-soft">{RMB(pack.refPriceRmb)} 参考价</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section aria-label="常见问题" className="border-t border-border bg-white py-16">
+        <div className="mx-auto grid max-w-7xl gap-10 px-6 md:grid-cols-[0.6fr_1.4fr]">
+          <div>
+            <h2 className="text-3xl font-semibold">常见问题</h2>
+            <p className="mt-3 text-sm leading-6 text-text-soft">没找到答案？<Link href="/help" className="underline underline-offset-2">去看开通与帮助</Link>。</p>
+          </div>
+          <div className="divide-y divide-border">
+            {FAQ.map((item) => (
+              <details key={item.q} className="group py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+                  {item.q}
+                  <span aria-hidden className="text-text-soft transition group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-3 text-sm leading-7 text-text-soft">{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="contact" className="mx-6 my-16 rounded-2xl bg-brand px-6 py-14 text-white sm:mx-auto sm:max-w-7xl sm:px-12">
+        <div className="flex flex-wrap items-center justify-between gap-8">
+          <div>
+            <h2 className="text-3xl font-semibold leading-snug">先从体验版开始。</h2>
+            <p className="mt-4 max-w-xl leading-7 text-white/80">开通采用人工确认。套餐、额度和服务时间确认后再付款，不会自动扣款。</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/signup" className="inline-flex min-h-12 items-center rounded-lg bg-white px-6 font-medium text-brand">免费申请开通 ↗</Link>
+            <Link href="/help" className="inline-flex min-h-12 items-center rounded-lg border border-white/40 px-6 font-medium text-white">查看开通方式</Link>
+          </div>
+        </div>
+      </section>
+    </MarketingShell>
+  );
+}

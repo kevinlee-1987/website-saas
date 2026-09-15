@@ -386,3 +386,14 @@ export type {
   DigestMoverDto,
   GrowthDigestDto,
 } from "@contracts/growth-digest.contract";
+
+// ---- 引导注册 / 开通申请 (signup.contract):公开提交 + 平台人工审批 ----
+export type {
+  SignupApplicationStatus,
+  CreateSignupApplicationDto,
+  SignupApplicationReceipt,
+  SignupApplicationDto,
+  UpdateSignupApplicationDto,
+  ActivateSignupApplicationDto,
+} from "@contracts/signup.contract";
+export { SIGNUP_APPLICATION_STATUSES } from "@contracts/signup.contract";

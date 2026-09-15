@@ -17,6 +17,8 @@ export const PLATFORM_NAV: PlatformNavItem[] = [
   { href: "/platform/subscriptions", label: "订阅与权益", icon: "subscriptions", roles: ["SUPER_ADMIN", "BILLING", "SUPPORT", "SALES"] },
   // 用量报表: SUPER_ADMIN + BILLING (收入/成本视角对账面角色开放, 不止超管)。
   { href: "/platform/ai-report", label: "用量报表", icon: "report", roles: ["SUPER_ADMIN", "BILLING"] },
+  // 开通申请(引导注册)审批: SUPER_ADMIN / SALES / BILLING (镜像后端 GET /platform/signup-applications)。
+  { href: "/platform/applications", label: "开通申请", icon: "signup", roles: ["SUPER_ADMIN", "SALES", "BILLING"] },
   // 充值申请审批: SUPER_ADMIN / SALES / BILLING (镜像后端 GET /platform/topup-requests)。
   { href: "/platform/topup-requests", label: "充值申请", icon: "topup", roles: ["SUPER_ADMIN", "SALES", "BILLING"] },
   { href: "/platform/templates", label: "模板上下架", icon: "templates", roles: ["SUPER_ADMIN"] },
@@ -52,6 +54,8 @@ export const PLATFORM_ICONS: Record<string, string> = {
     "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
   // stacked layers — Search Console 账号分片池。
   gscPool: "M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5",
+  // user-plus — 开通申请(引导注册)审批。
+  signup: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6",
   // wallet / topup — 充值申请审批。
   topup: "M3 7h18v12H3zM3 7l3-4h12l3 4M16 13h2",
   // code brackets — 可复用自定义 HTML 模板库。

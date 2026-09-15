@@ -45,6 +45,17 @@ export type {
   MediaAssetDto,
 } from '../../../../contracts/dist/blog.contract';
 
+export type {
+  SignupApplicationStatus,
+  CreateSignupApplicationDto as CreateSignupApplicationInput,
+  SignupApplicationReceipt,
+  SignupApplicationDto,
+  UpdateSignupApplicationDto as UpdateSignupApplicationInput,
+  ActivateSignupApplicationDto as ActivateSignupApplicationInput,
+} from '../../../../contracts/dist/signup.contract';
+
+export { SIGNUP_APPLICATION_STATUSES } from '../../../../contracts/dist/signup.contract';
+
 import type {
   PlatformRole,
   TenantRole,

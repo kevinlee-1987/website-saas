@@ -11,10 +11,13 @@ import type {
   SubscriptionDto,
   SubscriptionStatus,
   TenantPlan,
+  ManualBillingInput,
+  ManualBillingRecord,
 } from '../common/contract.types';
 import type { UpdateSubscriptionDto } from './dto';
 import { EntitlementService } from './entitlement.service';
 import { entitlementSnapshot, isTenantPlan, PLAN_CATALOG } from './plans';
+import { validateManualBilling, assertRefundLimit, normalizeManualBilling } from './manual-billing';
 
 const STATUS_TRANSITIONS: Record<SubscriptionStatus, SubscriptionStatus[]> = {
   TRIALING: ['ACTIVE', 'PAST_DUE', 'SUSPENDED', 'CANCELED', 'EXPIRED'],
@@ -72,15 +75,21 @@ export class BillingService {
     dto: UpdateSubscriptionDto,
     actorId: string,
   ): Promise<SubscriptionDto> {
-    if (!dto.planKey && !dto.status) {
+    if (!dto.planKey && !dto.status && !dto.manual && dto.cancelAtPeriodEnd === undefined) {
       throw new BadRequestException('planKey 与 status 至少提供一个');
     }
+    dto = { ...dto, ...(dto.manual && { manual: normalizeManualBilling(dto.manual) }) };
+    const nextStatus = dto.manual?.action === 'RECEIPT' ? 'ACTIVE'
+      : dto.manual?.action === 'CANCEL' && !dto.cancelAtPeriodEnd ? 'CANCELED' : dto.status;
     const fingerprint = JSON.stringify({
       tenantId,
       planKey: dto.planKey ?? null,
-      status: dto.status ?? null,
+      status: nextStatus ?? null,
+      manual: dto.manual ?? null,
+      cancelAtPeriodEnd: dto.cancelAtPeriodEnd ?? null,
     });
 
+    for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const subscription = await this.prisma.$transaction(async (tx) => {
         const tenant = await tx.tenant.findUnique({ where: { id: tenantId }, select: { id: true } });
@@ -98,17 +107,52 @@ export class BillingService {
           return current;
         }
 
+        if (dto.manual) validateManualBilling(dto.manual);
+        if (dto.manual?.action === 'RECEIPT' && ((dto.status && dto.status !== 'ACTIVE') || dto.cancelAtPeriodEnd)) {
+          throw new BadRequestException('确认收款开通时状态必须为 ACTIVE，且不能同时取消');
+        }
+        if (dto.manual?.action === 'CANCEL' && dto.status && dto.status !== (dto.cancelAtPeriodEnd ? current.status : 'CANCELED')) {
+          throw new BadRequestException('取消方式与订阅状态冲突');
+        }
+        if (dto.cancelAtPeriodEnd && (!current.currentPeriodEnd || current.currentPeriodEnd.getTime() <= Date.now() ||
+          !['ACTIVE', 'PAST_DUE'].includes(current.status) || (nextStatus && nextStatus !== current.status))) {
+          throw new BadRequestException('只有具有未来到期日的有效订阅可以选择到期取消');
+        }
+        if (dto.manual) {
+          const records = await tx.subscriptionEvent.findMany({
+            where: { subscriptionId: current.id, type: { in: ['MANUAL_RECEIPT', 'MANUAL_REFUND', 'MANUAL_CANCEL'] } },
+          });
+          if (dto.manual.reference) {
+            // A single external transfer cannot activate two tenants. Serializable
+            // isolation also protects this predicate from concurrent inserts.
+            const duplicate = await tx.subscriptionEvent.findFirst({ where: {
+              type: `MANUAL_${dto.manual.action}`,
+              AND: [
+                { metadata: { path: ['reference'], equals: dto.manual.reference } },
+                { metadata: { path: ['currency'], equals: dto.manual.currency! } },
+              ],
+            } });
+            if (duplicate) throw new ConflictException('此外部流水号已登记，请检查现有记录');
+          }
+          if (dto.manual.action === 'REFUND') {
+            const receipt = records.find((row) => row.id === dto.manual!.receiptId)?.metadata as unknown as ManualBillingInput | undefined;
+            const refunds = records.map((row) => row.metadata as unknown as ManualBillingInput)
+              .filter((row) => row?.action === 'REFUND' && row.receiptId === dto.manual!.receiptId);
+            assertRefundLimit(receipt, refunds, dto.manual);
+          }
+        }
+
         if (
-          dto.status &&
-          dto.status !== current.status &&
-          !STATUS_TRANSITIONS[current.status].includes(dto.status)
+          nextStatus &&
+          nextStatus !== current.status &&
+          !STATUS_TRANSITIONS[current.status].includes(nextStatus)
         ) {
           throw new ConflictException(
-            `订阅状态不能从 ${current.status} 变更为 ${dto.status}`,
+            `订阅状态不能从 ${current.status} 变更为 ${nextStatus}`,
           );
         }
 
-        const lifecycleData = this.lifecycleData(current.status, dto.status);
+        const lifecycleData = this.lifecycleData(current.status, nextStatus);
 
         const updated = await tx.subscription.update({
           where: { id: current.id },
@@ -117,8 +161,15 @@ export class BillingService {
               planKey: dto.planKey,
               entitlements: entitlementSnapshot(dto.planKey) as unknown as Prisma.InputJsonValue,
             }),
-            ...(dto.status && { status: dto.status }),
+            ...(nextStatus && { status: nextStatus }),
             ...lifecycleData,
+            ...(dto.cancelAtPeriodEnd !== undefined && { cancelAtPeriodEnd: dto.cancelAtPeriodEnd }),
+            ...(dto.manual?.action === 'RECEIPT' && {
+              currentPeriodStart: new Date(dto.manual.periodStart!),
+              currentPeriodEnd: new Date(dto.manual.periodEnd!),
+              cancelAtPeriodEnd: false,
+              graceEndsAt: null,
+            }),
             version: { increment: 1 },
           },
         });
@@ -129,7 +180,8 @@ export class BillingService {
           data: {
             subscriptionId: updated.id,
             idempotencyKey: dto.idempotencyKey,
-            type: 'PLATFORM_UPDATE',
+            type: dto.manual ? `MANUAL_${dto.manual.action}` : 'PLATFORM_UPDATE',
+            ...(dto.manual && { metadata: dto.manual as unknown as Prisma.InputJsonValue }),
             requestFingerprint: fingerprint,
             actorId,
             resultVersion: updated.version,
@@ -139,6 +191,10 @@ export class BillingService {
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
       return this.toDto(subscription);
     } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+        if (attempt < 2) continue;
+        throw new ConflictException('账务记录发生并发更新，请用相同幂等键重试');
+      }
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         const replay = await this.prisma.subscriptionEvent.findUnique({
           where: { idempotencyKey: dto.idempotencyKey },
@@ -148,6 +204,8 @@ export class BillingService {
       }
       throw error;
     }
+    }
+    throw new ConflictException('账务更新未完成，请用相同幂等键重试');
   }
 
   async syncLegacyPlan(tenantId: string, plan: TenantPlan): Promise<void> {
@@ -200,6 +258,14 @@ export class BillingService {
     }
     const entitlements = subscription.entitlements as unknown as EntitlementSnapshot;
     const usage = usageOverride ?? await this.entitlements.usage(subscription.tenantId);
+    const events = await this.prisma.subscriptionEvent.findMany({
+      where: { subscriptionId: subscription.id, type: { in: ['MANUAL_RECEIPT', 'MANUAL_REFUND', 'MANUAL_CANCEL'] } },
+      orderBy: { createdAt: 'desc' }, take: 100,
+    });
+    const manualRecords: ManualBillingRecord[] = events.map((event) => ({
+      ...(event.metadata as unknown as ManualBillingInput), id: event.id,
+      actorId: event.actorId ?? '', createdAt: event.createdAt.toISOString(),
+    }));
     const overLimit = Object.entries(usage)
       .filter(([key, value]) => {
         const limit = entitlements[key as keyof typeof usage];
@@ -221,6 +287,7 @@ export class BillingService {
       cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
       version: subscription.version,
       updatedAt: subscription.updatedAt.toISOString(),
+      manualRecords,
     };
   }
 }

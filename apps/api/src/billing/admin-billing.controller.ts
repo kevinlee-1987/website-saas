@@ -17,8 +17,8 @@ export class AdminBillingController {
   }
 
   @Get('subscription')
+  @TenantRoles('OWNER')
   subscription(@CurrentTenant() context: TenantContext) {
     return this.billing.get(context.tenantId);
   }
 }
-

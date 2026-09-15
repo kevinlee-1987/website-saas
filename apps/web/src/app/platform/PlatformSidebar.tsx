@@ -20,14 +20,14 @@ export function PlatformSidebar() {
   const nav = navForRole(platformRole);
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-white/10 bg-[#0b1220] text-slate-200 shadow-[1px_0_0_rgb(255_255_255/0.05)_inset]">
-      <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
-        <div className="grid h-9 w-9 place-items-center rounded-lg bg-cyan-400 text-sm font-bold text-slate-950 shadow-[0_0_28px_rgb(56_189_248/0.28)]">
+    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface text-text shadow-[1px_0_0_rgb(255_255_255/0.05)_inset]">
+      <div className="flex h-16 items-center gap-3 border-b border-border px-5">
+        <div className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-sm font-bold text-brand-fg shadow-[0_0_28px_rgb(56_189_248/0.28)]">
           P
         </div>
         <div className="leading-tight">
           <p className="text-sm font-semibold tracking-tight text-white">Platform</p>
-          <p className="text-[11px] text-slate-400">总控后台</p>
+          <p className="text-[11px] text-text-soft">总控后台</p>
         </div>
       </div>
 
@@ -44,11 +44,11 @@ export function PlatformSidebar() {
               className={cn(
                 "flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors",
                 active
-                  ? "bg-cyan-400/10 text-white font-medium ring-1 ring-cyan-300/20"
-                  : "text-slate-400 hover:bg-white/10 hover:text-white",
+                  ? "bg-brand/10 text-brand font-medium ring-1 ring-brand/30"
+                  : "text-text-soft hover:bg-surface-2 hover:text-text",
               )}
             >
-              <span className={cn(active && "text-cyan-300")}>
+              <span className={cn(active && "text-brand")}>
                 <Icon name={item.icon} />
               </span>
               {item.label}

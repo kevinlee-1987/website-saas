@@ -42,12 +42,34 @@ export interface SubscriptionDto {
   cancelAtPeriodEnd: boolean;
   version: number;
   updatedAt: string;
+  manualRecords?: ManualBillingRecord[];
+}
+
+/** 已由操作人核实的线下收/退款记录；本接口不会实际转账。 */
+export interface ManualBillingInput {
+  action: 'RECEIPT' | 'REFUND' | 'CANCEL';
+  amountMinor?: number;
+  currency?: 'CNY' | 'USD';
+  reference?: string;
+  occurredAt: string;
+  reason: string;
+  receiptId?: string;
+  periodStart?: string;
+  periodEnd?: string;
+}
+
+export interface ManualBillingRecord extends ManualBillingInput {
+  id: string;
+  actorId: string;
+  createdAt: string;
 }
 
 export interface UpdateSubscriptionDto {
   planKey?: TenantPlan;
   status?: SubscriptionStatus;
   idempotencyKey: string;
+  manual?: ManualBillingInput;
+  cancelAtPeriodEnd?: boolean;
 }
 
 export interface PlanDefinitionDto {

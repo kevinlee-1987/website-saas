@@ -1,7 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TenantContext } from '../common/contract.types';
+import { resolveModules } from '../theme/modules.util';
+import { sanitizeCustomHtml, sanitizeCustomCss } from '../page/custom-html.sanitizer';
 
 // 单一来源:直接再导出契约,不再手抄联合类型 ——
 // 之前这里抄了一份,契约加第四类时它不会跟着变,漂移只能靠人眼发现。
@@ -99,10 +101,18 @@ export class ContentRevisionService {
       await this.assertOwned(tx, ctx.tenantId, entityType, entityId);
       let entity: any;
       if (entityType === 'page') {
+        await tx.$queryRaw`SELECT "id" FROM "Page" WHERE "id" = ${entityId} AND "tenantId" = ${ctx.tenantId} FOR UPDATE`;
+        const current = await tx.page.findFirstOrThrow({ where: { id: entityId, tenantId: ctx.tenantId } });
+        const custom = [current, snapshot].some((value) =>
+          value.renderMode === 'custom' || value.customHtml || value.customCss || value.customTemplateId);
+        if (custom && ctx.role !== 'ADMIN' && ctx.role !== 'OWNER') {
+          throw new ForbiddenException('自定义 HTML 页仅 ADMIN 及以上可恢复');
+        }
         entity = await tx.page.update({ where: { id: entityId }, data: {
           title: snapshot.title, slug: snapshot.slug, content: snapshot.content,
           blocks: snapshot.blocks ?? Prisma.JsonNull, renderMode: snapshot.renderMode,
-          customHtml: snapshot.customHtml ?? null, customCss: snapshot.customCss ?? null,
+          customHtml: snapshot.customHtml == null ? null : sanitizeCustomHtml(snapshot.customHtml),
+          customCss: snapshot.customCss == null ? null : sanitizeCustomCss(snapshot.customCss),
           customTemplateId: await this.validTemplateId(tx, snapshot.customTemplateId),
           translations: snapshot.translations ?? Prisma.JsonNull, revisionVersion: { increment: 1 },
         } });
@@ -172,6 +182,11 @@ export class ContentRevisionService {
   }
 
   private async assertOwned(db: DbClient, tenantId: string, type: RevisionEntityType, id: string) {
+    const site = await db.site.findFirst({ where: { tenantId }, orderBy: { createdAt: 'asc' }, select: { modules: true } });
+    const required = { page: 'pages', product: 'products', post: 'blog', portfolio: 'portfolio' } as const;
+    if (!site || !resolveModules(site.modules).includes(required[type])) {
+      throw new ForbiddenException('该模块未启用');
+    }
     const entity = type === 'page'
       ? await db.page.findFirst({ where: { id, tenantId }, select: { id: true } })
       : type === 'product'

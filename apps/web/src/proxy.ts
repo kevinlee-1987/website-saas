@@ -17,8 +17,7 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
   const tenantSlug = resolvePublicTenantSlug(req.headers.get("host"));
 
   try {
-    // 这是公开页面请求前的判定，因此必须有超时。判定失败时降级到
-    // page.tsx；内容仍可访问，只是不使用独立文档的严格 CSP。
+    // 判定失败不能绕过 custom 文档的 CSP 隔离。
     const response = await fetch(
       `${apiBase}/site/pages/${encodeURIComponent(slug)}/mode`,
       {
@@ -35,10 +34,15 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
         url.pathname = `/site/render/${slug}`;
         return NextResponse.rewrite(url);
       }
+      if (data.renderMode === "blocks") return NextResponse.next();
     }
+    if (response.status === 404) return new NextResponse("页面不存在", { status: 404 });
   } catch {
-    // API 超时或判定失败时保持公开页面可用。
+    // 无法确定内容类型时关闭访问，而不是进入限制更弱的渲染器。
   }
 
-  return NextResponse.next();
+  return new NextResponse("页面暂时无法加载，请稍后重试。", {
+    status: 503,
+    headers: { "Cache-Control": "no-store", "Retry-After": "5", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'" },
+  });
 }

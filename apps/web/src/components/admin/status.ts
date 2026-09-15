@@ -25,10 +25,10 @@ export const PUBLISH_TONE: Record<PublishStatus, BadgeTone> = {
 
 // Legal forward/back transitions. PUBLISHED can't jump straight to SCHEDULED.
 export const PUBLISH_TRANSITIONS: Record<PublishStatus, PublishStatus[]> = {
-  DRAFT: ["PUBLISHED", "SCHEDULED"],
-  SCHEDULED: ["PUBLISHED", "DRAFT"],
-  PUBLISHED: ["ARCHIVED"],
-  ARCHIVED: ["DRAFT", "PUBLISHED"],
+  DRAFT: ["PUBLISHED", "SCHEDULED", "ARCHIVED"],
+  SCHEDULED: ["PUBLISHED", "DRAFT", "ARCHIVED"],
+  PUBLISHED: ["PUBLISHED", "ARCHIVED", "DRAFT"],
+  ARCHIVED: ["DRAFT"],
 };
 
 // ---- quote lifecycle ----

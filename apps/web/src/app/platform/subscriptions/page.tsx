@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import type { PlatformSubscriptionDto, SubscriptionStatus, TenantPlan } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { EmptyState, PageHeader, Spinner } from "@/components/admin/PageHeader";
+import { ManualBillingPanel } from "@/components/admin/ManualBillingPanel";
 
 const STATUSES: SubscriptionStatus[] = ["TRIALING", "ACTIVE", "PAST_DUE", "SUSPENDED", "CANCELED", "EXPIRED"];
 const PLANS: TenantPlan[] = ["free", "pro", "enterprise"];
@@ -23,6 +24,7 @@ export default function PlatformSubscriptionsPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     api.listPlatformSubscriptions().then(setItems).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "订阅加载失败")).finally(() => setLoading(false));
@@ -49,8 +51,9 @@ export default function PlatformSubscriptionsPage() {
         <td className="px-4 py-3">{canManage ? <select className="rounded-lg border border-border bg-surface px-2 py-1 text-text" value={item.planKey} disabled={busyId === item.id} onChange={(event) => update(item, { planKey: event.target.value as TenantPlan })}>{PLANS.map((plan) => <option key={plan}>{plan}</option>)}</select> : item.planKey}</td>
         <td className="px-4 py-3">{canManage ? <select className="rounded-lg border border-border bg-surface px-2 py-1 text-text" value={item.status} disabled={busyId === item.id} onChange={(event) => update(item, { status: event.target.value as SubscriptionStatus })}>{STATUSES.map((status) => <option key={status}>{status}</option>)}</select> : <Badge tone={item.status === "ACTIVE" || item.status === "TRIALING" ? "success" : "danger"}>{item.status}</Badge>}</td>
         <td className="px-4 py-3 text-text-soft">{item.overLimit.length ? item.overLimit.join(", ") : "—"}</td>
-        <td className="px-4 py-3 text-right">{busyId === item.id && <Button size="sm" variant="secondary" loading>保存</Button>}</td>
+        <td className="px-4 py-3 text-right">{canManage && <Button size="sm" variant="secondary" disabled={busyId === item.id} onClick={() => setSelectedId(item.id)}>收款 / 续费 / 退款</Button>}</td>
       </tr>)}</tbody>
     </table></div></Card>}
+    {canManage && items.filter(item => item.id === selectedId).map(item => <ManualBillingPanel key={item.id} subscription={item} onUpdated={result => setItems(current => current.map(row => row.id === item.id ? { ...row, ...result } : row))} />)}
   </div>;
 }

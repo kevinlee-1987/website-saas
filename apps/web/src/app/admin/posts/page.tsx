@@ -1,4 +1,6 @@
 "use client";
+import { AiContentDraft } from "@/components/admin/AiContentDraft";
+import { useUnsavedEditor } from "@/components/admin/useUnsavedEditor";
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -69,6 +71,11 @@ export default function PostsPage() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [mode, setMode] = useState<EditMode>("markdown");
   const [draft, setDraft] = useState<Draft>(emptyDraft());
+  const [aiCandidate, setAiCandidate] = useState<string | null>(null);
+  const [aiPrevious, setAiPrevious] = useState<string | null>(null);
+  const closeEditor = useUnsavedEditor(editorOpen, { draft, mode, aiCandidate }, () => setEditorOpen(false), {
+    kind: 'post', onRestore: (copy) => { setDraft(copy.draft); setMode(copy.mode); setAiCandidate(copy.aiCandidate); setAiPrevious(null); },
+  });
   // 正在编辑的文章(含 translations),供分语言编辑回填与保存后回写。
   const [editing, setEditing] = useState<PostDto | null>(null);
   const [saving, setSaving] = useState(false);
@@ -139,6 +146,8 @@ export default function PostsPage() {
     setDraft(emptyDraft());
     setEditing(null);
     setMode("markdown");
+    setAiCandidate(null);
+    setAiPrevious(null);
     setEditorOpen(true);
   }
   function openEdit(p: PostDto) {
@@ -158,6 +167,8 @@ export default function PostsPage() {
     });
     // 有 blocks 的文章默认进区块模式;否则 markdown。
     setMode(p.blocks && p.blocks.length > 0 ? "blocks" : "markdown");
+    setAiCandidate(null);
+    setAiPrevious(null);
     setEditorOpen(true);
   }
 
@@ -188,6 +199,7 @@ export default function PostsPage() {
         await api.createPost(dto);
         flash("文章已创建（草稿）");
       }
+      closeEditor.clear();
       setEditorOpen(false);
       reload.current?.();
     } catch (e) {
@@ -207,13 +219,13 @@ export default function PostsPage() {
     const ac = new AbortController();
     aiContentAbort.current = ac;
     setAiContentBusy(true);
-    setDraft((d) => ({ ...d, content: "" }));
+    setAiCandidate("");
     try {
       const ok = await streamContentInto(
         { kind: "article", brief },
         {
           signal: ac.signal,
-          onChunk: (text) => setDraft((d) => ({ ...d, content: text })),
+          onChunk: setAiCandidate,
           onError: (m) => flash(m, "err"),
         },
       );
@@ -233,6 +245,8 @@ export default function PostsPage() {
     setDraft({ ...emptyDraft(), title });
     setEditing(null);
     setTopicsOpen(false);
+    setAiCandidate(null);
+    setAiPrevious(null);
     setEditorOpen(true);
   }
 
@@ -285,6 +299,7 @@ export default function PostsPage() {
     <RoleGate minRoles={["OWNER", "ADMIN", "EDITOR"]}>
       <div className="mx-auto max-w-6xl space-y-6">
         <Toast toast={toast} />
+        {!editorOpen && closeEditor.notice}
         <PageHeader
           title="文章发布"
           subtitle="Markdown 编辑、分类标签、草稿 / 定时 / 发布。"
@@ -385,7 +400,8 @@ export default function PostsPage() {
                       <div className="flex items-center gap-2">
                         <span className="truncate font-medium text-text">{p.title}</span>
                         {tab !== "trash" && (
-                          <Badge tone={PUBLISH_TONE[p.status]}>{PUBLISH_LABEL[p.status]}</Badge>
+                          <><Badge tone={PUBLISH_TONE[p.status]}>{PUBLISH_LABEL[p.status]}</Badge>
+                          {p.status === "PUBLISHED" && p.hasUnpublishedChanges && <Badge tone="warning">有未发布变更</Badge>}</>
                         )}
                       </div>
                       <p className="mt-0.5 text-xs text-text-soft">
@@ -455,12 +471,12 @@ export default function PostsPage() {
       {/* editor */}
       <Modal
         open={editorOpen}
-        onClose={() => setEditorOpen(false)}
+        onClose={() => { if (closeEditor()) aiContentAbort.current?.abort(); }}
         size={mode === "blocks" ? "full" : "xl"}
         title={draft.id ? "编辑文章" : "新建文章"}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setEditorOpen(false)}>
+            <Button variant="ghost" onClick={() => { if (closeEditor()) aiContentAbort.current?.abort(); }}>
               取消
             </Button>
             <Button onClick={saveDraft} loading={saving}>
@@ -469,6 +485,7 @@ export default function PostsPage() {
           </>
         }
       >
+        {closeEditor.notice}
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="标题">
@@ -586,6 +603,7 @@ export default function PostsPage() {
                   onError={(m) => flash(m, "err")}
                 />
               </div>
+              <AiContentDraft value={aiCandidate} busy={aiContentBusy} onDiscard={() => setAiCandidate(null)} onAccept={() => { setAiPrevious(draft.content ?? ""); setDraft((d) => ({ ...d, content: aiCandidate ?? "" })); setAiCandidate(null); }} onUndo={aiPrevious === null ? undefined : () => { setDraft((d) => ({ ...d, content: aiPrevious })); setAiPrevious(null); }} />
               <RichTextArea
                 rows={10}
                 value={draft.content}
@@ -622,7 +640,7 @@ export default function PostsPage() {
             />
           )}
           {editing && <RevisionHistoryPanel type="post" entityId={editing.id} onRestored={() => {
-            reload.current?.(); setEditorOpen(false); flash("已恢复为新的工作副本；重新发布后访客才会看到变更");
+            reload.current?.(); closeEditor.clear(); setEditorOpen(false); flash("已恢复为新的工作副本；重新发布后访客才会看到变更");
           }} />}
         </div>
       </Modal>
@@ -779,7 +797,7 @@ function PostStatusModal({
               disabled={t === "SCHEDULED" && !publishAt}
               onClick={() => onApply(post, t, t === "SCHEDULED" ? new Date(publishAt).toISOString() : undefined)}
             >
-              → {PUBLISH_LABEL[t]}
+              {t === "PUBLISHED" && post.status === "PUBLISHED" ? "重新发布" : `→ ${PUBLISH_LABEL[t]}`}
             </Button>
           ))}
         </div>

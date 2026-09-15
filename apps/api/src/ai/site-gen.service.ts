@@ -1,3 +1,4 @@
+import { validateSiteOutput } from './site-output';
 import { randomUUID } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -173,80 +174,93 @@ export class SiteGenService {
     });
 
     // 一次大调用经 gateway 计量扣费。
-    const { result } = await this.gateway.run(ctx, 'site_gen', build);
-    const parsed = parseJsonLoose(result.text) ?? {};
-
-    // ---- P4 收敛:AI 选行业蓝图 + 皮肤,走与手动向导同一条 applyBlueprint 管线 ----
-    // 蓝图/皮肤一律白名单校验(非法/缺失 → 按业务描述启发式兜底),绝不把 LLM 原始串落库。
-    const bpKey = this.resolveBlueprint(parsed?.blueprint, safeDesc);
-    const wantSkin = this.resolveSkin(parsed?.skin);
-    let themeId: string | undefined;
-    let pagesCreated = 0;
-    let appliedLabel = '';
+    const { result, usage } = await this.gateway.run(ctx, 'site_gen', build, text => { validateSiteOutput(text, 'generate'); });
     try {
-      // 蓝图:设模块/导航 + 默认皮肤主题 + 按 slug 建草稿页(已有不覆盖)。
-      const bpRes = await this.theme.applyBlueprint(ctx, bpKey);
-      themeId = bpRes.themeId;
-      pagesCreated = bpRes.pagesCreated;
-      const bp = getBlueprint(bpKey);
-      // 蓝图一旦成功就先记录已落地状态(含蓝图默认皮肤),保证即便随后换肤失败,摘要/themeId 仍如实反映已套模板。
-      let appliedSkin = bpRes.skin;
-      // LLM 若另挑了合法且不同的皮肤,叠加换肤(仅改 token+变体,不动文案/图)。失败不回滚蓝图:保留蓝图主题。
-      if (wantSkin && wantSkin !== bpRes.skin) {
-        try {
-          const skinRes = await this.theme.applySkin(ctx, wantSkin);
-          themeId = skinRes.themeId;
-          appliedSkin = skinRes.skin;
-        } catch (e) {
-          this.logger.warn(`整站生成:换皮肤 ${wantSkin} 失败,保留蓝图默认皮肤。${String(e)}`);
+      const parsed = parseJsonLoose(result.text) ?? {};
+
+      // ---- P4 收敛:AI 选行业蓝图 + 皮肤,走与手动向导同一条 applyBlueprint 管线 ----
+      // 蓝图/皮肤一律白名单校验(非法/缺失 → 按业务描述启发式兜底),绝不把 LLM 原始串落库。
+      const bpKey = this.resolveBlueprint(parsed?.blueprint, safeDesc);
+      const wantSkin = this.resolveSkin(parsed?.skin);
+      let themeId: string | undefined;
+      let pagesCreated = 0;
+      let appliedLabel = '';
+      try {
+        // 蓝图:设模块/导航 + 默认皮肤主题 + 按 slug 建草稿页(已有不覆盖)。
+        await this.gateway.assertTaskActive();
+        const bpRes = await this.theme.applyBlueprint(ctx, bpKey);
+        themeId = bpRes.themeId;
+        pagesCreated = bpRes.pagesCreated;
+        const bp = getBlueprint(bpKey);
+        // 蓝图一旦成功就先记录已落地状态(含蓝图默认皮肤),保证即便随后换肤失败,摘要/themeId 仍如实反映已套模板。
+        let appliedSkin = bpRes.skin;
+        // LLM 若另挑了合法且不同的皮肤,叠加换肤(仅改 token+变体,不动文案/图)。失败不回滚蓝图:保留蓝图主题。
+        if (wantSkin && wantSkin !== bpRes.skin) {
+          try {
+            await this.gateway.assertTaskActive();
+            const skinRes = await this.theme.applySkin(ctx, wantSkin);
+            themeId = skinRes.themeId;
+            appliedSkin = skinRes.skin;
+          } catch (e) {
+            this.logger.warn(`整站生成:换皮肤 ${wantSkin} 失败,保留蓝图默认皮肤。${String(e)}`);
+          }
         }
+        const sk = getSkin(appliedSkin);
+        appliedLabel = `${bp?.label ?? bpKey} · ${sk?.label ?? appliedSkin}`;
+      } catch (e) {
+        // 仅当蓝图本身落地失败才走兜底:不阻断整站生成(仅按 AI 色建一个主题)。
+        this.logger.warn(`整站生成:套用蓝图失败,退回基础主题。${String(e)}`);
+        // 兜底主题只给两个色,版式 token 一概不给 —— 这条路是"蓝图套用失败"的降级,
+        // 此时租户现有模板的版式仍然有效,凭空塞一套 AI 没选过的版式反而会把站点搞乱。
+        themeId = await this.createSiteTheme(ctx, {
+          primary: DEFAULT_PRIMARY,
+          bg: DEFAULT_BG,
+        });
       }
-      const sk = getSkin(appliedSkin);
-      appliedLabel = `${bp?.label ?? bpKey} · ${sk?.label ?? appliedSkin}`;
-    } catch (e) {
-      // 仅当蓝图本身落地失败才走兜底:不阻断整站生成(仅按 AI 色建一个主题)。
-      this.logger.warn(`整站生成:套用蓝图失败,退回基础主题。${String(e)}`);
-      // 兜底主题只给两个色,版式 token 一概不给 —— 这条路是"蓝图套用失败"的降级,
-      // 此时租户现有模板的版式仍然有效,凭空塞一套 AI 没选过的版式反而会把站点搞乱。
-      themeId = await this.createSiteTheme(ctx, {
-        primary: DEFAULT_PRIMARY,
-        bg: DEFAULT_BG,
-      });
+
+      // ---- 产品/文章:抽成共享 helper(generateSite 与 siteApply 共用)----
+      // 页面由蓝图统一提供(成熟版式),AI 仅补业务内容(产品/文章),不再单独编排首页。
+      const { productsCreated, postsCreated } = await this.applyGeneratedContent(
+        ctx,
+        parsed,
+        productCount,
+        postCount,
+        safeDesc,
+      );
+
+      // ---- 文案本地化:保留蓝图结构,把文字换成这家工厂自己的 ----
+      // 区块池让十家玩具厂页面**组成**不同了,但首屏标题还是同一句 ——
+      // 那是页面上最大的一行字,一眼看出是同一套模板。这一步补的就是这半截。
+      // 失败/不安全一律回退蓝图原文(那本来就是能用的文案),绝不因此打断整站生成。
+      const copyLocalized = appliedLabel
+        ? await this.localizeBlueprintCopy(ctx, bpKey, safeDesc, lang)
+        : false;
+
+      // ---- 首屏配图:按业务描述生成一张,替掉留空的 hero 背景 ----
+      // 只生**首屏这一张**。页面观感里图片权重最大,而首屏图权重又最大;
+      // 中段配图应该是客户自己的车间/产品实拍 —— 那比 AI 生成的可信得多,
+      // 我们替他生一堆假车间照,反而是帮他把站做假。
+      // 生图有成本,所以是"锦上添花"而非必需:失败一律跳过,不影响其余产出。
+      const heroImaged = appliedLabel ? await this.generateHeroImage(ctx, bpKey, safeDesc) : false;
+
+      const parts = [`${productsCreated} 个产品`, `${postsCreated} 篇文章`];
+      if (pagesCreated > 0) parts.push(`${pagesCreated} 个页面`);
+      if (copyLocalized) parts.push('页面文案已按你的业务改写');
+      if (heroImaged) parts.push('首屏配图已生成');
+      const summary = appliedLabel
+        ? `已套用「${appliedLabel}」行业模板并生成草稿:${parts.join('、')}。模块/导航/版式已就位,可在后台编辑后发布。`
+        : `已根据业务描述生成草稿:${parts.join('、')}。可在后台编辑后发布。`;
+      const partial = productsCreated < productCount || postsCreated < postCount || pagesCreated === 0 || !themeId;
+      if (partial) await this.gateway.refundUsage(ctx, usage.id);
+      return { themeId, productsCreated, postsCreated, pagesCreated,
+        status: partial ? 'partial' : 'complete',
+        warnings: partial ? ['部分内容未能创建，本次内容生成额度已退还。请检查已有草稿，避免重复生成。'] : [],
+        summary: partial ? '部分生成完成：' + parts.join('、') + '。请检查已有草稿。' : summary,
+      };
+    } catch (error) {
+      await this.gateway.refundUsage(ctx, usage.id);
+      throw error;
     }
-
-    // ---- 产品/文章:抽成共享 helper(generateSite 与 siteApply 共用)----
-    // 页面由蓝图统一提供(成熟版式),AI 仅补业务内容(产品/文章),不再单独编排首页。
-    const { productsCreated, postsCreated } = await this.applyGeneratedContent(
-      ctx,
-      parsed,
-      productCount,
-      postCount,
-      safeDesc,
-    );
-
-    // ---- 文案本地化:保留蓝图结构,把文字换成这家工厂自己的 ----
-    // 区块池让十家玩具厂页面**组成**不同了,但首屏标题还是同一句 ——
-    // 那是页面上最大的一行字,一眼看出是同一套模板。这一步补的就是这半截。
-    // 失败/不安全一律回退蓝图原文(那本来就是能用的文案),绝不因此打断整站生成。
-    const copyLocalized = appliedLabel
-      ? await this.localizeBlueprintCopy(ctx, bpKey, safeDesc, lang)
-      : false;
-
-    // ---- 首屏配图:按业务描述生成一张,替掉留空的 hero 背景 ----
-    // 只生**首屏这一张**。页面观感里图片权重最大,而首屏图权重又最大;
-    // 中段配图应该是客户自己的车间/产品实拍 —— 那比 AI 生成的可信得多,
-    // 我们替他生一堆假车间照,反而是帮他把站做假。
-    // 生图有成本,所以是"锦上添花"而非必需:失败一律跳过,不影响其余产出。
-    const heroImaged = appliedLabel ? await this.generateHeroImage(ctx, bpKey, safeDesc) : false;
-
-    const parts = [`${productsCreated} 个产品`, `${postsCreated} 篇文章`];
-    if (pagesCreated > 0) parts.push(`${pagesCreated} 个页面`);
-    if (copyLocalized) parts.push('页面文案已按你的业务改写');
-    if (heroImaged) parts.push('首屏配图已生成');
-    const summary = appliedLabel
-      ? `已套用「${appliedLabel}」行业模板并生成草稿:${parts.join('、')}。模块/导航/版式已就位,可在后台编辑后发布。`
-      : `已根据业务描述生成草稿:${parts.join('、')}。可在后台编辑后发布。`;
-    return { themeId, productsCreated, postsCreated, pagesCreated, summary };
   }
 
   // 给"已经套好蓝图"的站点补上个性化:文案本地化 + 首屏配图。
@@ -368,6 +382,7 @@ export class SiteGenService {
         // 单页清洗失败就跳过这一页,不影响其它页 ——
         // 这里已经过了整体安全校验,剩下的只是形态问题,没必要整站回退。
         if (!safe || safe.length === 0) continue;
+        await this.gateway.assertTaskActive();
         await this.prisma.page.update({ where: { id: pg.id }, data: { blocks: safe as object } });
         updated++;
       }
@@ -419,6 +434,7 @@ export class SiteGenService {
       );
       const safe = sanitizeBlocks(next);
       if (!safe || safe.length !== blocks.length) return false;
+      await this.gateway.assertTaskActive();
       await this.prisma.page.update({ where: { id: page!.id }, data: { blocks: safe as object } });
       return true;
     } catch (e) {
@@ -489,6 +505,7 @@ export class SiteGenService {
     const templateKey = await this.resolveTemplateKey(ctx);
     if (!templateKey) return undefined;
     try {
+      await this.gateway.assertTaskActive();
       const created = await this.theme.createTheme(ctx, {
         name:
           clampStr(themeName, MAX_NAME_LEN) ||
@@ -566,6 +583,7 @@ export class SiteGenService {
         }),
       );
       try {
+        await this.gateway.assertTaskActive();
         await this.shop.createProduct(ctx, {
           title:
             typeof p.title === 'string' && p.title.trim()
@@ -603,6 +621,7 @@ export class SiteGenService {
         ? `${baseSlug.slice(0, 71)}-${randomUUID().slice(0, 8)}`
         : baseSlug;
       try {
+        await this.gateway.assertTaskActive();
         await this.blog.createPost(ctx, {
           title:
             typeof post.title === 'string' && post.title.trim()
@@ -734,6 +753,7 @@ export class SiteGenService {
           ? baseSlug
           : `${baseSlug}-${randomUUID().slice(0, 4)}`.slice(0, 80);
       try {
+        await this.gateway.assertTaskActive();
         await this.page.createPage(ctx, {
           title,
           slug,
@@ -782,7 +802,7 @@ export class SiteGenService {
       maxTokens: 1500,
     });
 
-    const { result } = await this.gateway.run(ctx, 'site_gen', build);
+    const { result } = await this.gateway.run(ctx, 'site_gen', build, text => { validateSiteOutput(text, 'brief'); });
     const parsed = parseJsonLoose(result.text) ?? {};
 
     // 防御取值:brief 限长;questions 限 MAX_QUESTIONS 条、各限长、去空。
@@ -969,7 +989,7 @@ export class SiteGenService {
       maxTokens: 4000,
     });
 
-    const { result } = await this.gateway.run(ctx, 'site_gen', build);
+    const { result } = await this.gateway.run(ctx, 'site_gen', build, text => { validateSiteOutput(text, 'proposals'); });
     const parsed = parseJsonLoose(result.text) ?? {};
     const raw = Array.isArray(parsed?.proposals) ? parsed.proposals : [];
 
@@ -1047,46 +1067,58 @@ export class SiteGenService {
       maxTokens: 12000,
     });
 
-    const { result } = await this.gateway.run(ctx, 'site_gen', build);
-    const parsed = parseJsonLoose(result.text) ?? {};
+    const { result, usage } = await this.gateway.run(ctx, 'site_gen', build, text => { validateSiteOutput(text, 'apply'); });
+    try {
+      const parsed = parseJsonLoose(result.text) ?? {};
 
-    // 主题:直接用 proposal.theme tokens(已 hex 兜底),不再问 LLM;主题名含方案名。
-    const themeId = await this.createSiteTheme(
-      ctx,
-      proposal.theme,
-      `${proposal.name} 主题`,
-    );
+      // 主题:直接用 proposal.theme tokens(已 hex 兜底),不再问 LLM;主题名含方案名。
+      const themeId = await this.createSiteTheme(
+        ctx,
+        proposal.theme,
+        `${proposal.name} 主题`,
+      );
 
-    const { productsCreated, postsCreated } = await this.applyGeneratedContent(
-      ctx,
-      parsed,
-      productCount,
-      postCount,
-      safeDesc,
-    );
+      const { productsCreated, postsCreated } = await this.applyGeneratedContent(
+        ctx,
+        parsed,
+        productCount,
+        postCount,
+        safeDesc,
+      );
 
-    const { created: pagesCreated, blockTypes } = await this.applyGeneratedPages(
-      ctx,
-      parsed,
-      proposal.variantFamily,
-    );
+      const { created: pagesCreated, blockTypes } = await this.applyGeneratedPages(
+        ctx,
+        parsed,
+        proposal.variantFamily,
+      );
 
-    // 打开这套方案真正要用到的模块。
-    //
-    // 向导能自由规划栏目,却一直无权动 Site.modules —— 于是 AI 出了"案例"栏目、
-    // 页面也建好了,导航里却不显示、访客点进去 404,因为 portfolio 模块是关的。
-    // 这是"AI 自由建站"最后一段没接上的地方:能想,不能落。
-    // ensureModules 只增不减(理由见其注释)。
-    await this.theme.ensureModules(
-      ctx,
-      this.modulesForPlan(blockTypes, proposal.structure, pagesCreated > 0),
-    );
+      // 打开这套方案真正要用到的模块。
+      //
+      // 向导能自由规划栏目,却一直无权动 Site.modules —— 于是 AI 出了"案例"栏目、
+      // 页面也建好了,导航里却不显示、访客点进去 404,因为 portfolio 模块是关的。
+      // 这是"AI 自由建站"最后一段没接上的地方:能想,不能落。
+      // ensureModules 只增不减(理由见其注释)。
+      await this.gateway.assertTaskActive();
+      await this.theme.ensureModules(
+        ctx,
+        this.modulesForPlan(blockTypes, proposal.structure, pagesCreated > 0),
+      );
 
-    const parts = [`${productsCreated} 个产品`, `${postsCreated} 篇文章`];
-    if (pagesCreated > 0) parts.push(`${pagesCreated} 个页面`);
-    if (themeId) parts.push('1 个主题');
-    const summary = `已按「${proposal.name}」方案生成草稿:${parts.join('、')}。可在后台编辑后发布。`;
-    return { themeId, productsCreated, postsCreated, pagesCreated, summary };
+      const parts = [`${productsCreated} 个产品`, `${postsCreated} 篇文章`];
+      if (pagesCreated > 0) parts.push(`${pagesCreated} 个页面`);
+      if (themeId) parts.push('1 个主题');
+      const summary = `已按「${proposal.name}」方案生成草稿:${parts.join('、')}。可在后台编辑后发布。`;
+      const partial = productsCreated < productCount || postsCreated < postCount || pagesCreated === 0 || !themeId;
+      if (partial) await this.gateway.refundUsage(ctx, usage.id);
+      return { themeId, productsCreated, postsCreated, pagesCreated,
+        status: partial ? 'partial' : 'complete',
+        warnings: partial ? ['部分内容未能创建，本次内容生成额度已退还。请检查已有草稿，避免重复生成。'] : [],
+        summary: partial ? '部分生成完成：' + parts.join('、') + '。请检查已有草稿。' : summary,
+      };
+    } catch (error) {
+      await this.gateway.refundUsage(ctx, usage.id);
+      throw error;
+    }
   }
 
   // proposal 清洗(LLM 输出 / 前端回传均不可信):id 顺序赋、theme hex 兜底、各字段限长、structure 钳制。

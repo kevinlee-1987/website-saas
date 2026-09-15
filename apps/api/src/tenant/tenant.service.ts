@@ -50,6 +50,7 @@ export class TenantService {
     const tenant = await this.prisma.$transaction(async (tx) => {
       // owner 用户:已存在则复用,否则新建
       let user = await tx.user.findUnique({ where: { email: dto.ownerEmail } });
+      const firstAccount = !user;
       if (!user) {
         user = await tx.user.create({
           data: {
@@ -77,6 +78,15 @@ export class TenantService {
           subscription: { create: this.billing.initialSubscription(dto.plan) },
         },
       });
+
+      // 人工开通的新账号获得一次体验预算；复用账号开第二个站不重复赠送。
+      const configuredTrial = Number(process.env.TRIAL_AI_CREDITS ?? 1000);
+      const trialCredits = firstAccount && Number.isSafeInteger(configuredTrial) && configuredTrial >= 0
+        ? Math.min(configuredTrial, 100000) : 0;
+      if (trialCredits > 0) {
+        await tx.tenant.update({ where: { id: t.id }, data: { aiCredits: { increment: trialCredits } } });
+        await tx.aiCreditTxn.create({ data: { tenantId: t.id, delta: trialCredits, reason: 'grant', ref: `trial:${user.id}` } });
+      }
 
       // 默认建站:挂 b2b-classic + 写显式 modules/导航,保证新租户开通即有可跑站点,
       // 且模块门控写到租户级(不走 fail-open)。后续 Owner 可在后台用行业模板向导改选/套页面。

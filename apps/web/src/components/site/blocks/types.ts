@@ -74,6 +74,7 @@ export function asCta(p: Record<string, unknown>): CtaProps {
     body: optStr(p.body),
     buttonLabel: optStr(p.buttonLabel),
     buttonUrl: optStr(p.buttonUrl),
+    image: optStr(p.image),
   };
 }
 export function asContactForm(p: Record<string, unknown>): ContactFormProps {

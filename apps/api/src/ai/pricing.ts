@@ -1,3 +1,4 @@
+import { MANUAL_CREDIT_PACKAGES } from '../../../../contracts/dist/commercial-pricing';
 import type { AiModelTier } from './providers/ai-provider';
 import type { AiFeature } from './types';
 
@@ -26,7 +27,7 @@ const DEFAULT_COST: Record<AiModelTier, CostRate> = {
 const COST_BY_PROVIDER: Record<string, Record<AiModelTier, CostRate>> = {
   // Claude:haiku 档 / sonnet 档
   claude: {
-    cheap: { in: 800, out: 4000 },
+    cheap: { in: 1000, out: 5000 },
     quality: { in: 3000, out: 15000 },
   },
   // OpenAI:gpt-4o-mini / gpt-4o
@@ -47,9 +48,16 @@ export function estimateCostMicroUsd(
   tier: AiModelTier,
   tokensIn: number,
   tokensOut: number,
+  model?: string,
 ): number {
   const table = COST_BY_PROVIDER[provider?.toLowerCase()] ?? DEFAULT_COST;
-  const rate = table[tier] ?? DEFAULT_COST[tier];
+  let rate = table[tier] ?? DEFAULT_COST[tier];
+  // Exact deployed model prices can differ from the tier baseline and negotiated rates.
+  try {
+    const configured = JSON.parse(process.env.AI_MODEL_COSTS_JSON ?? '{}')[provider + ':' + model];
+    if (configured && Number.isFinite(configured.in) && configured.in >= 0 && Number.isFinite(configured.out) && configured.out >= 0) rate = configured;
+  } catch { /* Invalid optional pricing leaves the documented estimate in place. */ }
+  if (model?.includes('(stub)')) return 0;
   return Math.round(
     (Math.max(0, tokensIn) / 1000) * rate.in +
       (Math.max(0, tokensOut) / 1000) * rate.out,
@@ -103,8 +111,10 @@ export interface CreditPackage {
   credits: number;
   refPriceRmb?: number;
 }
-export const CREDIT_PACKAGES: CreditPackage[] = [
-  { id: 'starter', label: '入门包', credits: 5000, refPriceRmb: 99 },
-  { id: 'pro', label: '专业包', credits: 20000, refPriceRmb: 349 },
-  { id: 'scale', label: '规模包', credits: 100000, refPriceRmb: 1499 },
-];
+export const CREDIT_PACKAGES: CreditPackage[] = MANUAL_CREDIT_PACKAGES.map(p => ({ ...p }));
+
+export function estimateImageCostMicroUsd(model: string): number {
+  if (model.includes('(stub)')) return 0;
+  const configured = Number(process.env.AI_IMAGE_COST_MICRO_USD);
+  return Number.isFinite(configured) && configured > 0 ? Math.ceil(configured) : 39_000;
+}

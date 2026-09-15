@@ -61,16 +61,10 @@ export interface Skin {
 }
 
 import { INDUSTRY_BLUEPRINTS } from './blueprints.industry';
+import { withPresentation } from './blueprints.presentation';
+import showcasePacks from './showcase-packs.generated.json';
 
-// 图片一律留空,不再用 picsum 占位。
-//
-// 占位图不是"暂时用着",是**主动放错的内容**:picsum 给的是随机风景照,
-// 于是一个五金厂的首屏顶着一张山景、一个玩具站配着湖泊 —— 比没有图更伤可信度。
-// 而且所有租户拿到的是同一批图,本身就是雷同的最大来源。
-//
-// 留空之后:公开站按区块各自的降级路径处理(相册整块不渲染、图文退成纯文字排版),
-// 编辑器里显示"待填图片",老板知道该传什么。首屏图由 AI 按业务描述单独生成。
-
+// 原始骨架中的空图由 withPresentation 注入匹配行业的本地授权参考图。
 // ---------- 皮肤库(6 套,完整设计语言) ----------
 //
 // 六套之间必须**一眼看出不同**,每套内部必须自洽。做法不是各调各的颜色,
@@ -376,7 +370,13 @@ const CORP: Blueprint = {
 // 核心 3 套(通用) + 11 套行业蓝图。
 // 行业蓝图放单独文件:本文件是"蓝图这个东西长什么样"的定义,
 // 行业库是"有哪些行业"的数据 —— 后者会一直加,不该把前者撑成一千行。
-export const BLUEPRINTS: Blueprint[] = [B2B, BLOG, CORP, ...INDUSTRY_BLUEPRINTS];
+const baseBlueprints = [B2B, BLOG, CORP, ...INDUSTRY_BLUEPRINTS].map(withPresentation);
+export const BLUEPRINTS: Blueprint[] = [...baseBlueprints, ...showcasePacks.map((pack): Blueprint => {
+  const source = baseBlueprints.find(b => b.key === pack.source);
+  if (!source) throw new Error(`Missing showcase source: ${pack.source}`);
+  return { ...source, key: pack.key, label: pack.label, fit: pack.fit,
+    header: pack.header, footer: pack.header, pages: pack.pages, landingSlug: 'home' };
+})];
 
 export function getBlueprint(key: string): Blueprint | undefined {
   return BLUEPRINTS.find((b) => b.key === key);

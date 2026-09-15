@@ -9,7 +9,7 @@ export default function ResellerLayout({ children }: { children: React.ReactNode
   const { user, resellerSlug, logout } = useAuth();
   return (
     <ResellerGuard>
-      <div className="min-h-screen bg-canvas">
+      <div className="product-ui min-h-screen bg-canvas">
         <header className="border-b border-border bg-surface/90 backdrop-blur">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
             <div className="flex items-center gap-6">

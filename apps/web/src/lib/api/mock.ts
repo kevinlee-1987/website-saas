@@ -383,8 +383,8 @@ function seedBiz(): BizState {
     leadTime: "25-30 天",
     publishedAt: now(),
     images: [
-      "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800",
-      "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800",
+      "/showcase/seed-hoodie-black.webp",
+      "/showcase/seed-hoodie-navy.webp",
     ],
     // 后端 attrs 已支持 Unicode 文本(防原型污染/XSS 仍生效),中文属性值可直接用。
     variants: [
@@ -402,7 +402,7 @@ function seedBiz(): BizState {
     categoryId: "cat_accessory",
     moq: 200,
     leadTime: "15-20 天",
-    images: ["https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?w=800"],
+    images: ["/showcase/seed-canvas-tote.webp"],
     variants: [
       { id: "v_tote_nat", sku: "TT-NAT", attrs: { color: "natural" }, basePrice: "3.20" },
     ],
@@ -413,6 +413,7 @@ function seedBiz(): BizState {
     title: "如何向中国工厂下小批量 OEM 订单",
     slug: "low-moq-oem-china",
     excerpt: "从打样到大货，一份给海外买家的实用清单。",
+    coverImage: "/showcase/seed-oem-guide.webp",
     content: "# 小批量 OEM 指南\n\n选择支持低 MOQ 的工厂是关键……",
     status: "PUBLISHED",
     categoryIds: ["pc_guide"],
@@ -505,10 +506,10 @@ function seedBiz(): BizState {
     media: [
       {
         id: "media_logo",
-        url: "https://placehold.co/600x400/0F172A/2A4FDD?text=Sample",
-        mimeType: "image/png",
-        width: 600,
-        height: 400,
+        url: "/showcase/seed-oem-guide.webp",
+        mimeType: "image/webp",
+        width: 1536,
+        height: 1024,
         alt: "示例产品图",
         size: 24800,
       },
@@ -3685,11 +3686,11 @@ export const mockClient: ApiClient = {
 
   async uploadMedia(file: File, alt?: string): Promise<MediaAssetDto> {
     await delay(260);
-    // In mock we cannot persist a blob URL across reloads, so embed a stable
-    // placeholder while still echoing the real filename/size/mime.
+    // In mock we cannot persist a blob URL across reloads, so use a stable
+    // app-owned sample while still echoing the real filename/size/mime.
     const created: MediaAssetDto = {
       id: rid("media"),
-      url: `https://placehold.co/600x400/0F172A/2A4FDD?text=${encodeURIComponent(file.name.slice(0, 16))}`,
+      url: "/showcase/seed-oem-guide.webp",
       mimeType: file.type || "application/octet-stream",
       alt: alt || file.name,
       size: file.size,
@@ -4069,18 +4070,16 @@ export const mockClient: ApiClient = {
     };
   },
 
-  // ---- AI 生图 (mock: 占位图 + MediaAsset) ----
+  // ---- AI 生图 (mock: 本地示例图 + MediaAsset) ----
   async aiImage(dto: AiImageDto): Promise<AiImageResult> {
     await delay(900);
     aiCharge("image");
     const created: MediaAssetDto = {
       id: rid("media"),
-      url: `https://placehold.co/600x600/2A4FDD/FFFFFF?text=${encodeURIComponent(
-        dto.prompt.slice(0, 16) || "AI",
-      )}`,
-      mimeType: "image/png",
-      width: 600,
-      height: 600,
+      url: "/showcase/seed-canvas-tote.webp",
+      mimeType: "image/webp",
+      width: 1200,
+      height: 1200,
       alt: dto.prompt.slice(0, 80),
       size: 30000,
     };

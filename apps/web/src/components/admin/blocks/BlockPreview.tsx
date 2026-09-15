@@ -55,6 +55,8 @@ export function BlockPreview({
   onDuplicate,
   onRemove,
   onReorder,
+  readOnly = false,
+  style,
 }: {
   blocks: BlockNode[];
   selectedId: string | null;
@@ -64,6 +66,8 @@ export function BlockPreview({
   onRemove?: (id: string) => void;
   /** 拖拽排序:把 fromId 移到 toId 之前。 */
   onReorder?: (fromId: string, toId: string) => void;
+  readOnly?: boolean;
+  style?: React.CSSProperties;
 }) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -76,7 +80,9 @@ export function BlockPreview({
     );
   }
   return (
-    <div data-skin-root className="bg-canvas text-text">
+    <div data-skin-root style={style} className="bg-canvas text-text" onClickCapture={readOnly ? (event) => {
+      if ((event.target as HTMLElement).closest('a')) event.preventDefault();
+    } : undefined}>
       {blocks.map((b, i) => {
         const selected = selectedId === b.id;
         // 阻止冒泡:工具条操作不应再触发选中/取消。
@@ -110,7 +116,7 @@ export function BlockPreview({
               <div className="absolute inset-x-0 top-0 z-20 h-1 bg-brand" aria-hidden />
             )}
             {/* 悬浮工具条:hover 或选中时显示。拖动手柄 + 上移/下移/复制/删除。 */}
-            <div
+            {!readOnly && <div
               className={`absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-lg border border-border bg-surface/95 p-0.5 shadow-card backdrop-blur transition-opacity ${
                 selected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
               }`}
@@ -151,7 +157,7 @@ export function BlockPreview({
               <ToolBtn label="删除" danger onClick={act(() => onRemove?.(b.id))}>
                 ✕
               </ToolBtn>
-            </div>
+            </div>}
             <BlockPreviewBody block={b} />
           </div>
         );

@@ -13,3 +13,4 @@ export * from './shop.contract';
 export * from './site.contract';
 export * from './tenant.contract';
 export * from './theme.contract';
+export * from './commercial-pricing';

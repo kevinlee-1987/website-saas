@@ -36,8 +36,8 @@ export class AdminSiteController {
   // ---- 行业模板 v2 ----
   @Get('blueprints')
   @TenantRoles('VIEWER')
-  blueprints() {
-    return this.theme.listBlueprints();
+  blueprints(@CurrentTenant() ctx: TenantContext) {
+    return this.theme.listBlueprints(ctx.tenantId);
   }
 
   @Get('skins')

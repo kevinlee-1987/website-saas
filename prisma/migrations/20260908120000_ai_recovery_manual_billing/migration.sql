@@ -1,0 +1,11 @@
+ALTER TABLE "SubscriptionEvent" ADD COLUMN "metadata" JSONB;
+CREATE TABLE "AiCreditReservation" ("id" TEXT NOT NULL PRIMARY KEY,"tenantId" TEXT NOT NULL,"amount" INTEGER NOT NULL,"status" TEXT NOT NULL DEFAULT 'RESERVED',"usageId" TEXT,"expiresAt" TIMESTAMP(3) NOT NULL,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL);
+CREATE UNIQUE INDEX "AiCreditReservation_usageId_key" ON "AiCreditReservation"("usageId");
+CREATE INDEX "AiCreditReservation_status_expiresAt_idx" ON "AiCreditReservation"("status","expiresAt");
+CREATE INDEX "AiCreditReservation_tenantId_createdAt_idx" ON "AiCreditReservation"("tenantId","createdAt");
+CREATE TABLE "AiGenerationTask" ("id" TEXT NOT NULL PRIMARY KEY,"tenantId" TEXT NOT NULL,"userId" TEXT NOT NULL,"requestKey" TEXT NOT NULL,"fingerprint" TEXT NOT NULL,"step" TEXT NOT NULL,"status" TEXT NOT NULL DEFAULT 'PENDING',"input" JSONB NOT NULL,"result" JSONB,"error" TEXT,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL);
+CREATE UNIQUE INDEX "AiGenerationTask_tenantId_userId_requestKey_key" ON "AiGenerationTask"("tenantId","userId","requestKey");
+CREATE INDEX "AiGenerationTask_tenantId_userId_createdAt_idx" ON "AiGenerationTask"("tenantId","userId","createdAt");
+ALTER TABLE "AiCreditReservation" ADD CONSTRAINT "AiCreditReservation_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "AiGenerationTask" ADD CONSTRAINT "AiGenerationTask_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "AiGenerationTask" ADD CONSTRAINT "AiGenerationTask_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;

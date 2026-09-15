@@ -41,7 +41,7 @@ export interface ImageTextProps { image?: string; heading?: string; body?: strin
 export interface FeaturesProps { heading?: string; items: { title: string; desc?: string }[]; }
 export interface ProductGridProps { heading?: string; categorySlug?: string; limit?: number; }
 export interface GalleryProps { images: string[]; }
-export interface CtaProps { heading: string; body?: string; buttonLabel?: string; buttonUrl?: string; }
+export interface CtaProps { heading: string; body?: string; buttonLabel?: string; buttonUrl?: string; image?: string; }
 export interface ContactFormProps { formSlug: string; heading?: string; }
 export interface VideoProps { url: string; caption?: string; }  // url 限 youtube/vimeo/直链 mp4
 export interface CarouselProps { slides: { image: string; caption?: string; ctaLabel?: string; ctaUrl?: string }[]; }
@@ -161,6 +161,7 @@ export const BLOCK_REGISTRY: BlockDef[] = [
     { key: 'body', label: '正文', type: 'textarea', maxLength: 1000 },
     { key: 'buttonLabel', label: '按钮文字', type: 'text', maxLength: 40 },
     { key: 'buttonUrl', label: '按钮链接', type: 'url', maxLength: 300 },
+    { key: 'image', label: '分栏配图', type: 'image' },
   ] },
   { type: 'contactForm', label: '嵌入表单', variants: [{ id: 'default', label: '默认' }], fields: [
     { key: 'heading', label: '标题', type: 'text', maxLength: 200 },

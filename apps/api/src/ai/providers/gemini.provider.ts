@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import {
   AiGenerateOutput,
   AiGenerateParams,
@@ -222,6 +222,7 @@ export class GeminiProvider implements AiProvider {
   ): Promise<AiImageOutput> {
     const apiKey = apiKeyRaw?.trim() || '';
     if (!apiKey) {
+      if (process.env.NODE_ENV === 'production') throw new ServiceUnavailableException('生图服务尚未配置，请联系管理员');
       return {
         buffer: Buffer.from(STUB_PNG_BASE64, 'base64'),
         mimeType: 'image/png',

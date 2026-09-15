@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { MediaAssetDto, TenantContext } from '../common/contract.types';
+import { assertMediaQuota, mediaBudgetBytes } from './media-quota';
 
 export interface CreateMediaInput {
   url: string;
@@ -32,7 +33,13 @@ export class MediaService {
   }
 
   async create(ctx: TenantContext, input: CreateMediaInput): Promise<MediaAssetDto> {
-    const asset = await this.prisma.mediaAsset.create({
+    const asset = await this.prisma.$transaction(async (tx) => {
+      // 同租户串行检查并创建，避免并发上传各自读取旧用量。
+      const tenants = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM "Tenant" WHERE id = ${ctx.tenantId} FOR UPDATE`;
+      if (!tenants.length) throw new NotFoundException('Workspace 不存在');
+      const rows = await tx.mediaAsset.findMany({ where: { tenantId: ctx.tenantId }, select: { size: true, mimeType: true } });
+      assertMediaQuota(rows.reduce((sum, row) => sum + mediaBudgetBytes(row.size, row.mimeType), 0), rows.length, mediaBudgetBytes(input.size, input.mimeType));
+      return tx.mediaAsset.create({
       data: {
         tenantId: ctx.tenantId, // 强制租户隔离
         url: input.url,
@@ -45,6 +52,7 @@ export class MediaService {
         // 图片进派生管线(任务异步转码);非图片直接 SKIPPED。
         derivativeStatus: input.mimeType.startsWith('image/') ? 'PENDING' : 'SKIPPED',
       },
+      });
     });
     return this.toDto(asset);
   }

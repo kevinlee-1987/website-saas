@@ -124,13 +124,14 @@ export class MediaController {
         );
       }
       const key = `${ctx.tenantId}/${randomUUID()}${ext}`;
-      const url = await this.storage.put(key, file.buffer, file.mimetype);
 
       // 节点 7.3:图片的真实宽高由服务端解码得出,不再信前端自报(错值会让前台布局抖动)。
       const probed =
         kind === 'image' ? await this.derivatives.probe(file.buffer) : {};
-
-      const asset = await this.media.create(ctx, {
+      const url = await this.storage.put(key, file.buffer, file.mimetype);
+      let asset;
+      try {
+        asset = await this.media.create(ctx, {
         url,
         storageKey: key,
         mimeType: file.mimetype,
@@ -138,7 +139,11 @@ export class MediaController {
         alt: body.alt,
         width: probed.width ?? body.width,
         height: probed.height ?? body.height,
-      });
+        });
+      } catch (error) {
+        await this.storage.remove(key);
+        throw error;
+      }
 
       // 转码放后台队列:上传响应不等待(大图转三档要数百毫秒到数秒)。
       // idempotencyKey 绑定资源 id → 重复入队自动去重;失败走队列退避重试。

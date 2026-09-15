@@ -109,6 +109,7 @@ export class AiFeaturesService {
     // 固定价格必须全额预留成功后才能调用 provider，避免余额不足仍烧平台成本。
     const reserved = await this.gateway.reserveFlat(ctx, creditsPerImage);
     let settled = false;
+    let pendingObjectKey: string | undefined;
     try {
       // 生图固定走 Gemini provider(key:DB > env;无 key → stub png)。
       // 经 gateway.generateImageOnce:带服务端超时但【绝不重试、不 failover】。
@@ -119,14 +120,18 @@ export class AiFeaturesService {
       const ext = out.mimeType.includes('jpeg') ? 'jpg' : 'png';
       const objectKey = `${ctx.tenantId}/${randomUUID()}.${ext}`;
       const url = await this.storage.put(objectKey, out.buffer, out.mimeType);
+      pendingObjectKey = objectKey;
 
       // 建 MediaAsset(强制 ctx.tenantId 隔离)。
       const asset = await this.media.create(ctx, {
         url,
         mimeType: out.mimeType,
         size: out.buffer.length,
+        storageKey: objectKey,
         alt: prompt.slice(0, 200),
       });
+
+      pendingObjectKey = undefined;
 
       // 结算会在同一事务内归还预留并按固定价格记 usage/credit txn。
       await this.gateway.chargeFlat(
@@ -139,6 +144,7 @@ export class AiFeaturesService {
       settled = true;
       return { mediaId: asset.id, url: asset.url };
     } catch (error) {
+      if (pendingObjectKey) await this.storage.remove(pendingObjectKey);
       if (!settled) {
         await this.gateway.refundFlatReservation(ctx, reserved);
       }

@@ -7,6 +7,8 @@ export const API_BASE =
 // resolves correctly; pass absolute (http/https/data/blob) URLs through untouched.
 export function mediaSrc(url: string | undefined | null): string {
   if (!url) return "";
+  // Curated, app-owned showcase assets live on the web origin, not API storage.
+  if (/^\/showcase\/[a-z0-9-]+\.webp$/.test(url)) return url;
   if (/^(https?:|data:|blob:)/i.test(url)) return url;
   return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
 }

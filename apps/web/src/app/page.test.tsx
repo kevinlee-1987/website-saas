@@ -12,18 +12,19 @@ describe("marketing home progressive enhancement", () => {
   it("keeps the complete hero visible in server-rendered HTML", () => {
     const document = serverDocument();
     const heading = Array.from(document.querySelectorAll("h1")).find((node) =>
-      node.textContent?.includes("把建站能力"),
+      node.textContent?.includes("说清楚你的业务"),
     );
     expect(heading).toBeTruthy();
     expect(heading?.closest(".site-reveal")).toBeNull();
-    expect(document.querySelector("a[href='#contact']")?.closest(".site-reveal")).toBeNull();
+    expect(document.querySelector("a[href='/showcase']")).toBeTruthy();
+    expect(document.querySelector("a[href='/showcase']")?.closest(".site-reveal")).toBeNull();
   });
 
   it("does not render an empty contact destination", () => {
     const document = serverDocument();
     const contactLink = Array.from(
       document.querySelectorAll("#contact a"),
-    ).find((node) => /预约一次沟通|登录后联系平台/.test(node.textContent ?? ""));
+    ).find((node) => /预约一次沟通|查看开通方式/.test(node.textContent ?? ""));
     expect(contactLink?.getAttribute("href")).toBeTruthy();
     expect(contactLink?.getAttribute("href")).not.toBe("mailto:");
   });

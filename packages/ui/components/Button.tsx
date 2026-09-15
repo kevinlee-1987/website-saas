@@ -33,12 +33,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   return (
     <button
       ref={ref}
+      data-ui="button"
+      data-size={size}
+      aria-busy={loading || undefined}
       className={cn(base, variants[variant], sizes[size], className)}
       disabled={disabled || loading}
       {...rest}
     >
       {loading && (
-        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />
+        <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />
       )}
       {children}
     </button>

@@ -1,4 +1,6 @@
 "use client";
+import { AiContentDraft } from "@/components/admin/AiContentDraft";
+import { useUnsavedEditor } from "@/components/admin/useUnsavedEditor";
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -125,6 +127,13 @@ export default function ProductsPage() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [formTab, setFormTab] = useState<"basic" | "variants" | "detail" | "i18n">("basic");
   const [draft, setDraft] = useState<Draft>(emptyDraft());
+  const [aiCandidate, setAiCandidate] = useState<string | null>(null);
+  const [aiPrevious, setAiPrevious] = useState<string | null>(null);
+  const [optimized, setOptimized] = useState<{ title: string; description: string } | null>(null);
+  const [beforeOptimize, setBeforeOptimize] = useState<{ title: string; description: string } | null>(null);
+  const closeEditor = useUnsavedEditor(editorOpen, { draft, aiCandidate, optimized }, () => setEditorOpen(false), {
+    kind: 'product', onRestore: (copy) => { setDraft(copy.draft); setAiCandidate(copy.aiCandidate); setOptimized(copy.optimized); setAiPrevious(null); setBeforeOptimize(null); },
+  });
   // 正在编辑的实体(含 translations),供分语言编辑回填与保存后回写。
   const [editing, setEditing] = useState<ProductDto | null>(null);
   const [saving, setSaving] = useState(false);
@@ -204,6 +213,10 @@ export default function ProductsPage() {
     setEditing(null);
     setAiSuggestions([]);
     setFormTab("basic");
+    setAiCandidate(null);
+    setOptimized(null);
+    setBeforeOptimize(null);
+    setAiPrevious(null);
     setEditorOpen(true);
   }
 
@@ -239,6 +252,10 @@ export default function ProductsPage() {
           }))
         : [emptyVariant()],
     });
+    setAiCandidate(null);
+    setOptimized(null);
+    setBeforeOptimize(null);
+    setAiPrevious(null);
     setEditorOpen(true);
   }
 
@@ -288,6 +305,7 @@ export default function ProductsPage() {
         await api.createProduct(dto);
         flash("产品已创建（草稿）");
       }
+      closeEditor.clear();
       setEditorOpen(false);
       reload.current?.();
     } catch (e) {
@@ -312,13 +330,13 @@ export default function ProductsPage() {
     const ac = new AbortController();
     aiGenAbort.current = ac;
     setAiGenBusy(true);
-    setDraft((d) => ({ ...d, description: "" })); // 清空, 逐段流式写入
+    setAiCandidate(""); // 清空, 逐段流式写入
     try {
       const ok = await streamContentInto(
         { kind: "product_description", brief },
         {
           signal: ac.signal,
-          onChunk: (text) => setDraft((d) => ({ ...d, description: text })),
+          onChunk: setAiCandidate,
           onError: (m) => flash(m, "err"),
         },
       );
@@ -345,10 +363,10 @@ export default function ProductsPage() {
         title: draft.title.trim(),
         description: draft.description?.trim() || undefined,
       });
-      setDraft((d) => ({ ...d, title: res.title, description: res.description }));
+      setOptimized({ title: res.title, description: res.description });
       setAiSuggestions(res.suggestions);
       notifyAiCreditsChanged();
-      flash("AI 优化已应用");
+      flash("AI 优化草稿已生成，请检查后采用");
     } catch (e) {
       flash(aiErrorMessage(e), "err");
     } finally {
@@ -409,6 +427,7 @@ export default function ProductsPage() {
     <RoleGate minRoles={["OWNER", "ADMIN", "EDITOR"]}>
       <div className="mx-auto max-w-6xl space-y-6">
         <Toast toast={toast} />
+        {!editorOpen && closeEditor.notice}
         <PageHeader
           title="产品发布"
           subtitle="管理全品类商品、变体 SKU 与上下架状态。"
@@ -535,7 +554,8 @@ export default function ProductsPage() {
                             {p.type === "CUSTOM" ? "定制" : "现货"}
                           </Badge>
                           {tab !== "trash" && (
-                            <Badge tone={PUBLISH_TONE[p.status]}>{PUBLISH_LABEL[p.status]}</Badge>
+                            <><Badge tone={PUBLISH_TONE[p.status]}>{PUBLISH_LABEL[p.status]}</Badge>
+                            {p.status === "PUBLISHED" && p.hasUnpublishedChanges && <Badge tone="warning">有未发布变更</Badge>}</>
                           )}
                         </div>
                         <p className="mt-0.5 text-xs text-text-soft">
@@ -606,13 +626,13 @@ export default function ProductsPage() {
       {/* ----- editor ----- */}
       <Modal
         open={editorOpen}
-        onClose={() => setEditorOpen(false)}
+        onClose={() => { if (closeEditor()) aiGenAbort.current?.abort(); }}
         size="full"
         title={draft.id ? "编辑产品" : "新建产品"}
         description="填写产品信息、图片、富详情与规格变体，保存后默认为草稿。"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setEditorOpen(false)}>
+            <Button variant="ghost" onClick={() => { if (closeEditor()) aiGenAbort.current?.abort(); }}>
               取消
             </Button>
             <Button variant="secondary" onClick={() => setPreviewOpen(true)}>
@@ -624,6 +644,7 @@ export default function ProductsPage() {
           </>
         }
       >
+        {closeEditor.notice}
         <div className="space-y-4">
           {/* 表单分页 Tab */}
           <div className="flex flex-wrap gap-1.5 border-b border-border pb-2">
@@ -714,12 +735,19 @@ export default function ProductsPage() {
                 onError={(m) => flash(m, "err")}
               />
             </div>
-            <Textarea
+            <AiContentDraft value={aiCandidate} busy={aiGenBusy} onDiscard={() => setAiCandidate(null)} onAccept={() => { setAiPrevious(draft.description ?? ""); setDraft((d) => ({ ...d, description: aiCandidate ?? "" })); setAiCandidate(null); }} onUndo={aiPrevious === null ? undefined : () => { setDraft((d) => ({ ...d, description: aiPrevious })); setAiPrevious(null); }} />
+              <Textarea
               rows={3}
               value={draft.description}
               disabled={aiGenBusy}
               onChange={(e) => setDraft({ ...draft, description: e.target.value })}
             />
+            {optimized && <section className="space-y-2 rounded-lg border border-brand/30 p-3" aria-label="AI 优化草稿">
+              <p className="font-medium">{optimized.title}</p><p className="whitespace-pre-wrap text-sm">{optimized.description}</p>
+              <Button size="sm" onClick={() => { setBeforeOptimize({ title: draft.title, description: draft.description ?? "" }); setDraft((d) => ({ ...d, ...optimized })); setOptimized(null); }}>采用标题与描述</Button>
+              <Button size="sm" variant="ghost" onClick={() => setOptimized(null)}>丢弃优化</Button>
+            </section>}
+            {beforeOptimize && <Button size="sm" variant="ghost" onClick={() => { setDraft((d) => ({ ...d, ...beforeOptimize })); setBeforeOptimize(null); }}>撤销采用 AI 优化</Button>}
             {aiSuggestions.length > 0 && (
               <ul className="mt-2 space-y-1 rounded-xl border border-border bg-surface-2 p-3 text-xs text-text-soft">
                 <li className="font-medium text-text">AI 优化建议</li>
@@ -1065,7 +1093,7 @@ export default function ProductsPage() {
           </div>
           )}
           {editing && <RevisionHistoryPanel type="product" entityId={editing.id} onRestored={() => {
-            reload.current?.(); setEditorOpen(false); flash("已恢复为新的工作副本；重新发布后访客才会看到变更");
+            reload.current?.(); closeEditor.clear(); setEditorOpen(false); flash("已恢复为新的工作副本；重新发布后访客才会看到变更");
           }} />}
         </div>
       </Modal>
@@ -1170,7 +1198,7 @@ function StatusModal({
                 onApply(product, t, t === "SCHEDULED" ? new Date(publishAt).toISOString() : undefined)
               }
             >
-              → {PUBLISH_LABEL[t]}
+              {t === "PUBLISHED" && product.status === "PUBLISHED" ? "重新发布" : `→ ${PUBLISH_LABEL[t]}`}
             </Button>
           ))}
           {targets.length === 0 && <p className="text-sm text-text-soft">无可用跃迁。</p>}

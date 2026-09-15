@@ -77,7 +77,7 @@ function LoginInner() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden">
+    <main className="product-ui relative min-h-screen overflow-hidden">
       {/* ambient brand glow — gives the dark slate canvas depth */}
       <div
         aria-hidden
@@ -180,6 +180,7 @@ function LoginInner() {
               与
               <a href="/legal/privacy" className="mx-1 underline underline-offset-2 hover:text-text">隐私政策</a>
             </p>
+            <p className="text-center text-sm"><a className="text-brand underline" href="/help">申请开通 / 忘记密码 / 联系支持</a></p>
           </Card>
         </div>
       </div>

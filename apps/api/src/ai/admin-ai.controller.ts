@@ -1,3 +1,5 @@
+import { Headers, Param } from '@nestjs/common';
+import { SiteTaskService } from './site-task.service';
 import {
   Body,
   Controller,
@@ -45,11 +47,47 @@ import {
 export class AdminAiController {
   constructor(
     private readonly ai: AiService,
+    private readonly tasks: SiteTaskService,
     private readonly features: AiFeaturesService,
     private readonly siteGen: SiteGenService,
     private readonly report: AiReportService,
     private readonly topup: TopupService,
   ) {}
+
+  @Get('generate-site/tasks')
+  @TenantRoles('ADMIN')
+  listSiteTasks(@CurrentTenant() ctx: TenantContext) { return this.tasks.list(ctx); }
+
+  @Get('generate-site/tasks/:id')
+  @TenantRoles('ADMIN')
+  getSiteTask(@CurrentTenant() ctx: TenantContext, @Param('id') id: string) { return this.tasks.get(ctx, id); }
+
+  @Post('generate-site/tasks/brief')
+  @HttpCode(202)
+  @TenantRoles('ADMIN')
+  @UseGuards(AiTenantThrottlerGuard)
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  submitbrief(@CurrentTenant() ctx: TenantContext, @Body() dto: AiSiteBriefRequestDto, @Headers('idempotency-key') key: string) {
+    return this.tasks.submit(ctx, 'brief', dto, key);
+  }
+
+  @Post('generate-site/tasks/proposals')
+  @HttpCode(202)
+  @TenantRoles('ADMIN')
+  @UseGuards(AiTenantThrottlerGuard)
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  submitproposals(@CurrentTenant() ctx: TenantContext, @Body() dto: AiSiteProposalsRequestDto, @Headers('idempotency-key') key: string) {
+    return this.tasks.submit(ctx, 'proposals', dto, key);
+  }
+
+  @Post('generate-site/tasks/apply')
+  @HttpCode(202)
+  @TenantRoles('ADMIN')
+  @UseGuards(AiTenantThrottlerGuard)
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  submitapply(@CurrentTenant() ctx: TenantContext, @Body() dto: AiSiteApplyRequestDto, @Headers('idempotency-key') key: string) {
+    return this.tasks.submit(ctx, 'apply', dto, key);
+  }
 
   // AI 生成是对既有额度的动作(非建资源),统一返 200。
   // 贵端点按租户限流(@UseGuards 在类级守卫之后执行,此时 req.tenant 已注入,限流键用 tenantId)。

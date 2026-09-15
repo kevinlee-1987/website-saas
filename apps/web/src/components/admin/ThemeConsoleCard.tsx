@@ -118,6 +118,10 @@ export function ThemeConsoleCard({
   const initial = useMemo(() => fromTheme(activeTheme?.tokens ?? {}), [activeTheme?.id]);
   const [val, setVal] = useState<ConsoleTokens>(initial);
   const [saving, setSaving] = useState(false);
+  const [presets, setPresets] = useState<Awaited<ReturnType<typeof api.listSkins>>>([]);
+  const [previous, setPrevious] = useState<Record<string, string | number> | null>(null);
+  const [presetsError, setPresetsError] = useState(false);
+  useEffect(() => { api.listSkins().then(setPresets).catch(() => setPresetsError(true)); }, []);
 
   // 切换激活主题时重置表单到该主题的值。
   useEffect(() => {
@@ -147,7 +151,8 @@ export function ThemeConsoleCard({
     try {
       const merged = { ...activeTheme.tokens, ...consoleToTokens(val) };
       const updated = await api.updateTheme(activeTheme.id, { tokens: merged });
-      onSaved(updated, "主题控制台已保存");
+      setPrevious({ ...activeTheme.tokens });
+      onSaved(updated, "网站外观已保存，已发布页面也会使用新外观");
     } catch {
       onError("保存失败，请重试");
     } finally {
@@ -155,20 +160,30 @@ export function ThemeConsoleCard({
     }
   }
 
-  const disabled = !activeTheme;
+  async function restorePrevious() {
+    if (!activeTheme || !previous || saving) return;
+    setSaving(true);
+    try {
+      const updated = await api.updateTheme(activeTheme.id, { tokens: previous });
+      setVal(fromTheme(updated.tokens)); setPrevious(null);
+      onSaved(updated, '已恢复上次保存前的外观');
+    } catch { onError('恢复失败，请重试；当前外观未在本地标记为已恢复'); }
+    finally { setSaving(false); }
+  }
+  const disabled = !activeTheme || saving;
 
   return (
     <Card inset className="space-y-5">
       <div>
-        <h3 className="text-base font-semibold text-text">主题控制台</h3>
+        <h3 className="text-base font-semibold text-text">品牌外观</h3>
         <p className="text-sm text-text-soft">
-          调字体、字号、间距、圆角与配色，右侧实时预览；满意后保存到当前启用主题。
+          调整品牌色、字体与圆角，右侧先看效果。保存后全站立即生效，包括已发布页面。
         </p>
       </div>
 
       {disabled && (
         <div className="rounded-xl border border-border bg-surface-2 p-3 text-sm text-text-soft">
-          请先在「主题换肤」中启用一个主题，再来调整设计 token。
+          请先选择行业模板，或在高级设置中启用已有外观方案。
         </div>
       )}
 
@@ -254,7 +269,12 @@ export function ThemeConsoleCard({
         />
       </Field>
 
-      {/* 布局变体:导航 / 首屏 / 卡片(结构而非配色)。改动即时预览,保存写入主题 tokens。 */}
+      <details className="rounded-lg border border-border p-4">
+      <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">高级外观设置：整体风格与布局</summary>
+      <p className="my-3 text-sm leading-7 text-text-soft">预设会调整配色、字体、留白和布局设置。保留页面区块的现有编排；已有独立版式的区块可能不跟随全局布局。先预览，确认后再保存。</p>
+      {presetsError && <p role="status" className="text-sm">风格预设暂时无法加载，可继续手动调整。</p>}
+      <div className="mb-5 flex flex-wrap gap-2">{presets.map(p => <Button key={p.id} size="sm" variant="secondary" disabled={disabled} onClick={() => patch(fromTheme({ ...p.tokens, ...p.layout }))}>{p.label}</Button>)}</div>
+      {/* 布局变体:导航 / 首屏 / 卡片。 */}
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="导航布局">
           <Select
@@ -297,9 +317,15 @@ export function ThemeConsoleCard({
         </Field>
       </div>
 
-      <div className="flex justify-end">
+      <p className="mt-4 text-xs leading-6 text-text-soft">本次会话内可恢复上次保存前的外观；刷新或切换方案后不保留这份撤销记录。</p>
+      {previous && <Button className="mt-3" variant="secondary" disabled={disabled} onClick={restorePrevious}>恢复上次保存前外观</Button>}
+      </details>
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button variant="secondary" disabled={disabled} onClick={() => {
+          const saved = fromTheme(activeTheme?.tokens ?? {}); setVal(saved); onPreview(consoleToTokens(saved));
+        }}>取消预览</Button>
         <Button onClick={save} loading={saving} disabled={disabled || !hexValid}>
-          保存控制台
+          保存外观
         </Button>
       </div>
     </Card>

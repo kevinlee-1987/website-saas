@@ -1,9 +1,11 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
+import { Interval } from '@nestjs/schedule';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TenantContext } from '../common/contract.types';
 import type { AiFeature } from './types';
 import { TIER_BY_FEATURE } from './feature-tier';
-import { MULTIPLIER_BY_TIER, estimateCostMicroUsd, TYPICAL_TOKENS } from './pricing';
+import { MULTIPLIER_BY_TIER, estimateCostMicroUsd, estimateImageCostMicroUsd } from './pricing';
 import { ProviderRegistry } from './providers/provider.registry';
 import type {
   AiGenerateOutput,
@@ -67,6 +69,27 @@ export interface AiStreamOutput {
 
 @Injectable()
 export class AiGateway {
+  private readonly taskContext = new AsyncLocalStorage<{ id: string; executionId: string; signal: AbortSignal }>();
+
+  withTask<T>(id: string, executionId: string, signal: AbortSignal, work: () => Promise<T>): Promise<T> {
+    return this.taskContext.run({ id, executionId, signal }, work);
+  }
+
+  async assertTaskActive(): Promise<void> {
+    const task = this.taskContext.getStore();
+    if (!task) return;
+    task.signal.throwIfAborted();
+    const active = await this.prisma.aiGenerationTask.count({ where: { id: task.id, executionId: task.executionId, status: 'RUNNING' } });
+    if (!active) throw new Error('任务执行权已失效，停止生成');
+  }
+
+  async refundTask(ctx: TenantContext, taskId: string): Promise<void> {
+    const records = await this.prisma.aiCreditReservation.findMany({ where: { tenantId: ctx.tenantId, taskId } });
+    for (const record of records) {
+      if (record.usageId) await this.refundUsage(ctx, record.usageId);
+      else await this.refundReservation(ctx.tenantId, record.id);
+    }
+  }
   private readonly logger = new Logger(AiGateway.name);
   private readonly resilience: ResilienceConfig = resolveResilienceConfig();
 
@@ -122,41 +145,75 @@ export class AiGateway {
   }
 
   // 预留估算额度:每功能典型用量折算(与 topup 的 estCreditsPerCall 同口径)。至少 1。
-  private async estimateReserveCredits(
-    feature: AiFeature,
-    tier: AiModelTier,
-  ): Promise<number> {
-    const typical = feature === 'image' ? 0 : (TYPICAL_TOKENS[feature] ?? 0);
-    if (typical <= 0) return 1;
+  private async estimateReserveCredits(tier: AiModelTier, prompt: AiPrompt): Promise<number> {
     const creditsPer1k = await this.appConfig.resolveCreditsPer1k();
     const multiplier = MULTIPLIER_BY_TIER[tier] ?? 1;
-    return Math.max(1, Math.ceil((typical / 1000) * creditsPer1k * multiplier));
+    // UTF-8 bytes bound tokenized input conservatively; output is bounded in the provider request.
+    const inputBudget = Buffer.byteLength((prompt.system ?? '') + prompt.prompt, 'utf8') + 256;
+    return Math.max(1, Math.ceil((inputBudget + (prompt.maxTokens ?? 2000)) / 1000 * creditsPer1k * multiplier));
   }
 
-  // 模型调用前的原子预留:先按估算扣减,防并发在低余额下同时烧 provider 成本
-  // (只判 aiCredits>0 的门在低余额并发下会让 N 个昂贵调用全部真实命中 provider,
-  //  只有 1 个扣到费、其余免费交付 → 平台白掏成本)。返回真实预留额;
-  // 返回 0 表示余额被并发调用抢空,调用方应 402。settle 时会退还预留再按真实用量结算。
-  private async reserveCredits(tenantId: string, est: number): Promise<number> {
-    const { actual } = await this.prisma.$transaction((tx) =>
-      this.atomicDeduct(tx, tenantId, est),
-    );
-    return actual;
-  }
-
-  // 退还预留(模型调用失败/异常时,保住「失败不计费」)。失败仅记日志,不影响主流程。
-  private async refundReservation(tenantId: string, amount: number): Promise<void> {
-    if (amount <= 0) return;
-    try {
-      await this.prisma.tenant.update({
-        where: { id: tenantId },
-        data: { aiCredits: { increment: amount } },
+  private async reserveCredits(tenantId: string, est: number): Promise<string> {
+    return this.prisma.$transaction(async (tx) => {
+      const amount = Math.max(0, Math.ceil(est));
+      const deducted = await tx.tenant.updateMany({
+        where: { id: tenantId, aiCredits: { gte: amount } },
+        data: { aiCredits: { decrement: amount } },
       });
-    } catch (e) {
-      this.logger.error(
-        `预留退还失败 tenant=${tenantId} amount=${amount}: ${String(e)}`,
-      );
+      if (deducted.count !== 1) throw new HttpException('AI 额度不足,请联系充值', 402);
+      const reservation = await tx.aiCreditReservation.create({ data: {
+        tenantId, amount, taskId: this.taskContext.getStore()?.id, expiresAt: new Date(Date.now() + 60 * 60_000),
+      } });
+      await tx.aiCreditTxn.create({ data: { tenantId, delta: -amount, reason: 'reserve', ref: reservation.id } });
+      return reservation.id;
+    });
+  }
+
+  // 退还预留(模型调用失败/异常时,保住「失败不计费」)。失败保留持久记录,由定时补偿继续处理。
+  private async refundReservation(tenantId: string, id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const reservation = await tx.aiCreditReservation.findFirst({ where: { id, tenantId } });
+      if (!reservation) return;
+      const claimed = await tx.aiCreditReservation.updateMany({
+        where: { id, tenantId, status: 'RESERVED' }, data: { status: 'REFUNDED' },
+      });
+      if (!claimed.count) return;
+      await tx.tenant.update({ where: { id: tenantId }, data: { aiCredits: { increment: reservation.amount } } });
+      await tx.aiCreditTxn.create({ data: { tenantId, delta: reservation.amount, reason: 'release', ref: id } });
+    });
+  }
+
+  @Interval(60_000)
+  async recoverReservations(): Promise<void> {
+    try {
+      const expired = await this.prisma.aiCreditReservation.findMany({
+        where: { OR: [{ status: 'RESERVED', expiresAt: { lt: new Date() } }, { status: 'REFUND_PENDING' }] }, take: 100,
+        orderBy: { expiresAt: 'asc' },
+      });
+      for (const item of expired) {
+        if (item.usageId) await this.refundUsage({ tenantId: item.tenantId, userId: '', slug: '', role: 'ADMIN' }, item.usageId);
+        else await this.refundReservation(item.tenantId, item.id);
+      }
+    } catch (error) {
+      this.logger.error(`AI 预留对账失败: ${String(error)}`);
     }
+  }
+
+  async refundUsage(ctx: TenantContext, usageId: string): Promise<void> {
+    await this.prisma.aiCreditReservation.updateMany({ where: { tenantId: ctx.tenantId, usageId, status: 'SETTLED' }, data: { status: 'REFUND_PENDING' } });
+    await this.prisma.$transaction(async tx => {
+      const usage = await tx.aiUsage.findFirst({ where: { id: usageId, tenantId: ctx.tenantId } });
+      if (!usage) return;
+      if (usage.creditsConsumed <= 0) {
+        await tx.aiCreditReservation.updateMany({ where: { tenantId: ctx.tenantId, usageId, status: 'REFUND_PENDING' }, data: { status: 'REFUNDED' } });
+        return;
+      }
+      const changed = await tx.aiUsage.updateMany({ where: { id: usageId, tenantId: ctx.tenantId, creditsConsumed: usage.creditsConsumed }, data: { creditsConsumed: 0 } });
+      if (!changed.count) return;
+      await tx.tenant.update({ where: { id: ctx.tenantId }, data: { aiCredits: { increment: usage.creditsConsumed } } });
+      await tx.aiCreditTxn.create({ data: { tenantId: ctx.tenantId, delta: usage.creditsConsumed, reason: 'refund', ref: usage.id } });
+      await tx.aiCreditReservation.updateMany({ where: { tenantId: ctx.tenantId, usageId }, data: { status: 'REFUNDED' } });
+    });
   }
 
   // 低额度告警:仅在「本次扣费跨越阈值那一刻」发一次(before>=阈值 且 after<阈值)。
@@ -198,6 +255,7 @@ export class AiGateway {
     ctx: TenantContext,
     feature: AiFeature,
     buildPrompt: () => AiPrompt,
+    validate?: (text: string) => void,
   ): Promise<AiRunOutput> {
     // 1) 调用前拦截:额度不足 → 402(别先烧模型再扣)。
     const tenant = await this.prisma.tenant.findUnique({
@@ -217,6 +275,7 @@ export class AiGateway {
       defaultProvider.modelFor(tier);
 
     const p = buildPrompt();
+    p.maxTokens ??= 2000;
 
     // 2b) 缓存:仅纯文本生成功能查缓存;命中 → 跳过模型调用,象征性扣费后返回。
     //     key 含 tenantId(按租户隔离)。
@@ -254,9 +313,9 @@ export class AiGateway {
 
     // 2c) 预留:模型调用前原子扣估算额度(并发闸)。抢不到 → 402,杜绝低余额并发下
     //     多个昂贵调用全部真实命中 provider 却只扣 1 次费的成本泄漏。
-    const est = await this.estimateReserveCredits(feature, tier);
+    const est = await this.estimateReserveCredits(tier, p);
     const reserved = await this.reserveCredits(ctx.tenantId, est);
-    if (reserved <= 0) {
+    if (!reserved) {
       throw new HttpException('AI 额度不足,请联系充值', 402);
     }
 
@@ -274,6 +333,13 @@ export class AiGateway {
         { system: p.system, prompt: p.prompt, maxTokens: p.maxTokens },
         featureTimeoutMs(feature),
       ));
+      try {
+        validate?.(out.text);
+      } catch (validationError) {
+        await this.settle(ctx, feature, `${served}:${out.model}`, out.tokensIn, out.tokensOut, 0,
+          estimateCostMicroUsd(served, tier, out.tokensIn, out.tokensOut, out.model), reserved);
+        throw validationError;
+      }
     } catch (e) {
       // 调用失败:退还预留(失败不计费),再上抛。
       await this.refundReservation(ctx.tenantId, reserved);
@@ -290,7 +356,7 @@ export class AiGateway {
       0,
       Math.ceil(((tokensIn + tokensOut) / 1000) * creditsPer1k * multiplier),
     );
-    const costMicroUsd = estimateCostMicroUsd(served, tier, tokensIn, tokensOut);
+    const costMicroUsd = estimateCostMicroUsd(served, tier, tokensIn, tokensOut, out.model);
 
     // 5) 原子结算(退还预留 → 按真实用量条件扣减,消除并发少扣)。
     const settled = await this.settle(
@@ -355,11 +421,12 @@ export class AiGateway {
       (await this.appConfig.resolveModel(defaultProvider.name)) ??
       defaultProvider.modelFor(tier);
     const p = buildPrompt();
+    p.maxTokens ??= 2000;
 
     // 1b) 预留(并发闸,与 run 一致):模型调用前原子扣估算额度,抢不到 → 402。
-    const est = await this.estimateReserveCredits(feature, tier);
+    const est = await this.estimateReserveCredits(tier, p);
     const reserved = await this.reserveCredits(ctx.tenantId, est);
-    if (reserved <= 0) {
+    if (!reserved) {
       throw new HttpException('AI 额度不足,请联系充值', 402);
     }
 
@@ -395,7 +462,7 @@ export class AiGateway {
       0,
       Math.ceil(((tokensIn + tokensOut) / 1000) * creditsPer1k * multiplier),
     );
-    const costMicroUsd = estimateCostMicroUsd(served, tier, tokensIn, tokensOut);
+    const costMicroUsd = estimateCostMicroUsd(served, tier, tokensIn, tokensOut, out.model);
 
     // 4) 原子结算(与 run 同一 settle:退还预留 → 扣费 + AiUsage + AiCreditTxn)。
     const settled = await this.settle(
@@ -569,7 +636,10 @@ export class AiGateway {
           this.resilience,
           this.logger,
           provider.name,
-          (signal) => provider.generate({ ...params, signal }),
+          async (signal) => {
+            await this.assertTaskActive();
+            return provider.generate({ ...params, signal: mergeSignals(signal, this.taskContext.getStore()?.signal) });
+          },
           { timeoutMs },
         );
         if (i > 0) {
@@ -600,18 +670,22 @@ export class AiGateway {
     tokensOut: number,
     wantCredits: number,
     costMicroUsd: number,
-    reserved = 0,
+    reserved?: string,
   ): Promise<{ usage: AiRunUsage; before: number; after: number }> {
     const want = Math.max(0, Math.ceil(wantCredits));
     return this.prisma.$transaction(async (tx) => {
       // 若模型调用前已预留额度,先在同一事务内退还,再按真实 want 扣减:
       // 净扣减额 == 无预留时的正常单次扣减,且 before 恢复为预留前余额(供告警阈值判断)。
       // 预留仅作并发闸(抢不到的已在调用前 402),不改变最终计费口径。
-      if (reserved > 0) {
-        await tx.tenant.update({
-          where: { id: ctx.tenantId },
-          data: { aiCredits: { increment: reserved } },
+      if (reserved) {
+        const reservation = await tx.aiCreditReservation.findFirst({ where: { id: reserved, tenantId: ctx.tenantId } });
+        if (!reservation) throw new HttpException('AI 预留记录不存在', 409);
+        const claimed = await tx.aiCreditReservation.updateMany({
+          where: { id: reserved, tenantId: ctx.tenantId, status: 'RESERVED' }, data: { status: 'SETTLED' },
         });
+        if (!claimed.count) throw new HttpException('AI 请求已结算或退还，请查询原结果', 409);
+        await tx.tenant.update({ where: { id: ctx.tenantId }, data: { aiCredits: { increment: reservation.amount } } });
+        await tx.aiCreditTxn.create({ data: { tenantId: ctx.tenantId, delta: reservation.amount, reason: 'release', ref: reserved } });
       }
       const { actual, before, after } = await this.atomicDeduct(
         tx,
@@ -632,6 +706,7 @@ export class AiGateway {
         },
       });
 
+      if (reserved) await tx.aiCreditReservation.update({ where: { id: reserved }, data: { usageId: created.id } });
       if (actual > 0) {
         await tx.aiCreditTxn.create({
           data: {
@@ -680,21 +755,12 @@ export class AiGateway {
 
   // 固定价格调用必须在命中 provider 前预留全额。这里不能复用
   // reserveCredits 的“余额不足时扣到 0”语义，否则低余额请求仍会烧外部成本。
-  async reserveFlat(ctx: TenantContext, credits: number): Promise<number> {
-    const amount = Math.max(0, Math.ceil(credits));
-    if (amount <= 0) return 0;
-    const reserved = await this.prisma.tenant.updateMany({
-      where: { id: ctx.tenantId, aiCredits: { gte: amount } },
-      data: { aiCredits: { decrement: amount } },
-    });
-    if (reserved.count !== 1) {
-      throw new HttpException('AI 额度不足,请联系充值', 402);
-    }
-    return amount;
+  async reserveFlat(ctx: TenantContext, credits: number): Promise<string> {
+    return this.reserveCredits(ctx.tenantId, credits);
   }
 
-  async refundFlatReservation(ctx: TenantContext, credits: number): Promise<void> {
-    await this.refundReservation(ctx.tenantId, credits);
+  async refundFlatReservation(ctx: TenantContext, reservationId: string): Promise<void> {
+    await this.refundReservation(ctx.tenantId, reservationId);
   }
 
   // 按张计价的固定扣费(生图等):不走 token 公式。
@@ -705,7 +771,7 @@ export class AiGateway {
     feature: AiFeature,
     model: string,
     credits: number,
-    reserved = 0,
+    reserved?: string,
   ): Promise<AiRunUsage> {
     // 复用原子结算:固定 credits、tokens/cost=0(按张计价不走 token 公式)。
     const settled = await this.settle(
@@ -715,7 +781,7 @@ export class AiGateway {
       0,
       0,
       credits,
-      0,
+      feature === 'image' ? estimateImageCostMicroUsd(model) : 0,
       reserved,
     );
     this.maybeAlertLowCredits(ctx.tenantId, settled.before, settled.after);

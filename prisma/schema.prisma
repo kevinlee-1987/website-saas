@@ -37,6 +37,8 @@ enum PlatformRole {
 }
 
 model Tenant {
+  aiReservations AiCreditReservation[]
+  aiTasks AiGenerationTask[]
   id           String       @id @default(cuid())
   resellerId   String?
   slug         String       @unique // 子域名: {slug}.yourdomain.com
@@ -132,6 +134,7 @@ model SubscriptionEvent {
   requestFingerprint String
   actorId            String?
   resultVersion      Int
+  metadata           Json?
   createdAt          DateTime @default(now())
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
@@ -153,6 +156,7 @@ enum SubscriptionStatus {
 // ============================================================
 
 model User {
+  aiTasks AiGenerationTask[]
   id          String   @id @default(cuid())
   email       String   @unique
   password    String
@@ -376,6 +380,44 @@ model AppConfig {
 // ============================================================
 
 // 每次 AI 调用的计量记录(对账 / 赢利分析源头)
+model AiGenerationTask {
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String @id @default(cuid())
+  tenantId    String
+  userId      String
+  requestKey  String
+  fingerprint String
+  executionId String?
+  step        String
+  status      String @default("PENDING")
+  input       Json
+  result      Json?
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([tenantId, userId, requestKey])
+  @@index([tenantId, userId, createdAt])
+}
+
+model AiCreditReservation {
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  id        String @id @default(cuid())
+  tenantId  String
+  taskId    String?
+  amount    Int
+  status    String @default("RESERVED")
+  usageId   String? @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([tenantId, createdAt])
+  @@index([taskId])
+}
+
 model AiUsage {
   id              String   @id @default(cuid())
   tenantId        String

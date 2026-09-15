@@ -1,4 +1,5 @@
 "use client";
+import { TemplateThumbnail } from "@/components/admin/blocks/TemplateThumbnail";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,7 @@ import type { BlockNode } from "@/lib/api";
 import { AiRateHint } from "@/components/admin/AiRateHint";
 import { aiErrorMessage, notifyAiCreditsChanged } from "@/lib/ai-credits";
 import { effectiveLocales } from "@/lib/site/locales";
+import showcasePacks from '@/lib/showcase/packs.generated.json';
 
 type SiteTab = "template" | "appearance" | "nav" | "lang";
 const SITE_TABS: { id: SiteTab; label: string }[] = [
@@ -62,13 +64,16 @@ export default function SiteThemePage() {
   }
 
   async function activateTheme(themeId: string) {
-    if (!site || site.activeThemeId === themeId) return;
+    if (!site || site.activeThemeId === themeId || savingId) return;
+    if (!window.confirm('启用后会立即改变全站外观，并放弃当前未保存的预览。确定切换吗？')) return;
     setSavingId(themeId);
     try {
       const updated = await api.updateSite({ activeThemeId: themeId });
       setSite(updated); // local state drives the live preview -> instant re-skin
       setPreviewOverride(null); // 换主题后清掉控制台未保存预览,回到该主题已存值
       flash("主题已启用");
+    } catch {
+      flash('外观切换失败，请重试');
     } finally {
       setSavingId(null);
     }
@@ -126,7 +131,7 @@ export default function SiteThemePage() {
         </RoleGate>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[30rem_minmax(0,1fr)]">
+      <div className={tab === "template" ? "space-y-6" : "grid gap-6 lg:grid-cols-[30rem_minmax(0,1fr)]"}>
         {/* LEFT: controls 配置区(固定窄栏);RIGHT: 成品实时预览占主区(常驻 sticky) */}
         <div className="space-y-4">
           {/* Tab 切换 */}
@@ -140,17 +145,22 @@ export default function SiteThemePage() {
           {/* 模板 Tab */}
           <div className={tab === "template" ? "space-y-6" : "hidden"}>
           {/* 行业模板:按业务选蓝图(模块+导航+默认页)+ 换皮肤(整站风格) */}
-          <IndustryTemplateCard onApplied={(msg) => { setToast(msg); setTimeout(() => location.reload(), 700); }} />
+          <IndustryTemplateCard onApplied={(msg) => {
+            setToast(msg);
+            setPreviewOverride(null);
+            setConsoleKey((key) => key + 1);
+            void load().catch(() => setToast(`${msg} 数据刷新失败，请手动刷新页面。`));
+          }} />
           </div>
 
           {/* 外观 Tab: 主题换肤 + 主题控制台 */}
           <div className={tab === "appearance" ? "space-y-6" : "hidden"}>
           {/* theme switcher */}
-          <Card inset className="space-y-4">
+          <details className="rounded-xl border border-border p-4"><summary className="cursor-pointer py-2">高级：切换已保存的外观</summary><Card inset className="space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-text">主题换肤</h3>
+              <h3 className="text-base font-semibold text-text">已保存的外观方案</h3>
               <p className="text-sm text-text-soft">
-                切换启用的主题，右侧预览即时换肤（无白屏）。
+                启用后立即改变全站外观，包括已发布页面。可重新启用原方案；页面内容与区块编排保持不变。
               </p>
             </div>
             <div className="space-y-2">
@@ -197,7 +207,7 @@ export default function SiteThemePage() {
                 );
               })}
             </div>
-          </Card>
+          </Card></details>
 
           {/* 主题控制台 (ADMIN+) — 字体/字号/间距/圆角/配色,右侧实时预览 */}
           <RoleGate minRoles={["OWNER", "ADMIN"]}>
@@ -259,7 +269,7 @@ export default function SiteThemePage() {
         </div>
 
         {/* RIGHT: live preview */}
-        <LivePreviewPanel
+        {tab !== "template" && <LivePreviewPanel
           tokens={previewTokens}
           templateKey={activeTemplate?.key ?? "b2b-classic"}
           category={activeTemplate?.category ?? "b2b"}
@@ -267,7 +277,7 @@ export default function SiteThemePage() {
           footerNav={footerPreview ?? site?.footerNav ?? []}
           locales={langPreview ?? effectiveLocales(site?.locales, site?.defaultLocale)}
           themeName={activeTheme?.name}
-        />
+        />}
       </div>
 
       <GenerateSiteModal
@@ -541,13 +551,13 @@ function GenerateSiteModal({
 // ============================================================
 // 行业模板选型向导:按业务选蓝图 → 实时预览(可换皮肤)→ 一键应用。
 //   预览用 BlockPreview 渲染蓝图 landing 区块,套所选皮肤 tokens + variantFamily。
-//   另提供「当前站换皮肤」快捷行(applySkin,不改文案)。
+//   模板使用固定推荐样式；外观调整统一在外观页进行。
 // ============================================================
-type BpItem = { key: string; label: string; modules: string[]; defaultSkin: string; preview: BlockNode[] };
+type BpItem = { key: string; label: string; fit?: string; modules: string[]; defaultSkin: string; preview: BlockNode[] };
 type SkinItem = {
   id: string;
   label: string;
-  tokens: { primary: string; bg: string };
+  tokens: { primary: string; bg: string; fontHead?: string; fontBody?: string; typeScale?: string; spacing?: string; radius?: number };
   layout: { navLayout: string; heroLayout: string; cardLayout: string };
   variantFamily: Record<string, string>;
 };
@@ -556,28 +566,36 @@ function IndustryTemplateCard({ onApplied }: { onApplied: (msg: string) => void 
   const [blueprints, setBlueprints] = useState<BpItem[]>([]);
   const [skins, setSkins] = useState<SkinItem[]>([]);
   const [previewBp, setPreviewBp] = useState<BpItem | null>(null);
-  const [previewSkin, setPreviewSkin] = useState<string>("");
+  const [showMore, setShowMore] = useState(false);
+  const [previewPage, setPreviewPage] = useState('home');
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([api.listBlueprints(), api.listSkins()])
       .then(([b, s]) => {
-        setBlueprints(b);
+        setBlueprints([...b].sort((a, b) => Number(b.key.startsWith('showcase-')) - Number(a.key.startsWith('showcase-'))));
         setSkins(s);
       })
-      .catch(() => {});
+      .catch((e) => setErr(e instanceof Error ? e.message : "模板加载失败，请刷新重试"));
   }, []);
 
-  const skin = skins.find((s) => s.id === previewSkin);
+  const skin = skins.find((s) => s.id === previewBp?.defaultSkin);
+  useEffect(() => {
+    const key = new URLSearchParams(window.location.search).get('blueprint');
+    const match = blueprints.find((item) => item.key === key);
+    if (match) { setPreviewBp(match); setPreviewPage('home'); }
+  }, [blueprints]);
   // 预览区块:套所选皮肤的 variantFamily(仅换 variant,不动文案)。
-  const previewBlocks: BlockNode[] = (previewBp?.preview ?? []).map((b) =>
-    skin?.variantFamily[b.type] ? { ...b, variant: skin.variantFamily[b.type] } : b,
-  );
+  const pack = showcasePacks.find(p => p.key === previewBp?.key);
+  const packPage = pack?.pages.find(p => p.slug === previewPage);
+  const pageBlocks = previewPage !== 'home' && packPage
+    ? packPage.blocks.map((b, i) => ({ ...b, id: `pack-${previewPage}-${i}` })) as BlockNode[]
+    : previewBp?.preview ?? [];
+  const previewBlocks = pageBlocks;
   const skinVars = skin
     ? (tokensToCssVars({
-        primary: skin.tokens.primary,
-        bg: skin.tokens.bg,
+        ...skin.tokens,
         navLayout: skin.layout.navLayout,
         heroLayout: skin.layout.heroLayout,
         cardLayout: skin.layout.cardLayout,
@@ -586,32 +604,23 @@ function IndustryTemplateCard({ onApplied }: { onApplied: (msg: string) => void 
 
   function openPreview(b: BpItem) {
     setPreviewBp(b);
-    setPreviewSkin(b.defaultSkin);
+    setPreviewPage('home');
+
     setErr(null);
   }
 
   async function applyBp() {
-    if (!previewBp) return;
+    if (!previewBp || busy) return;
     setBusy("apply");
     setErr(null);
     try {
       const r = await api.applyBlueprint(previewBp.key);
       // 同时套用所选皮肤(若与默认不同)。
-      if (previewSkin && previewSkin !== previewBp.defaultSkin) await api.applySkin(previewSkin);
-      onApplied(`已应用「${previewBp.label}」,新建 ${r.pagesCreated} 个默认页`);
+      setBusy(null);
+      setPreviewBp(null);
+      onApplied(`已应用「${previewBp.label}」：新建 ${r.pagesCreated} 个草稿页，同名旧页面已保留。请到页面管理检查草稿。`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "应用失败");
-      setBusy(null);
-    }
-  }
-  async function quickSkin(id: string, label: string) {
-    setBusy("skin:" + id);
-    setErr(null);
-    try {
-      await api.applySkin(id);
-      onApplied(`已换皮肤「${label}」(版式已重排,文案未改)`);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "换皮肤失败");
       setBusy(null);
     }
   }
@@ -621,57 +630,42 @@ function IndustryTemplateCard({ onApplied }: { onApplied: (msg: string) => void 
       <div>
         <h3 className="text-base font-semibold text-text">行业模板</h3>
         <p className="text-sm text-text-soft">
-          按业务选蓝图 → 看预览、挑风格 → 一键应用(模块 + 导航 + 默认页草稿,不覆盖已有内容)。
+          先选一套完整行业网站，默认样式已经配好。应用后创建缺少的草稿页，同名旧页面会保留。
         </p>
       </div>
       {err && <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-500">{err}</p>}
 
       <div>
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-text-soft">你的业务是?</p>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {blueprints.map((b) => (
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          {blueprints.filter(b => showMore || b.key.startsWith('showcase-') || !blueprints.some(x => x.key.startsWith('showcase-'))).map((b) => (
             <button
               key={b.key}
               type="button"
+              disabled={!!busy}
               onClick={() => openPreview(b)}
               className="rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:border-brand"
             >
-              <p className="text-sm font-medium text-text">{b.label}</p>
-              <p className="mt-1 text-[11px] text-text-soft">{b.modules.length} 个模块 · 皮肤 {b.defaultSkin}</p>
+              <TemplateThumbnail blocks={b.preview} tokens={skins.find((item)=>item.id===b.defaultSkin)?.tokens ?? {}} />
+              <p className="mt-4 text-base font-medium text-text">{b.label}</p>
+              <p className="mt-2 text-sm leading-7 text-text-soft">{b.fit}</p>
               <p className="mt-2 text-xs font-medium text-brand">预览并选用 →</p>
             </button>
           ))}
         </div>
       </div>
 
-      <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-text-soft">当前站换皮肤(整站风格,文案不变)</p>
-        <div className="flex flex-wrap gap-2">
-          {skins.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              disabled={!!busy}
-              onClick={() => quickSkin(s.id, s.label)}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-soft transition-colors hover:border-brand hover:text-text disabled:opacity-50"
-            >
-              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: s.tokens.primary }} />
-              {busy === "skin:" + s.id ? "应用中…" : s.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
+      <button type="button" disabled={!!busy} onClick={() => setShowMore(!showMore)} className="min-h-11 text-sm text-brand underline">{showMore ? '收起更多模板' : '更多模板：通用与其他行业'}</button>
       {/* 预览选型弹窗 */}
       <Modal
         open={!!previewBp}
-        onClose={() => setPreviewBp(null)}
+        onClose={() => { if (!busy) setPreviewBp(null); }}
         size="full"
         title={previewBp ? `预览 · ${previewBp.label}` : ""}
-        description="看着成品挑皮肤;应用后会按此设置模块/导航并创建默认页(草稿,不覆盖已有)。"
+        description="预览实际可编辑区块。应用会调整全站导航与外观，并创建缺少的草稿页；同名旧页面保持原样，已有首页不会变成预览效果。"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setPreviewBp(null)}>
+            <Button variant="ghost" disabled={!!busy} onClick={() => setPreviewBp(null)}>
               取消
             </Button>
             <Button onClick={applyBp} loading={busy === "apply"}>
@@ -682,31 +676,21 @@ function IndustryTemplateCard({ onApplied }: { onApplied: (msg: string) => void 
       >
         {previewBp && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-text-soft">皮肤:</span>
-              {skins.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setPreviewSkin(s.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors ${
-                    previewSkin === s.id
-                      ? "border-brand bg-brand/10 text-brand"
-                      : "border-border bg-surface text-text-soft hover:text-text"
-                  }`}
-                >
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.tokens.primary }} />
-                  {s.label}
-                </button>
-              ))}
-            </div>
+            {pack && <div className="space-y-2 rounded-lg border border-border p-4">
+              <label htmlFor="pack-page" className="block text-sm font-medium">整包预览 · 6 个栏目 + 8 个参考选型详情</label>
+              <select id="pack-page" value={previewPage} disabled={!!busy} onChange={e => setPreviewPage(e.target.value)} className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-text sm:w-auto">
+                {pack.pages.map(p => <option key={p.slug} value={p.slug}>{p.title}</option>)}
+              </select>
+              <p className="text-sm leading-7 text-text-soft">下方按钮仅作版式预览，请用此菜单切换页面。选型详情保存为可编辑页面，不创建库存商品。联系页需要补充真实资料；各页面检查后分别发布。</p>
+            </div>}
+            <p className="text-xs text-text-soft">已填充可编辑行业参考图。图片用于风格展示，不代表您的产品或工厂；应用仅创建缺少的草稿页，同名旧页面不会被覆盖。默认风格保留该行业的专属编排。</p>
             {/* 实时预览:套皮肤 tokens 的独立 skin-root,渲染蓝图 landing 区块 */}
             <div
               data-skin-root
               style={skinVars}
               className="overflow-auto rounded-xl border border-border bg-canvas"
             >
-              <BlockPreview blocks={previewBlocks} selectedId={null} onSelect={() => {}} />
+              <BlockPreview blocks={previewBlocks} selectedId={null} onSelect={() => {}} readOnly style={skinVars} />
             </div>
           </div>
         )}

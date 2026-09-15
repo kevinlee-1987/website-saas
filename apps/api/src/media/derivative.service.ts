@@ -49,6 +49,7 @@ export class DerivativeService {
         url: true,
         storageKey: true,
         mimeType: true,
+        size: true,
       },
     });
     if (!asset) {
@@ -93,9 +94,13 @@ export class DerivativeService {
         .toBuffer({ resolveWithObject: true });
 
       const derivedKey = `${baseKey}-${spec.kind.toLowerCase()}.webp`;
+      if (out.info.size > (asset.size ?? original.length)) {
+        // 不生成比原图更大的派生图，同时保持上传时预留的空间上限。
+        continue;
+      }
       const url = await this.storage.put(derivedKey, out.data, 'image/webp');
-
-      await this.prisma.mediaDerivative.upsert({
+      try {
+        await this.prisma.mediaDerivative.upsert({
         where: { mediaAssetId_kind: { mediaAssetId: asset.id, kind: spec.kind } },
         create: {
           tenantId: asset.tenantId, // 派生行同样带租户,列表/删除一律按租户过滤
@@ -116,7 +121,13 @@ export class DerivativeService {
           height: out.info.height,
           size: out.info.size,
         },
-      });
+        });
+      } catch (error) {
+        // 幂等重跑的旧对象不应因数据库短暂故障被删除；只清理本次新建对象。
+        const existing = await this.prisma.mediaDerivative.findUnique({ where: { mediaAssetId_kind: { mediaAssetId: asset.id, kind: spec.kind } } });
+        if (!existing) await this.storage.remove(derivedKey);
+        throw error;
+      }
     }
 
     // 顺带回填原图真实宽高(旧数据 / 前端漏传时补上)。

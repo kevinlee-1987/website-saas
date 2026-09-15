@@ -10,10 +10,10 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="space-y-0.5">
-        <h2 className="text-lg font-semibold tracking-tight text-text">{title}</h2>
+        <h2 className="text-2xl font-semibold leading-snug text-text">{title}</h2>
         {subtitle && <p className="text-sm text-text-soft">{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
     </div>
   );
 }

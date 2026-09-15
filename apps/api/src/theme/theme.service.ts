@@ -432,7 +432,7 @@ export class ThemeService {
   // ============================================================
   // 行业模板 v2:蓝图 / 皮肤 列表 + 应用引擎
   // ============================================================
-  listBlueprints() {
+  listBlueprints(seed = 'preview') {
     return BLUEPRINTS.map((b) => {
       const landing = b.pages.find((p) => p.slug === b.landingSlug) ?? b.pages[0];
       return {
@@ -445,7 +445,7 @@ export class ThemeService {
         modules: b.modules,
         defaultSkin: b.defaultSkin,
         // 选型向导实时预览用:landing 页区块(过白名单)。
-        preview: sanitizeBlocks(landing?.blocks ?? []) ?? [],
+        preview: sanitizeBlocks(landing ? composePage(landing, seed) : []) ?? [],
       };
     });
   }
@@ -587,7 +587,7 @@ export class ThemeService {
       // 用随机数的话客户点两次"套用模板"页面组成就变了,他会以为系统坏了,
       // 而且出问题永远无法复现。
       const composed = composePage(page, ctx.tenantId);
-      const blocks = sanitizeBlocks(this.applySkinVariants(composed, skin, ctx.tenantId)) ?? [];
+      const blocks = sanitizeBlocks(composed) ?? [];
       const exists = await this.prisma.page.findFirst({
         where: { tenantId: ctx.tenantId, slug: page.slug },
         select: { id: true },

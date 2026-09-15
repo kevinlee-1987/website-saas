@@ -342,10 +342,12 @@ export function CtaBlock({
   body,
   buttonLabel,
   buttonUrl,
+  image,
   variant = "band",
 }: CtaProps & { variant?: string }) {
   const href = safeHref(buttonUrl);
   const btn = buttonLabel && href ? <SiteCTA href={href} label={buttonLabel} /> : null;
+  const imageSrc = image ? mediaSrc(image) : undefined;
 
   if (variant === "inline") {
     return (
@@ -386,7 +388,18 @@ export function CtaBlock({
               {body && <p className="mt-4 text-lg text-text-soft">{body}</p>}
               {btn && <div className="mt-8">{btn}</div>}
             </div>
-            <div className="site-mesh hidden min-h-[18rem] border-l border-[var(--site-ring)] bg-canvas md:block" aria-hidden />
+            {imageSrc ? (
+              <div className="relative min-h-[15rem] border-t border-[var(--site-ring)] md:min-h-[18rem] md:border-l md:border-t-0">
+                <SiteImage
+                  src={imageSrc}
+                  alt=""
+                  fallback={null}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className="site-mesh hidden min-h-[18rem] border-l border-[var(--site-ring)] bg-canvas md:block" aria-hidden />
+            )}
           </div>
         </Reveal>
       </section>

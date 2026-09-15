@@ -21,6 +21,8 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 export function Badge({ tone = "neutral", className, children, ...rest }: BadgeProps) {
   return (
     <span
+      data-ui="badge"
+      data-tone={tone}
       className={cn(
         "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium",
         tones[tone],

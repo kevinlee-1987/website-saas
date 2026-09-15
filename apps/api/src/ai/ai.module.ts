@@ -1,3 +1,4 @@
+import { SiteTaskService } from './site-task.service';
 import { Module } from '@nestjs/common';
 import { AiGateway } from './ai.gateway';
 import { AiService } from './ai.service';
@@ -41,6 +42,7 @@ import { PageModule } from '../page/page.module';
     AiFeaturesService,
     // 整站生成簇(一键整站 / 开通引导补个性化 / 向导三步);单向依赖 AiFeaturesService 的生图。
     SiteGenService,
+    SiteTaskService,
     // 租户业务上下文快照(content/seo/topic/product_opt 注入用;只读隔离 + token 预算)。
     TenantContextService,
     // 赢利运营:用量/收入报表聚合(只读,聚合已有数据)。

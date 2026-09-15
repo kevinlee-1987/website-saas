@@ -38,7 +38,7 @@ export function Modal({
   const isFull = size === "full";
 
   return createPortal(
-    <div className={cn("fixed inset-0 z-50", isFull ? "" : "grid place-items-center p-4")}>
+    <div data-ui-overlay className={cn("fixed inset-0 z-50", isFull ? "" : "grid place-items-center p-4")}>
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}

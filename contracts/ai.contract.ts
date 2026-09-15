@@ -35,6 +35,8 @@ export interface AiGenerateSiteDto {
   lang?: string;
 }
 export interface AiGenerateSiteResult {
+  status?: 'complete' | 'partial';
+  warnings?: string[];
   themeId?: string;        // 新建/更新的主题
   productsCreated: number;
   postsCreated: number;
@@ -396,3 +398,13 @@ export interface ReviewTopupDto {
 //   POST /site/ai-chat                AiChatDto -> AiChatResult
 // 平台层(SUPER_ADMIN / SALES 给租户充值额度):
 //   POST /platform/tenants/:id/ai-credits   GrantCreditsDto -> AiBalanceDto
+
+export interface AiSiteTaskDto {
+  id: string;
+  step: 'brief' | 'proposals' | 'apply';
+  status: 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+  result: AiSiteBriefDto | AiSiteProposalsDto | AiGenerateSiteResult | null;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

@@ -14,6 +14,8 @@ export type {
   EntitlementSnapshot,
   SubscriptionUsage,
   SubscriptionDto,
+  ManualBillingInput,
+  ManualBillingRecord,
   PlatformSubscriptionDto,
   TenantContext,
   TenantListItem,

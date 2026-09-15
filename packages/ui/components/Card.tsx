@@ -12,6 +12,8 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(function Card(
   return (
     <div
       ref={ref}
+      data-ui="card"
+      data-inset={inset || undefined}
       className={cn(
         "rounded-2xl border border-border bg-surface shadow-card",
         inset ? "p-5" : "",

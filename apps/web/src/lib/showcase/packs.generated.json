@@ -1,0 +1,5085 @@
+[
+  {
+    "key": "showcase-hardware",
+    "source": "b2b-hardware",
+    "label": "五金 / 精密加工 · 完整示范包",
+    "fit": "五金 / 精密加工的中文可编辑示范包，含 6 个栏目与 8 个参考选型详情。发布前需替换企业资料。",
+    "header": [
+      {
+        "label": "首页",
+        "url": "/site/pages/home"
+      },
+      {
+        "label": "零件与加工",
+        "url": "/site/pages/demo-hardware-products"
+      },
+      {
+        "label": "工艺能力",
+        "url": "/site/pages/demo-hardware-capabilities"
+      },
+      {
+        "label": "打样流程",
+        "url": "/site/pages/demo-hardware-process"
+      },
+      {
+        "label": "关于我们",
+        "url": "/site/pages/demo-hardware-about"
+      },
+      {
+        "label": "发送需求",
+        "url": "/site/pages/demo-hardware-contact"
+      }
+    ],
+    "pages": [
+      {
+        "title": "首页",
+        "slug": "home",
+        "blocks": [
+          {
+            "type": "hero",
+            "variant": "split",
+            "props": {
+              "heading": "从关键尺寸，开始采购对话。",
+              "subheading": "紧固件配套与来图加工分开选型，让材料、工艺和验收要求有据可查。",
+              "bgImage": "/showcase/hardware-detail.webp",
+              "ctaLabel": "进入零件与加工目录",
+              "ctaUrl": "/site/pages/demo-hardware-products"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "标准件采购，还是来图加工？",
+              "items": [
+                {
+                  "title": "已有规格清单",
+                  "desc": "先确认螺纹、材料与数量，再核对替代选项。"
+                },
+                {
+                  "title": "有图纸或实物样品",
+                  "desc": "先评估关键配合面、加工基准与验收方法。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "零件之外，更要看加工依据",
+              "body": "材料证明、图纸版本和检验记录应与订单对应。这里展示沟通范围，设备、精度及证书须由实际供应商提供。",
+              "image": "/showcase/hardware-workshop.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 按采购任务开始\n\n- [不锈钢紧固件选型](/site/pages/demo-hardware-fm-1)：按应用环境沟通材质与表面处理，先确认螺纹与配合要求。\n- [来图加工项目](/site/pages/demo-hardware-fm-7)：提交二维图、材料牌号和目标数量，形成可比较报价。"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "样品确认，先于批量承诺",
+              "body": "把尺寸、装配和表面要求落实到样品记录，再约定批量验收标准。",
+              "image": "/showcase/hardware-parts.webp"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "零件与加工",
+        "slug": "demo-hardware-products",
+        "blocks": [
+          {
+            "type": "hero",
+            "variant": "minimal",
+            "props": {
+              "heading": "零件与加工选型",
+              "subheading": "按采购资料是否齐备选择入口；参考条目不代表现货库存。",
+              "bgImage": "/showcase/hardware-detail.webp",
+              "ctaLabel": "浏览选型",
+              "ctaUrl": "/site/pages/demo-hardware-products"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "标准件采购，还是来图加工？",
+              "items": [
+                {
+                  "title": "已有规格清单",
+                  "desc": "先确认螺纹、材料与数量，再核对替代选项。"
+                },
+                {
+                  "title": "有图纸或实物样品",
+                  "desc": "先评估关键配合面、加工基准与验收方法。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 标准件与装配配套\n\n- [不锈钢紧固件选型](/site/pages/demo-hardware-fm-1)：按应用环境沟通材质与表面处理，先确认螺纹与配合要求。\n- [装配螺丝选型](/site/pages/demo-hardware-fm-2)：用于装配项目的螺纹件需求示例，支持按采购清单沟通。\n- [耐腐蚀紧固件方案](/site/pages/demo-hardware-fm-3)：围绕使用环境、接触介质与表面处理建立选型清单。\n- [批量紧固件配套](/site/pages/demo-hardware-fm-4)：按装配工位整理规格与数量，便于整套报价。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 来图加工与检验协作\n\n- [车削工艺评估](/site/pages/demo-hardware-fm-5)：从零件图纸讨论加工基准、配合面和检验项目。\n- [金属件打样评估](/site/pages/demo-hardware-fm-6)：通过样品确认外观和装配适配，再确定批量标准。\n- [来图加工项目](/site/pages/demo-hardware-fm-7)：提交二维图、材料牌号和目标数量，形成可比较报价。\n- [检验与交付方案](/site/pages/demo-hardware-fm-8)：按关键尺寸与表面要求建立检验记录和包装方案。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "工艺能力",
+        "slug": "demo-hardware-capabilities",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "工艺能力，要能对应到你的零件",
+              "body": "先填写企业实际工艺与设备，再提供相关样件和可核验资料。不要用通用精度代替对图纸的评估。",
+              "image": "/showcase/hardware-workshop.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "报价时逐项确认",
+              "items": [
+                {
+                  "title": "材料追溯",
+                  "desc": "牌号、批次与所需证明文件。"
+                },
+                {
+                  "title": "加工边界",
+                  "desc": "关键尺寸、基准、表面及不可加工部位。"
+                },
+                {
+                  "title": "检验范围",
+                  "desc": "抽检或全检、测量方法与报告格式。"
+                },
+                {
+                  "title": "交付保护",
+                  "desc": "防锈、独立包装、标签和批次追溯。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "打样流程",
+        "slug": "demo-hardware-process",
+        "blocks": [
+          {
+            "type": "steps",
+            "variant": "vertical",
+            "props": {
+              "heading": "每一步，都留下确认依据",
+              "items": [
+                {
+                  "title": "提交图纸",
+                  "desc": "准备二维图、数量和目标使用场景。"
+                },
+                {
+                  "title": "评估与报价",
+                  "desc": "明确材料、工艺、模具与检测范围。"
+                },
+                {
+                  "title": "样品确认",
+                  "desc": "记录尺寸与装配反馈。"
+                },
+                {
+                  "title": "批量交付",
+                  "desc": "按确认标准组织检验、包装与发运。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 来图询价准备单\n\n- **零件与版本**：零件名称、图号、修订版本；二维图与三维模型是否一致。\n- **材料与处理**：材料牌号、表面处理、使用环境。\n- **关键要求**：配合尺寸、公差、外观面、检验方法。\n- **采购安排**：打样数量、批量数量、期望交期与收货地区。\n\n涉及保密图纸时，请先与供应商确认保密和资料接收方式。本页不提供图纸上传。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "关于我们",
+        "slug": "demo-hardware-about",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "把关键尺寸，放在讨论的起点",
+              "body": "从紧固件到按图加工，围绕材料、结构与表面处理整理你的采购需求。",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 关于本企业\n\n[待填写] 公司名称、真实业务范围与团队介绍。\n\n以下是参考站说明，请替换后发布：\n\nFORM / METAL 是用于展示精密制造网站的虚构品牌。网站围绕采购决策组织内容：先看工艺，再看产品与检验，最后提交清晰的询价需求。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把需求整理清楚，再开始沟通",
+              "body": "准备使用场景、目标数量与参考资料，由实际供应商确认方案。",
+              "buttonLabel": "查看联系与询价方式",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          }
+        ]
+      },
+      {
+        "title": "发送需求",
+        "slug": "demo-hardware-contact",
+        "blocks": [
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 来图询价准备单\n\n- **零件与版本**：零件名称、图号、修订版本；二维图与三维模型是否一致。\n- **材料与处理**：材料牌号、表面处理、使用环境。\n- **关键要求**：配合尺寸、公差、外观面、检验方法。\n- **采购安排**：打样数量、批量数量、期望交期与收货地区。\n\n涉及保密图纸时，请先与供应商确认保密和资料接收方式。本页不提供图纸上传。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 联系企业\n\n[待填写] 企业名称、联系邮箱与电话。下方入口通往网站联系页；当前准备单不会上传、发送或保存资料。发布前请确认真实联系方式与询盘配置。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "需求准备好了",
+              "body": "请在实际联系页提交，并注明关注的方案名称。",
+              "buttonLabel": "前往联系页",
+              "buttonUrl": "/site/contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "不锈钢紧固件选型",
+        "slug": "demo-hardware-fm-1",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "不锈钢紧固件选型",
+              "body": "按应用环境沟通材质与表面处理，先确认螺纹与配合要求。",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料选项**：不锈钢 / 按图确认\n- **采购方式**：小批量试样 · 询价确认\n- **产品编号**：FM-001\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-hardware-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "报价前核对",
+              "items": [
+                {
+                  "title": "装配关系",
+                  "desc": "标明配合件、关键面及不可替代的要求。"
+                },
+                {
+                  "title": "验收依据",
+                  "desc": "图纸版本、测量方法与样品确认记录一致。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "装配螺丝选型",
+        "slug": "demo-hardware-fm-2",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "装配螺丝选型",
+              "body": "用于装配项目的螺纹件需求示例，支持按采购清单沟通。",
+              "image": "/showcase/hardware-parts.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料选项**：碳钢 / 表面处理另议\n- **采购方式**：常规批量 · 询价确认\n- **产品编号**：FM-002\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-hardware-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "报价前核对",
+              "items": [
+                {
+                  "title": "装配关系",
+                  "desc": "标明配合件、关键面及不可替代的要求。"
+                },
+                {
+                  "title": "验收依据",
+                  "desc": "图纸版本、测量方法与样品确认记录一致。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "耐腐蚀紧固件方案",
+        "slug": "demo-hardware-fm-3",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "耐腐蚀紧固件方案",
+              "body": "围绕使用环境、接触介质与表面处理建立选型清单。",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料选项**：铝合金 / 牌号待确认\n- **采购方式**：品牌定制 · 询价确认\n- **产品编号**：FM-003\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-hardware-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "报价前核对",
+              "items": [
+                {
+                  "title": "装配关系",
+                  "desc": "标明配合件、关键面及不可替代的要求。"
+                },
+                {
+                  "title": "验收依据",
+                  "desc": "图纸版本、测量方法与样品确认记录一致。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "批量紧固件配套",
+        "slug": "demo-hardware-fm-4",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "批量紧固件配套",
+              "body": "按装配工位整理规格与数量，便于整套报价。",
+              "image": "/showcase/hardware-parts.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料选项**：不锈钢 / 按图确认\n- **采购方式**：项目采购 · 询价确认\n- **产品编号**：FM-004\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-hardware-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "报价前核对",
+              "items": [
+                {
+                  "title": "装配关系",
+                  "desc": "标明配合件、关键面及不可替代的要求。"
+                },
+                {
+                  "title": "验收依据",
+                  "desc": "图纸版本、测量方法与样品确认记录一致。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "车削工艺评估",
+        "slug": "demo-hardware-fm-5",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "车削工艺评估",
+              "body": "从零件图纸讨论加工基准、配合面和检验项目。",
+              "image": "/showcase/hardware-workshop.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料选项**：碳钢 / 表面处理另议\n- **采购方式**：小批量试样 · 询价确认\n- **产品编号**：FM-005\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-hardware-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "报价前核对",
+              "items": [
+                {
+                  "title": "装配关系",
+                  "desc": "标明配合件、关键面及不可替代的要求。"
+                },
+                {
+                  "title": "验收依据",
+                  "desc": "图纸版本、测量方法与样品确认记录一致。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "金属件打样评估",
+        "slug": "demo-hardware-fm-6",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "金属件打样评估",
+              "body": "通过样品确认外观和装配适配，再确定批量标准。",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料选项**：铝合金 / 牌号待确认\n- **采购方式**：常规批量 · 询价确认\n- **产品编号**：FM-006\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-hardware-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "报价前核对",
+              "items": [
+                {
+                  "title": "装配关系",
+                  "desc": "标明配合件、关键面及不可替代的要求。"
+                },
+                {
+                  "title": "验收依据",
+                  "desc": "图纸版本、测量方法与样品确认记录一致。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "来图加工项目",
+        "slug": "demo-hardware-fm-7",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "来图加工项目",
+              "body": "提交二维图、材料牌号和目标数量，形成可比较报价。",
+              "image": "/showcase/hardware-workshop.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料选项**：不锈钢 / 按图确认\n- **采购方式**：品牌定制 · 询价确认\n- **产品编号**：FM-007\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-hardware-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "报价前核对",
+              "items": [
+                {
+                  "title": "装配关系",
+                  "desc": "标明配合件、关键面及不可替代的要求。"
+                },
+                {
+                  "title": "验收依据",
+                  "desc": "图纸版本、测量方法与样品确认记录一致。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "检验与交付方案",
+        "slug": "demo-hardware-fm-8",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "检验与交付方案",
+              "body": "按关键尺寸与表面要求建立检验记录和包装方案。",
+              "image": "/showcase/hardware-parts.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料选项**：碳钢 / 表面处理另议\n- **采购方式**：项目采购 · 询价确认\n- **产品编号**：FM-008\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-hardware-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "报价前核对",
+              "items": [
+                {
+                  "title": "装配关系",
+                  "desc": "标明配合件、关键面及不可替代的要求。"
+                },
+                {
+                  "title": "验收依据",
+                  "desc": "图纸版本、测量方法与样品确认记录一致。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把图纸变成可比较的报价",
+              "body": "带上图号、版本与数量，先对齐加工和验收范围。",
+              "buttonLabel": "准备来图询价",
+              "buttonUrl": "/site/pages/demo-hardware-contact",
+              "image": "/showcase/hardware-detail.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "showcase-beauty",
+    "source": "b2b-cosmetics",
+    "label": "化妆品 / 个护 OEM · 完整示范包",
+    "fit": "化妆品 / 个护 OEM的中文可编辑示范包，含 6 个栏目与 8 个参考选型详情。发布前需替换企业资料。",
+    "header": [
+      {
+        "label": "首页",
+        "url": "/site/pages/home"
+      },
+      {
+        "label": "产品系列",
+        "url": "/site/pages/demo-beauty-products"
+      },
+      {
+        "label": "品牌开发",
+        "url": "/site/pages/demo-beauty-capabilities"
+      },
+      {
+        "label": "开发流程",
+        "url": "/site/pages/demo-beauty-process"
+      },
+      {
+        "label": "品牌理念",
+        "url": "/site/pages/demo-beauty-about"
+      },
+      {
+        "label": "开始合作",
+        "url": "/site/pages/demo-beauty-contact"
+      }
+    ],
+    "pages": [
+      {
+        "title": "首页",
+        "slug": "home",
+        "blocks": [
+          {
+            "type": "hero",
+            "variant": "minimal",
+            "props": {
+              "heading": "从一件单品，到完整的品牌表达。",
+              "subheading": "为个护品牌梳理产品系列、使用体验与包装方向。",
+              "bgImage": "/showcase/beauty-collection.webp",
+              "ctaLabel": "探索系列画册",
+              "ctaUrl": "/site/pages/demo-beauty-products"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "从日常仪式，定义系列的起点",
+              "body": "先明确为谁开发、在何时使用，再讨论瓶器、肤感与组合。",
+              "image": "/showcase/beauty-collection.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 两种系列开发入口\n\n- [日常精华开发方案](/site/pages/demo-beauty-ml-1)：围绕目标肤感、瓶型和品牌定位建立开发需求。\n- [日常清洁开发方案](/site/pages/demo-beauty-ml-5)：按使用场景与目标市场讨论包装和开发计划。"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "包装，是体验的一部分",
+              "body": "瓶器、标签和外盒需要一起评估。视觉样稿与实物样品共同确认，避免只凭一张效果图决定。",
+              "image": "/showcase/beauty-bottle.webp"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "产品系列",
+        "slug": "demo-beauty-products",
+        "blocks": [
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "# 产品系列画册\n\n先选择使用场景，再进入单品的开发方向。示例照片不对应已验证配方或功效。"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "滴管系列 / 从核心单品开始",
+              "body": "围绕一个明确的日常使用场景，讨论肤感、容量与瓶器表达；图片不代表实际配方。",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 探索滴管开发方向\n\n- [日常精华开发方案](/site/pages/demo-beauty-ml-1)：围绕目标肤感、瓶型和品牌定位建立开发需求。\n- [植物灵感精华方案](/site/pages/demo-beauty-ml-2)：以品牌视觉和包装体验为起点，配方和宣称需专业确认。\n- [旅行滴管组合](/site/pages/demo-beauty-ml-3)：规划便携容量、外盒与套装结构。\n- [礼盒精华组合](/site/pages/demo-beauty-ml-4)：将瓶器、标签和礼盒纳入统一视觉系统。"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "个护系列 / 让日常体验保持一致",
+              "body": "把清洁、身体护理与旅行组合放在同一套品牌语言里，逐项确认包装和开发范围。",
+              "image": "/showcase/beauty-collection.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 探索个护开发方向\n\n- [日常清洁开发方案](/site/pages/demo-beauty-ml-5)：按使用场景与目标市场讨论包装和开发计划。\n- [身体护理系列](/site/pages/demo-beauty-ml-6)：统一系列瓶型、标签和视觉层级。\n- [酒店洗护系列](/site/pages/demo-beauty-ml-7)：面向套装展示与规格沟通的演示方案。\n- [品牌入门组合](/site/pages/demo-beauty-ml-8)：以少量核心单品建立一致的品牌体验。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "品牌开发",
+        "slug": "demo-beauty-capabilities",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "品牌开发，从一个清楚的方向开始",
+              "body": "人群、渠道与价格定位，是配方方向和包装选择的共同输入。",
+              "image": "/showcase/beauty-bottle.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "共同完成一份开发简报",
+              "items": [
+                {
+                  "title": "系列规划",
+                  "desc": "确定核心单品与后续扩展，避免同时开发过多方向。"
+                },
+                {
+                  "title": "体验与配方",
+                  "desc": "记录剂型、肤感、香型和需要验证的要求。"
+                },
+                {
+                  "title": "包装协作",
+                  "desc": "瓶器、标签、外盒与使用方式一起打样。"
+                },
+                {
+                  "title": "上市资料",
+                  "desc": "确认目标市场所需标签、测试和责任分工。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "开发流程",
+        "slug": "demo-beauty-process",
+        "blocks": [
+          {
+            "type": "steps",
+            "variant": "horizontal",
+            "props": {
+              "heading": "从品牌简报到上市准备",
+              "items": [
+                {
+                  "title": "品牌简报",
+                  "desc": "沟通市场、人群、预算与系列数量。"
+                },
+                {
+                  "title": "方向确认",
+                  "desc": "确认瓶型、外观和开发范围。"
+                },
+                {
+                  "title": "样品评估",
+                  "desc": "记录使用体验和包材反馈。"
+                },
+                {
+                  "title": "上市准备",
+                  "desc": "由实际供应商确认标签、测试与合规资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 品牌开发简报\n\n- **品牌与人群**：目标市场、使用场景、定位及参考视觉。\n- **系列计划**：核心单品、容量、首批数量和目标价位。\n- **使用体验**：期望肤感、香型、剂型；已有配方还是共同开发。\n- **包装体系**：瓶器、标签、外盒和套装搭配。\n- **上市准备**：目标时间、标签语言与待确认的测试资料。\n\n配方、功效宣称及目标市场要求须由实际供应商和相应专业人员确认。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "品牌理念",
+        "slug": "demo-beauty-about",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "让每一次使用，都有一致的感受",
+              "body": "探索瓶型、包装与系列搭配，为你的个护品牌建立清楚的开发方向。",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 关于本企业\n\n[待填写] 公司名称、真实业务范围与团队介绍。\n\n以下是参考站说明，请替换后发布：\n\nMORA LAB 是个护 OEM 行业展示品牌。用克制的包装摄影、清晰的系列信息与开发流程，帮助品牌方理解合作方式；页面不代表任何真实配方、认证或功效承诺。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把需求整理清楚，再开始沟通",
+              "body": "准备使用场景、目标数量与参考资料，由实际供应商确认方案。",
+              "buttonLabel": "查看联系与询价方式",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          }
+        ]
+      },
+      {
+        "title": "开始合作",
+        "slug": "demo-beauty-contact",
+        "blocks": [
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 品牌开发简报\n\n- **品牌与人群**：目标市场、使用场景、定位及参考视觉。\n- **系列计划**：核心单品、容量、首批数量和目标价位。\n- **使用体验**：期望肤感、香型、剂型；已有配方还是共同开发。\n- **包装体系**：瓶器、标签、外盒和套装搭配。\n- **上市准备**：目标时间、标签语言与待确认的测试资料。\n\n配方、功效宣称及目标市场要求须由实际供应商和相应专业人员确认。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 联系企业\n\n[待填写] 企业名称、联系邮箱与电话。下方入口通往网站联系页；当前准备单不会上传、发送或保存资料。发布前请确认真实联系方式与询盘配置。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "需求准备好了",
+              "body": "请在实际联系页提交，并注明关注的方案名称。",
+              "buttonLabel": "前往联系页",
+              "buttonUrl": "/site/contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "日常精华开发方案",
+        "slug": "demo-beauty-ml-1",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "日常精华开发方案",
+              "body": "围绕目标肤感、瓶型和品牌定位建立开发需求。",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "把单品放回品牌系列中",
+              "items": [
+                {
+                  "title": "使用场景",
+                  "desc": "填写目标人群、使用时机与希望保留的体验。"
+                },
+                {
+                  "title": "视觉与包材",
+                  "desc": "确认容量、瓶型及其与其他单品的搭配。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 开发方向确认\n\n- **包装选项**：玻璃滴管瓶 / 容量待确认\n- **开发方式**：小批量试样 · 询价确认\n- **产品编号**：ML-001\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回系列目录](/site/pages/demo-beauty-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "植物灵感精华方案",
+        "slug": "demo-beauty-ml-2",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "植物灵感精华方案",
+              "body": "以品牌视觉和包装体验为起点，配方和宣称需专业确认。",
+              "image": "/showcase/beauty-bottle.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "把单品放回品牌系列中",
+              "items": [
+                {
+                  "title": "使用场景",
+                  "desc": "填写目标人群、使用时机与希望保留的体验。"
+                },
+                {
+                  "title": "视觉与包材",
+                  "desc": "确认容量、瓶型及其与其他单品的搭配。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 开发方向确认\n\n- **包装选项**：泵头瓶 / 包材待确认\n- **开发方式**：常规批量 · 询价确认\n- **产品编号**：ML-002\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回系列目录](/site/pages/demo-beauty-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "旅行滴管组合",
+        "slug": "demo-beauty-ml-3",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "旅行滴管组合",
+              "body": "规划便携容量、外盒与套装结构。",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "把单品放回品牌系列中",
+              "items": [
+                {
+                  "title": "使用场景",
+                  "desc": "填写目标人群、使用时机与希望保留的体验。"
+                },
+                {
+                  "title": "视觉与包材",
+                  "desc": "确认容量、瓶型及其与其他单品的搭配。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 开发方向确认\n\n- **包装选项**：旅行装 / 组合待确认\n- **开发方式**：品牌定制 · 询价确认\n- **产品编号**：ML-003\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回系列目录](/site/pages/demo-beauty-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "礼盒精华组合",
+        "slug": "demo-beauty-ml-4",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "礼盒精华组合",
+              "body": "将瓶器、标签和礼盒纳入统一视觉系统。",
+              "image": "/showcase/beauty-bottle.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "把单品放回品牌系列中",
+              "items": [
+                {
+                  "title": "使用场景",
+                  "desc": "填写目标人群、使用时机与希望保留的体验。"
+                },
+                {
+                  "title": "视觉与包材",
+                  "desc": "确认容量、瓶型及其与其他单品的搭配。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 开发方向确认\n\n- **包装选项**：玻璃滴管瓶 / 容量待确认\n- **开发方式**：项目采购 · 询价确认\n- **产品编号**：ML-004\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回系列目录](/site/pages/demo-beauty-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "日常清洁开发方案",
+        "slug": "demo-beauty-ml-5",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "日常清洁开发方案",
+              "body": "按使用场景与目标市场讨论包装和开发计划。",
+              "image": "/showcase/beauty-collection.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "把单品放回品牌系列中",
+              "items": [
+                {
+                  "title": "使用场景",
+                  "desc": "填写目标人群、使用时机与希望保留的体验。"
+                },
+                {
+                  "title": "视觉与包材",
+                  "desc": "确认容量、瓶型及其与其他单品的搭配。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 开发方向确认\n\n- **包装选项**：泵头瓶 / 包材待确认\n- **开发方式**：小批量试样 · 询价确认\n- **产品编号**：ML-005\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回系列目录](/site/pages/demo-beauty-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "身体护理系列",
+        "slug": "demo-beauty-ml-6",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "身体护理系列",
+              "body": "统一系列瓶型、标签和视觉层级。",
+              "image": "/showcase/beauty-collection.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "把单品放回品牌系列中",
+              "items": [
+                {
+                  "title": "使用场景",
+                  "desc": "填写目标人群、使用时机与希望保留的体验。"
+                },
+                {
+                  "title": "视觉与包材",
+                  "desc": "确认容量、瓶型及其与其他单品的搭配。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 开发方向确认\n\n- **包装选项**：旅行装 / 组合待确认\n- **开发方式**：常规批量 · 询价确认\n- **产品编号**：ML-006\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回系列目录](/site/pages/demo-beauty-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "酒店洗护系列",
+        "slug": "demo-beauty-ml-7",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "酒店洗护系列",
+              "body": "面向套装展示与规格沟通的演示方案。",
+              "image": "/showcase/beauty-bottle.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "把单品放回品牌系列中",
+              "items": [
+                {
+                  "title": "使用场景",
+                  "desc": "填写目标人群、使用时机与希望保留的体验。"
+                },
+                {
+                  "title": "视觉与包材",
+                  "desc": "确认容量、瓶型及其与其他单品的搭配。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 开发方向确认\n\n- **包装选项**：玻璃滴管瓶 / 容量待确认\n- **开发方式**：品牌定制 · 询价确认\n- **产品编号**：ML-007\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回系列目录](/site/pages/demo-beauty-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "品牌入门组合",
+        "slug": "demo-beauty-ml-8",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "品牌入门组合",
+              "body": "以少量核心单品建立一致的品牌体验。",
+              "image": "/showcase/beauty-collection.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "把单品放回品牌系列中",
+              "items": [
+                {
+                  "title": "使用场景",
+                  "desc": "填写目标人群、使用时机与希望保留的体验。"
+                },
+                {
+                  "title": "视觉与包材",
+                  "desc": "确认容量、瓶型及其与其他单品的搭配。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 开发方向确认\n\n- **包装选项**：泵头瓶 / 包材待确认\n- **开发方式**：项目采购 · 询价确认\n- **产品编号**：ML-008\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回系列目录](/site/pages/demo-beauty-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "你的第一组产品，想留下什么印象？",
+              "body": "从人群、使用体验和包装开始整理品牌简报。",
+              "buttonLabel": "开始品牌简报",
+              "buttonUrl": "/site/pages/demo-beauty-contact",
+              "image": "/showcase/beauty-serum.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "showcase-bags",
+    "source": "b2b-bags",
+    "label": "箱包 / 皮具 · 完整示范包",
+    "fit": "箱包 / 皮具的中文可编辑示范包，含 6 个栏目与 8 个参考选型详情。发布前需替换企业资料。",
+    "header": [
+      {
+        "label": "首页",
+        "url": "/site/pages/home"
+      },
+      {
+        "label": "包袋系列",
+        "url": "/site/pages/demo-bags-products"
+      },
+      {
+        "label": "材料与定制",
+        "url": "/site/pages/demo-bags-capabilities"
+      },
+      {
+        "label": "开发流程",
+        "url": "/site/pages/demo-bags-process"
+      },
+      {
+        "label": "品牌故事",
+        "url": "/site/pages/demo-bags-about"
+      },
+      {
+        "label": "联系合作",
+        "url": "/site/pages/demo-bags-contact"
+      }
+    ],
+    "pages": [
+      {
+        "title": "首页",
+        "slug": "home",
+        "blocks": [
+          {
+            "type": "hero",
+            "variant": "fullbleed",
+            "props": {
+              "heading": "为每一种随行，留出合适的位置。",
+              "subheading": "从材质触感、收纳结构到携带方式，规划属于品牌的包袋系列。",
+              "bgImage": "/showcase/bags-studio.webp",
+              "ctaLabel": "浏览包袋与材质",
+              "ctaUrl": "/site/pages/demo-bags-products"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "先想装什么，再决定包的轮廓",
+              "body": "通勤、轻便出行和礼赠，对容量与开合有不同要求。先定义日常动作，再讨论外形。",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 按随行方式探索\n\n- [日常手袋选型](/site/pages/demo-bags-ff-1)：从外形、容量和提携方式讨论日常手袋需求。\n- [通勤包袋方案](/site/pages/demo-bags-ff-2)：根据收纳与出行场景定义结构和内袋。\n- [轻便随行方案](/site/pages/demo-bags-ff-3)：关注轻量、开合与日常搭配。\n- [礼赠包袋方案](/site/pages/demo-bags-ff-4)：围绕礼赠场景统一包装与品牌标识。"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "一只包的手感，来自细节的配合",
+              "items": [
+                {
+                  "title": "材料",
+                  "desc": "用真实样卡确认纹理、厚度与颜色。"
+                },
+                {
+                  "title": "结构",
+                  "desc": "用样包检查取放、内袋与开合。"
+                },
+                {
+                  "title": "辅料",
+                  "desc": "五金、拉链、肩带与标识同步确认。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "让系列拥有一致的细节语言",
+              "body": "同一组材料和标识，可以延展到不同的尺寸与用途。具体开发范围与供应商确认。",
+              "image": "/showcase/bags-studio.webp"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "包袋系列",
+        "slug": "demo-bags-products",
+        "blocks": [
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "# 包袋与材料画册\n\n先从使用方式挑选轮廓，再进入材料、辅料与品牌开发。"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "日常系列 / 让收纳更顺手",
+              "body": "以要携带的物品为起点，确定容量、开合和背负方式。",
+              "image": "/showcase/bags-studio.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 日常随行与礼赠\n\n- [日常手袋选型](/site/pages/demo-bags-ff-1)：从外形、容量和提携方式讨论日常手袋需求。\n- [通勤包袋方案](/site/pages/demo-bags-ff-2)：根据收纳与出行场景定义结构和内袋。\n- [轻便随行方案](/site/pages/demo-bags-ff-3)：关注轻量、开合与日常搭配。\n- [礼赠包袋方案](/site/pages/demo-bags-ff-4)：围绕礼赠场景统一包装与品牌标识。"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "开发细节 / 从样卡开始",
+              "body": "材料纹理、五金色彩和标识效果，需要在同一只样包上核对。",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 材料与品牌开发\n\n- [材质开发方案](/site/pages/demo-bags-ff-5)：比较纹理、厚度、触感与护理要求。\n- [五金与辅料方案](/site/pages/demo-bags-ff-6)：按品牌方向确认拉链、扣具和装饰件。\n- [品牌 Logo 定制](/site/pages/demo-bags-ff-7)：讨论压印、织标或其他适合材质的标识方式。\n- [系列打样协作](/site/pages/demo-bags-ff-8)：通过样板、材料卡和反馈记录推进开发。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "材料与定制",
+        "slug": "demo-bags-capabilities",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "从一张样卡，到整只包的质感",
+              "body": "提供可用材料、内衬和五金选项时，同时注明供应商确认的成分与护理要求。",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "样包评审清单",
+              "items": [
+                {
+                  "title": "外形与收纳",
+                  "desc": "检查尺寸、内袋与实际物品取放。"
+                },
+                {
+                  "title": "携带体验",
+                  "desc": "核对肩带调节、提手与重心。"
+                },
+                {
+                  "title": "制作细节",
+                  "desc": "记录走线、包边、开合及五金反馈。"
+                },
+                {
+                  "title": "品牌呈现",
+                  "desc": "确认标识位置、尺寸和包装。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "开发流程",
+        "slug": "demo-bags-process",
+        "blocks": [
+          {
+            "type": "steps",
+            "variant": "horizontal",
+            "props": {
+              "heading": "从材料样卡到确认样包",
+              "items": [
+                {
+                  "title": "灵感与用途",
+                  "desc": "提供参考图、使用场景与目标价位。"
+                },
+                {
+                  "title": "材料与结构",
+                  "desc": "确定样卡、尺寸和内部收纳。"
+                },
+                {
+                  "title": "打样反馈",
+                  "desc": "记录外观、手感和使用反馈。"
+                },
+                {
+                  "title": "系列交付",
+                  "desc": "确认包装、验收标准与订单范围。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 包袋开发简报\n\n- **使用场景**：通勤、旅行或礼赠；需要放入的物品与携带方式。\n- **结构与尺寸**：外形尺寸、内袋、开合及肩带需求，注明单位。\n- **材料与触感**：参考样卡、纹理、颜色、内衬与五金；成分以供应商确认资料为准。\n- **品牌细节**：标识位置、工艺、包装与目标价位。\n- **打样计划**：首样数量、修改重点、首批数量与期望交期。\n\n照片只表达视觉方向。实物颜色、触感和耐用性需要通过样卡、样包及约定测试确认。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "品牌故事",
+        "slug": "demo-bags-about",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "好用的细节，来自日常",
+              "body": "从皮革触感、收纳结构到携带方式，探索适合品牌的包袋系列。",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 关于本企业\n\n[待填写] 公司名称、真实业务范围与团队介绍。\n\n以下是参考站说明，请替换后发布：\n\nFOLD & FIELD 是虚构包袋展示品牌。摄影用于演示材质和视觉方向，具体商品外形与材料以真实打样为准，图库照片中的产品不代表平台制造或拥有。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把需求整理清楚，再开始沟通",
+              "body": "准备使用场景、目标数量与参考资料，由实际供应商确认方案。",
+              "buttonLabel": "查看联系与询价方式",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          }
+        ]
+      },
+      {
+        "title": "联系合作",
+        "slug": "demo-bags-contact",
+        "blocks": [
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 包袋开发简报\n\n- **使用场景**：通勤、旅行或礼赠；需要放入的物品与携带方式。\n- **结构与尺寸**：外形尺寸、内袋、开合及肩带需求，注明单位。\n- **材料与触感**：参考样卡、纹理、颜色、内衬与五金；成分以供应商确认资料为准。\n- **品牌细节**：标识位置、工艺、包装与目标价位。\n- **打样计划**：首样数量、修改重点、首批数量与期望交期。\n\n照片只表达视觉方向。实物颜色、触感和耐用性需要通过样卡、样包及约定测试确认。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 联系企业\n\n[待填写] 企业名称、联系邮箱与电话。下方入口通往网站联系页；当前准备单不会上传、发送或保存资料。发布前请确认真实联系方式与询盘配置。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "需求准备好了",
+              "body": "请在实际联系页提交，并注明关注的方案名称。",
+              "buttonLabel": "前往联系页",
+              "buttonUrl": "/site/contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "日常手袋选型",
+        "slug": "demo-bags-ff-1",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "日常手袋选型",
+              "body": "从外形、容量和提携方式讨论日常手袋需求。",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材质选项**：皮革 / 成分待确认\n- **合作方式**：小批量试样 · 询价确认\n- **产品编号**：FF-001\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-bags-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "用实际物品核对样包",
+              "items": [
+                {
+                  "title": "容量与取放",
+                  "desc": "列出随身物品，标出需要独立收纳的区域。"
+                },
+                {
+                  "title": "手感与携带",
+                  "desc": "以材料样卡及实际样包确认，不仅依赖照片。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "通勤包袋方案",
+        "slug": "demo-bags-ff-2",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "通勤包袋方案",
+              "body": "根据收纳与出行场景定义结构和内袋。",
+              "image": "/showcase/bags-studio.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材质选项**：织物 / 克重待确认\n- **合作方式**：常规批量 · 询价确认\n- **产品编号**：FF-002\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-bags-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "用实际物品核对样包",
+              "items": [
+                {
+                  "title": "容量与取放",
+                  "desc": "列出随身物品，标出需要独立收纳的区域。"
+                },
+                {
+                  "title": "手感与携带",
+                  "desc": "以材料样卡及实际样包确认，不仅依赖照片。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "轻便随行方案",
+        "slug": "demo-bags-ff-3",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "轻便随行方案",
+              "body": "关注轻量、开合与日常搭配。",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材质选项**：替代材料 / 样卡确认\n- **合作方式**：品牌定制 · 询价确认\n- **产品编号**：FF-003\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-bags-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "用实际物品核对样包",
+              "items": [
+                {
+                  "title": "容量与取放",
+                  "desc": "列出随身物品，标出需要独立收纳的区域。"
+                },
+                {
+                  "title": "手感与携带",
+                  "desc": "以材料样卡及实际样包确认，不仅依赖照片。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "礼赠包袋方案",
+        "slug": "demo-bags-ff-4",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "礼赠包袋方案",
+              "body": "围绕礼赠场景统一包装与品牌标识。",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材质选项**：皮革 / 成分待确认\n- **合作方式**：项目采购 · 询价确认\n- **产品编号**：FF-004\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-bags-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "用实际物品核对样包",
+              "items": [
+                {
+                  "title": "容量与取放",
+                  "desc": "列出随身物品，标出需要独立收纳的区域。"
+                },
+                {
+                  "title": "手感与携带",
+                  "desc": "以材料样卡及实际样包确认，不仅依赖照片。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "材质开发方案",
+        "slug": "demo-bags-ff-5",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "材质开发方案",
+              "body": "比较纹理、厚度、触感与护理要求。",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材质选项**：织物 / 克重待确认\n- **合作方式**：小批量试样 · 询价确认\n- **产品编号**：FF-005\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-bags-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "用实际物品核对样包",
+              "items": [
+                {
+                  "title": "容量与取放",
+                  "desc": "列出随身物品，标出需要独立收纳的区域。"
+                },
+                {
+                  "title": "手感与携带",
+                  "desc": "以材料样卡及实际样包确认，不仅依赖照片。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "五金与辅料方案",
+        "slug": "demo-bags-ff-6",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "五金与辅料方案",
+              "body": "按品牌方向确认拉链、扣具和装饰件。",
+              "image": "/showcase/bags-studio.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材质选项**：替代材料 / 样卡确认\n- **合作方式**：常规批量 · 询价确认\n- **产品编号**：FF-006\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-bags-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "用实际物品核对样包",
+              "items": [
+                {
+                  "title": "容量与取放",
+                  "desc": "列出随身物品，标出需要独立收纳的区域。"
+                },
+                {
+                  "title": "手感与携带",
+                  "desc": "以材料样卡及实际样包确认，不仅依赖照片。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "品牌 Logo 定制",
+        "slug": "demo-bags-ff-7",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "品牌 Logo 定制",
+              "body": "讨论压印、织标或其他适合材质的标识方式。",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材质选项**：皮革 / 成分待确认\n- **合作方式**：品牌定制 · 询价确认\n- **产品编号**：FF-007\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-bags-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "用实际物品核对样包",
+              "items": [
+                {
+                  "title": "容量与取放",
+                  "desc": "列出随身物品，标出需要独立收纳的区域。"
+                },
+                {
+                  "title": "手感与携带",
+                  "desc": "以材料样卡及实际样包确认，不仅依赖照片。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "系列打样协作",
+        "slug": "demo-bags-ff-8",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "系列打样协作",
+              "body": "通过样板、材料卡和反馈记录推进开发。",
+              "image": "/showcase/bags-studio.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材质选项**：织物 / 克重待确认\n- **合作方式**：项目采购 · 询价确认\n- **产品编号**：FF-008\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-bags-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "用实际物品核对样包",
+              "items": [
+                {
+                  "title": "容量与取放",
+                  "desc": "列出随身物品，标出需要独立收纳的区域。"
+                },
+                {
+                  "title": "手感与携带",
+                  "desc": "以材料样卡及实际样包确认，不仅依赖照片。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把喜欢的轮廓，整理成可打样的需求",
+              "body": "带上用途、参考图与需要收纳的物品清单。",
+              "buttonLabel": "准备包袋开发简报",
+              "buttonUrl": "/site/pages/demo-bags-contact",
+              "image": "/showcase/bags-leather.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "showcase-packaging",
+    "source": "b2b-packaging",
+    "label": "包装 / 印刷 · 完整示范包",
+    "fit": "包装 / 印刷的中文可编辑示范包，含 6 个栏目与 8 个参考选型详情。发布前需替换企业资料。",
+    "header": [
+      {
+        "label": "首页",
+        "url": "/site/pages/home"
+      },
+      {
+        "label": "盒型与材料",
+        "url": "/site/pages/demo-packaging-products"
+      },
+      {
+        "label": "定制工艺",
+        "url": "/site/pages/demo-packaging-capabilities"
+      },
+      {
+        "label": "打样流程",
+        "url": "/site/pages/demo-packaging-process"
+      },
+      {
+        "label": "设计理念",
+        "url": "/site/pages/demo-packaging-about"
+      },
+      {
+        "label": "沟通需求",
+        "url": "/site/pages/demo-packaging-contact"
+      }
+    ],
+    "pages": [
+      {
+        "title": "首页",
+        "slug": "home",
+        "blocks": [
+          {
+            "type": "hero",
+            "variant": "split",
+            "props": {
+              "heading": "包装选型，从装什么开始。",
+              "subheading": "产品尺寸、运输条件与开箱体验，决定盒型和材料的讨论顺序。",
+              "bgImage": "/showcase/packaging-box.webp",
+              "ctaLabel": "按场景找包装",
+              "ctaUrl": "/site/pages/demo-packaging-products"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "先选使用场景",
+              "items": [
+                {
+                  "title": "运输保护",
+                  "desc": "从重量、易损点和物流条件开始，确认外箱与内衬。"
+                },
+                {
+                  "title": "电商开箱",
+                  "desc": "兼顾装配、保护与开箱体验，确认封口和回装。"
+                },
+                {
+                  "title": "套装组合",
+                  "desc": "梳理每件产品的位置、配件与分隔方式。"
+                },
+                {
+                  "title": "图稿与结构",
+                  "desc": "已有盒型先核对尺寸；没有刀模图可先提供产品资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "外箱与内衬，要一起考虑",
+              "body": "先检查产品在包装内的位置与空隙，再确认保护方案。材料摄影用于视觉说明，不作为承载依据。",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 把场景落实到方案\n\n- [电商邮寄包装](/site/pages/demo-packaging-pf-2)：关注拆箱体验、空间利用与内衬配合。\n- [内衬开发方案](/site/pages/demo-packaging-pf-7)：围绕产品接触面和固定方式讨论结构。\n- [包装结构评估](/site/pages/demo-packaging-pf-8)：从产品尺寸、装箱数量与运输条件开始评估。"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "从图稿到实物，保留一轮试装",
+              "body": "用样盒确认尺寸、开合与装配，再核对印刷位置和图稿版本。",
+              "image": "/showcase/packaging-box.webp"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "盒型与材料",
+        "slug": "demo-packaging-products",
+        "blocks": [
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "# 按用途选择包装方案\n\n这里是选型入口，不是自动计算器。具体盒型、纸材与性能需要结合产品试装确认。"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "先选使用场景",
+              "items": [
+                {
+                  "title": "运输保护",
+                  "desc": "从重量、易损点和物流条件开始，确认外箱与内衬。"
+                },
+                {
+                  "title": "电商开箱",
+                  "desc": "兼顾装配、保护与开箱体验，确认封口和回装。"
+                },
+                {
+                  "title": "套装组合",
+                  "desc": "梳理每件产品的位置、配件与分隔方式。"
+                },
+                {
+                  "title": "图稿与结构",
+                  "desc": "已有盒型先核对尺寸；没有刀模图可先提供产品资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 外箱与寄送\n\n- [标准运输纸箱](/site/pages/demo-packaging-pf-1)：按产品外形与发运方式讨论箱体尺寸。\n- [电商邮寄包装](/site/pages/demo-packaging-pf-2)：关注拆箱体验、空间利用与内衬配合。\n- [套装外箱方案](/site/pages/demo-packaging-pf-3)：为多件组合规划分隔和固定方式。\n- [样品寄送包装](/site/pages/demo-packaging-pf-4)：按样品脆弱点与物流路线评估保护需求。"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "结构确定之后，再讨论材料与印刷",
+              "body": "将纸材、内衬和图稿放在同一份打样说明中。",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 纸材、内衬与印刷\n\n- [瓦楞纸材选型](/site/pages/demo-packaging-pf-5)：根据承载与结构沟通纸材和楞型。\n- [品牌印刷方案](/site/pages/demo-packaging-pf-6)：确认图稿、色彩、印刷位置和打样标准。\n- [内衬开发方案](/site/pages/demo-packaging-pf-7)：围绕产品接触面和固定方式讨论结构。\n- [包装结构评估](/site/pages/demo-packaging-pf-8)：从产品尺寸、装箱数量与运输条件开始评估。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "定制工艺",
+        "slug": "demo-packaging-capabilities",
+        "blocks": [
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "结构、材料、印刷各确认什么",
+              "items": [
+                {
+                  "title": "结构",
+                  "desc": "内外尺寸、开合、内衬与装配方式。"
+                },
+                {
+                  "title": "材料",
+                  "desc": "纸材选项、表面要求与实际测试范围。"
+                },
+                {
+                  "title": "印刷",
+                  "desc": "源文件、色彩参考、印刷区域与图稿版本。"
+                },
+                {
+                  "title": "试装",
+                  "desc": "实际产品与配件放入后，记录空隙和取放体验。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "样盒是结构评估的起点",
+              "body": "视觉稿确认设计方向，实物试装确认尺寸与装配；运输要求另行约定验证方式。",
+              "image": "/showcase/packaging-box.webp"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "打样流程",
+        "slug": "demo-packaging-process",
+        "blocks": [
+          {
+            "type": "steps",
+            "variant": "vertical",
+            "props": {
+              "heading": "从尺寸到可试装的样盒",
+              "items": [
+                {
+                  "title": "产品信息",
+                  "desc": "提供尺寸、重量与运输方式。"
+                },
+                {
+                  "title": "结构提案",
+                  "desc": "讨论盒型、内衬和材料。"
+                },
+                {
+                  "title": "打样确认",
+                  "desc": "核对装配、色彩与触感。"
+                },
+                {
+                  "title": "批量准备",
+                  "desc": "确认图稿版本、包装数量和交付安排。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 包装选型准备单\n\n- **装什么**：产品长 × 宽 × 高、重量、数量和易损位置；请注明单位。\n- **怎么装**：单件或套装、内衬、配件、开箱与重新封装要求。\n- **怎么运**：物流方式、堆叠与仓储条件。\n- **怎么印**：品牌图稿、色彩参考、印刷位置和表面效果。\n- **采购计划**：试样数量、批量数量与期望交付时间。\n\n请区分产品尺寸、包装内尺寸与外尺寸。纸材、承载、环保属性和测试结论均需实际确认。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "设计理念",
+        "slug": "demo-packaging-about",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "从一张纸，到完整的开箱体验",
+              "body": "从纸材到盒型，围绕保护、运输与开箱体验，选择适合产品的包装方向。",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 关于本企业\n\n[待填写] 公司名称、真实业务范围与团队介绍。\n\n以下是参考站说明，请替换后发布：\n\nPAPERFORM 展示包装业务如何在线完成初步选型与询价。所有材料参数为待确认选项，不暗示图库照片具有特定环保认证或承载性能。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把需求整理清楚，再开始沟通",
+              "body": "准备使用场景、目标数量与参考资料，由实际供应商确认方案。",
+              "buttonLabel": "查看联系与询价方式",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          }
+        ]
+      },
+      {
+        "title": "沟通需求",
+        "slug": "demo-packaging-contact",
+        "blocks": [
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 包装选型准备单\n\n- **装什么**：产品长 × 宽 × 高、重量、数量和易损位置；请注明单位。\n- **怎么装**：单件或套装、内衬、配件、开箱与重新封装要求。\n- **怎么运**：物流方式、堆叠与仓储条件。\n- **怎么印**：品牌图稿、色彩参考、印刷位置和表面效果。\n- **采购计划**：试样数量、批量数量与期望交付时间。\n\n请区分产品尺寸、包装内尺寸与外尺寸。纸材、承载、环保属性和测试结论均需实际确认。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 联系企业\n\n[待填写] 企业名称、联系邮箱与电话。下方入口通往网站联系页；当前准备单不会上传、发送或保存资料。发布前请确认真实联系方式与询盘配置。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "需求准备好了",
+              "body": "请在实际联系页提交，并注明关注的方案名称。",
+              "buttonLabel": "前往联系页",
+              "buttonUrl": "/site/contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "标准运输纸箱",
+        "slug": "demo-packaging-pf-1",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "标准运输纸箱",
+              "body": "按产品外形与发运方式讨论箱体尺寸。",
+              "image": "/showcase/packaging-box.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "用三个问题核对适配",
+              "items": [
+                {
+                  "title": "装入尺寸",
+                  "desc": "产品尺寸与包装内尺寸分别记录，注明单位。"
+                },
+                {
+                  "title": "保护方式",
+                  "desc": "说明重量、易损点及是否需要内衬。"
+                },
+                {
+                  "title": "运输与开箱",
+                  "desc": "说明物流、堆叠、开合和回装要求。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料 / 结构**：瓦楞纸 / 楞型待确认\n- **订购方式**：小批量试样 · 询价确认\n- **产品编号**：PF-001\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-packaging-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "电商邮寄包装",
+        "slug": "demo-packaging-pf-2",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "电商邮寄包装",
+              "body": "关注拆箱体验、空间利用与内衬配合。",
+              "image": "/showcase/packaging-box.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "用三个问题核对适配",
+              "items": [
+                {
+                  "title": "装入尺寸",
+                  "desc": "产品尺寸与包装内尺寸分别记录，注明单位。"
+                },
+                {
+                  "title": "保护方式",
+                  "desc": "说明重量、易损点及是否需要内衬。"
+                },
+                {
+                  "title": "运输与开箱",
+                  "desc": "说明物流、堆叠、开合和回装要求。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料 / 结构**：牛皮纸 / 克重待确认\n- **订购方式**：常规批量 · 询价确认\n- **产品编号**：PF-002\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-packaging-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "套装外箱方案",
+        "slug": "demo-packaging-pf-3",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "套装外箱方案",
+              "body": "为多件组合规划分隔和固定方式。",
+              "image": "/showcase/packaging-box.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "用三个问题核对适配",
+              "items": [
+                {
+                  "title": "装入尺寸",
+                  "desc": "产品尺寸与包装内尺寸分别记录，注明单位。"
+                },
+                {
+                  "title": "保护方式",
+                  "desc": "说明重量、易损点及是否需要内衬。"
+                },
+                {
+                  "title": "运输与开箱",
+                  "desc": "说明物流、堆叠、开合和回装要求。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料 / 结构**：纸基内衬 / 打样确认\n- **订购方式**：品牌定制 · 询价确认\n- **产品编号**：PF-003\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-packaging-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "样品寄送包装",
+        "slug": "demo-packaging-pf-4",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "样品寄送包装",
+              "body": "按样品脆弱点与物流路线评估保护需求。",
+              "image": "/showcase/packaging-box.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "用三个问题核对适配",
+              "items": [
+                {
+                  "title": "装入尺寸",
+                  "desc": "产品尺寸与包装内尺寸分别记录，注明单位。"
+                },
+                {
+                  "title": "保护方式",
+                  "desc": "说明重量、易损点及是否需要内衬。"
+                },
+                {
+                  "title": "运输与开箱",
+                  "desc": "说明物流、堆叠、开合和回装要求。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料 / 结构**：瓦楞纸 / 楞型待确认\n- **订购方式**：项目采购 · 询价确认\n- **产品编号**：PF-004\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-packaging-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "瓦楞纸材选型",
+        "slug": "demo-packaging-pf-5",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "瓦楞纸材选型",
+              "body": "根据承载与结构沟通纸材和楞型。",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "用三个问题核对适配",
+              "items": [
+                {
+                  "title": "装入尺寸",
+                  "desc": "产品尺寸与包装内尺寸分别记录，注明单位。"
+                },
+                {
+                  "title": "保护方式",
+                  "desc": "说明重量、易损点及是否需要内衬。"
+                },
+                {
+                  "title": "运输与开箱",
+                  "desc": "说明物流、堆叠、开合和回装要求。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料 / 结构**：牛皮纸 / 克重待确认\n- **订购方式**：小批量试样 · 询价确认\n- **产品编号**：PF-005\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-packaging-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "品牌印刷方案",
+        "slug": "demo-packaging-pf-6",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "品牌印刷方案",
+              "body": "确认图稿、色彩、印刷位置和打样标准。",
+              "image": "/showcase/packaging-box.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "用三个问题核对适配",
+              "items": [
+                {
+                  "title": "装入尺寸",
+                  "desc": "产品尺寸与包装内尺寸分别记录，注明单位。"
+                },
+                {
+                  "title": "保护方式",
+                  "desc": "说明重量、易损点及是否需要内衬。"
+                },
+                {
+                  "title": "运输与开箱",
+                  "desc": "说明物流、堆叠、开合和回装要求。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料 / 结构**：纸基内衬 / 打样确认\n- **订购方式**：常规批量 · 询价确认\n- **产品编号**：PF-006\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-packaging-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "内衬开发方案",
+        "slug": "demo-packaging-pf-7",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "内衬开发方案",
+              "body": "围绕产品接触面和固定方式讨论结构。",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "用三个问题核对适配",
+              "items": [
+                {
+                  "title": "装入尺寸",
+                  "desc": "产品尺寸与包装内尺寸分别记录，注明单位。"
+                },
+                {
+                  "title": "保护方式",
+                  "desc": "说明重量、易损点及是否需要内衬。"
+                },
+                {
+                  "title": "运输与开箱",
+                  "desc": "说明物流、堆叠、开合和回装要求。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料 / 结构**：瓦楞纸 / 楞型待确认\n- **订购方式**：品牌定制 · 询价确认\n- **产品编号**：PF-007\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-packaging-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "包装结构评估",
+        "slug": "demo-packaging-pf-8",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "包装结构评估",
+              "body": "从产品尺寸、装箱数量与运输条件开始评估。",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "用三个问题核对适配",
+              "items": [
+                {
+                  "title": "装入尺寸",
+                  "desc": "产品尺寸与包装内尺寸分别记录，注明单位。"
+                },
+                {
+                  "title": "保护方式",
+                  "desc": "说明重量、易损点及是否需要内衬。"
+                },
+                {
+                  "title": "运输与开箱",
+                  "desc": "说明物流、堆叠、开合和回装要求。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **材料 / 结构**：牛皮纸 / 克重待确认\n- **订购方式**：项目采购 · 询价确认\n- **产品编号**：PF-008\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-packaging-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "先给产品一个合适的结构",
+              "body": "带上尺寸、重量与运输方式，再一起讨论纸材和印刷。",
+              "buttonLabel": "准备包装需求",
+              "buttonUrl": "/site/pages/demo-packaging-contact",
+              "image": "/showcase/packaging-material.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "showcase-machinery",
+    "source": "b2b-machinery",
+    "label": "机械 / 工业设备 · 完整示范包",
+    "fit": "机械 / 工业设备的中文可编辑示范包，含 6 个栏目与 8 个参考选型详情。发布前需替换企业资料。",
+    "header": [
+      {
+        "label": "首页",
+        "url": "/site/pages/home"
+      },
+      {
+        "label": "设备与系统",
+        "url": "/site/pages/demo-machinery-products"
+      },
+      {
+        "label": "工程支持",
+        "url": "/site/pages/demo-machinery-capabilities"
+      },
+      {
+        "label": "项目流程",
+        "url": "/site/pages/demo-machinery-process"
+      },
+      {
+        "label": "关于我们",
+        "url": "/site/pages/demo-machinery-about"
+      },
+      {
+        "label": "咨询项目",
+        "url": "/site/pages/demo-machinery-contact"
+      }
+    ],
+    "pages": [
+      {
+        "title": "首页",
+        "slug": "home",
+        "blocks": [
+          {
+            "type": "hero",
+            "variant": "split",
+            "props": {
+              "heading": "设备选型，先把现场说清楚。",
+              "subheading": "从工况、接口与验收目标出发，组织工业设备的技术沟通。",
+              "bgImage": "/showcase/machinery-system.webp",
+              "ctaLabel": "进入设备与项目目录",
+              "ctaUrl": "/site/pages/demo-machinery-products"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "先确认项目边界",
+              "items": [
+                {
+                  "title": "新建生产单元",
+                  "desc": "明确工艺输入、输出与现场安装条件。"
+                },
+                {
+                  "title": "接入现有产线",
+                  "desc": "核对上下游接口、空间和停机安排。"
+                },
+                {
+                  "title": "验收与维护规划",
+                  "desc": "在采购前明确测试方法、资料与支持范围。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "steps",
+            "variant": "vertical",
+            "props": {
+              "heading": "从工况对齐到项目验收",
+              "items": [
+                {
+                  "title": "工况简报",
+                  "desc": "描述介质、流程与现场条件。"
+                },
+                {
+                  "title": "技术对齐",
+                  "desc": "确认接口、配置和项目范围。"
+                },
+                {
+                  "title": "验收约定",
+                  "desc": "明确测试方法与交付资料。"
+                },
+                {
+                  "title": "交付计划",
+                  "desc": "讨论运输、安装与维护支持。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "接口对齐，决定项目如何落地",
+              "body": "电气、管路和上下游衔接条件应与配置同时确认。场景图片不代表本企业自有工厂。",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 按项目任务查看\n\n- [工业管路系统评估](/site/pages/demo-machinery-aw-1)：根据介质、环境和维护空间讨论系统配置。\n- [设备接口沟通](/site/pages/demo-machinery-aw-6)：核对电气、管路和上下游衔接条件。\n- [验收方案协作](/site/pages/demo-machinery-aw-7)：在采购前明确测试场景和交付资料。"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "把维护资料放进交付范围",
+              "body": "提前约定操作说明、备件清单、培训和支持边界，不把交付等同于设备到场。",
+              "image": "/showcase/machinery-system.webp"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "设备与系统",
+        "slug": "demo-machinery-products",
+        "blocks": [
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "# 设备与项目目录\n\n参考方案用于组织技术沟通，不代表已验证性能或现货设备。"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "先确认项目边界",
+              "items": [
+                {
+                  "title": "新建生产单元",
+                  "desc": "明确工艺输入、输出与现场安装条件。"
+                },
+                {
+                  "title": "接入现有产线",
+                  "desc": "核对上下游接口、空间和停机安排。"
+                },
+                {
+                  "title": "验收与维护规划",
+                  "desc": "在采购前明确测试方法、资料与支持范围。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 系统与生产单元\n\n- [工业管路系统评估](/site/pages/demo-machinery-aw-1)：根据介质、环境和维护空间讨论系统配置。\n- [容器单元选型](/site/pages/demo-machinery-aw-2)：从工况条件开始确认结构与选型资料。\n- [生产设备适配](/site/pages/demo-machinery-aw-3)：明确现有生产环节与设备接口。\n- [车间单元规划](/site/pages/demo-machinery-aw-4)：讨论空间、物流和操作维护需求。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 接口、验收与维护协作\n\n- [工艺需求评估](/site/pages/demo-machinery-aw-5)：将应用要求整理为供应商可评估的技术简报。\n- [设备接口沟通](/site/pages/demo-machinery-aw-6)：核对电气、管路和上下游衔接条件。\n- [验收方案协作](/site/pages/demo-machinery-aw-7)：在采购前明确测试场景和交付资料。\n- [维护资料规划](/site/pages/demo-machinery-aw-8)：梳理易损件、操作说明与维护记录需求。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "工程支持",
+        "slug": "demo-machinery-capabilities",
+        "blocks": [
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "技术对齐的四个交付物",
+              "items": [
+                {
+                  "title": "工况说明",
+                  "desc": "记录输入范围、现场限制与尚待确认的信息。"
+                },
+                {
+                  "title": "接口清单",
+                  "desc": "列明接口位置、规格及双方责任。"
+                },
+                {
+                  "title": "验收方案",
+                  "desc": "约定测试物料、方法与确认记录。"
+                },
+                {
+                  "title": "维护资料",
+                  "desc": "明确说明书、备件与支持安排。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "让配置对应现场约束",
+              "body": "尺寸、安装与操作维护空间应在技术沟通中落实。实际设备参数需由供应商提供。",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "项目流程",
+        "slug": "demo-machinery-process",
+        "blocks": [
+          {
+            "type": "steps",
+            "variant": "vertical",
+            "props": {
+              "heading": "从工况对齐到项目验收",
+              "items": [
+                {
+                  "title": "工况简报",
+                  "desc": "描述介质、流程与现场条件。"
+                },
+                {
+                  "title": "技术对齐",
+                  "desc": "确认接口、配置和项目范围。"
+                },
+                {
+                  "title": "验收约定",
+                  "desc": "明确测试方法与交付资料。"
+                },
+                {
+                  "title": "交付计划",
+                  "desc": "讨论运输、安装与维护支持。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 设备项目工况表\n\n- **生产目标**：现有流程、要解决的问题、目标产能与运行节奏。\n- **工况边界**：介质、温度、压力、环境及需要遵循的项目要求；请注明单位和范围。\n- **现场条件**：平面布置、安装空间、电气/管路接口及上下游设备。\n- **验收要求**：使用什么物料、如何测试、由谁确认、需交付哪些资料。\n- **项目计划**：预算范围、交付地区、现场支持及期望进度。\n\n这里不做自动设备选型或安全评估。性能、适用工况和安装条件必须经实际供应商及项目专业人员核实。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "关于我们",
+        "slug": "demo-machinery-about",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "让设备适应你的生产过程",
+              "body": "围绕现场条件、工艺流程和维护需求，梳理工业设备的选型方向。",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 关于本企业\n\n[待填写] 公司名称、真实业务范围与团队介绍。\n\n以下是参考站说明，请替换后发布：\n\nAXIS WORKS 是工业设备展示品牌。图片用于表现工业场景，不代表自有工厂或实际供货设备；具体性能、压力等级和资质必须由实际供应商核实。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "把需求整理清楚，再开始沟通",
+              "body": "准备使用场景、目标数量与参考资料，由实际供应商确认方案。",
+              "buttonLabel": "查看联系与询价方式",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          }
+        ]
+      },
+      {
+        "title": "咨询项目",
+        "slug": "demo-machinery-contact",
+        "blocks": [
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 设备项目工况表\n\n- **生产目标**：现有流程、要解决的问题、目标产能与运行节奏。\n- **工况边界**：介质、温度、压力、环境及需要遵循的项目要求；请注明单位和范围。\n- **现场条件**：平面布置、安装空间、电气/管路接口及上下游设备。\n- **验收要求**：使用什么物料、如何测试、由谁确认、需交付哪些资料。\n- **项目计划**：预算范围、交付地区、现场支持及期望进度。\n\n这里不做自动设备选型或安全评估。性能、适用工况和安装条件必须经实际供应商及项目专业人员核实。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 联系企业\n\n[待填写] 企业名称、联系邮箱与电话。下方入口通往网站联系页；当前准备单不会上传、发送或保存资料。发布前请确认真实联系方式与询盘配置。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "需求准备好了",
+              "body": "请在实际联系页提交，并注明关注的方案名称。",
+              "buttonLabel": "前往联系页",
+              "buttonUrl": "/site/contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "工业管路系统评估",
+        "slug": "demo-machinery-aw-1",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "工业管路系统评估",
+              "body": "根据介质、环境和维护空间讨论系统配置。",
+              "image": "/showcase/machinery-system.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "技术评估输入",
+              "items": [
+                {
+                  "title": "工况范围",
+                  "desc": "明确介质、运行范围和使用环境，注明单位。"
+                },
+                {
+                  "title": "现场接口",
+                  "desc": "核对安装空间与上下游衔接条件。"
+                },
+                {
+                  "title": "验收目标",
+                  "desc": "在报价前约定测试场景及交付资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **项目输入**：工况 / 介质 / 空间待确认\n- **交付方式**：小批量试样 · 询价确认\n- **产品编号**：AW-001\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-machinery-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "容器单元选型",
+        "slug": "demo-machinery-aw-2",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "容器单元选型",
+              "body": "从工况条件开始确认结构与选型资料。",
+              "image": "/showcase/machinery-system.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "技术评估输入",
+              "items": [
+                {
+                  "title": "工况范围",
+                  "desc": "明确介质、运行范围和使用环境，注明单位。"
+                },
+                {
+                  "title": "现场接口",
+                  "desc": "核对安装空间与上下游衔接条件。"
+                },
+                {
+                  "title": "验收目标",
+                  "desc": "在报价前约定测试场景及交付资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **项目输入**：产线接口 / 安装条件待确认\n- **交付方式**：常规批量 · 询价确认\n- **产品编号**：AW-002\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-machinery-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "生产设备适配",
+        "slug": "demo-machinery-aw-3",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "生产设备适配",
+              "body": "明确现有生产环节与设备接口。",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "技术评估输入",
+              "items": [
+                {
+                  "title": "工况范围",
+                  "desc": "明确介质、运行范围和使用环境，注明单位。"
+                },
+                {
+                  "title": "现场接口",
+                  "desc": "核对安装空间与上下游衔接条件。"
+                },
+                {
+                  "title": "验收目标",
+                  "desc": "在报价前约定测试场景及交付资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **项目输入**：技术简报 / 实际评估\n- **交付方式**：品牌定制 · 询价确认\n- **产品编号**：AW-003\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-machinery-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "车间单元规划",
+        "slug": "demo-machinery-aw-4",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "车间单元规划",
+              "body": "讨论空间、物流和操作维护需求。",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "技术评估输入",
+              "items": [
+                {
+                  "title": "工况范围",
+                  "desc": "明确介质、运行范围和使用环境，注明单位。"
+                },
+                {
+                  "title": "现场接口",
+                  "desc": "核对安装空间与上下游衔接条件。"
+                },
+                {
+                  "title": "验收目标",
+                  "desc": "在报价前约定测试场景及交付资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **项目输入**：工况 / 介质 / 空间待确认\n- **交付方式**：项目采购 · 询价确认\n- **产品编号**：AW-004\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-machinery-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "工艺需求评估",
+        "slug": "demo-machinery-aw-5",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "工艺需求评估",
+              "body": "将应用要求整理为供应商可评估的技术简报。",
+              "image": "/showcase/machinery-system.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "技术评估输入",
+              "items": [
+                {
+                  "title": "工况范围",
+                  "desc": "明确介质、运行范围和使用环境，注明单位。"
+                },
+                {
+                  "title": "现场接口",
+                  "desc": "核对安装空间与上下游衔接条件。"
+                },
+                {
+                  "title": "验收目标",
+                  "desc": "在报价前约定测试场景及交付资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **项目输入**：产线接口 / 安装条件待确认\n- **交付方式**：小批量试样 · 询价确认\n- **产品编号**：AW-005\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-machinery-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "设备接口沟通",
+        "slug": "demo-machinery-aw-6",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "设备接口沟通",
+              "body": "核对电气、管路和上下游衔接条件。",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "技术评估输入",
+              "items": [
+                {
+                  "title": "工况范围",
+                  "desc": "明确介质、运行范围和使用环境，注明单位。"
+                },
+                {
+                  "title": "现场接口",
+                  "desc": "核对安装空间与上下游衔接条件。"
+                },
+                {
+                  "title": "验收目标",
+                  "desc": "在报价前约定测试场景及交付资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **项目输入**：技术简报 / 实际评估\n- **交付方式**：常规批量 · 询价确认\n- **产品编号**：AW-006\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-machinery-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "验收方案协作",
+        "slug": "demo-machinery-aw-7",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "验收方案协作",
+              "body": "在采购前明确测试场景和交付资料。",
+              "image": "/showcase/machinery-system.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "技术评估输入",
+              "items": [
+                {
+                  "title": "工况范围",
+                  "desc": "明确介质、运行范围和使用环境，注明单位。"
+                },
+                {
+                  "title": "现场接口",
+                  "desc": "核对安装空间与上下游衔接条件。"
+                },
+                {
+                  "title": "验收目标",
+                  "desc": "在报价前约定测试场景及交付资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **项目输入**：工况 / 介质 / 空间待确认\n- **交付方式**：品牌定制 · 询价确认\n- **产品编号**：AW-007\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-machinery-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "维护资料规划",
+        "slug": "demo-machinery-aw-8",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "维护资料规划",
+              "body": "梳理易损件、操作说明与维护记录需求。",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "技术评估输入",
+              "items": [
+                {
+                  "title": "工况范围",
+                  "desc": "明确介质、运行范围和使用环境，注明单位。"
+                },
+                {
+                  "title": "现场接口",
+                  "desc": "核对安装空间与上下游衔接条件。"
+                },
+                {
+                  "title": "验收目标",
+                  "desc": "在报价前约定测试场景及交付资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **项目输入**：产线接口 / 安装条件待确认\n- **交付方式**：项目采购 · 询价确认\n- **产品编号**：AW-008\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-machinery-products)"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "band",
+            "props": {
+              "heading": "先对齐工况，再讨论设备配置",
+              "body": "准备现场条件与验收要求，让技术沟通有明确边界。",
+              "buttonLabel": "整理项目工况",
+              "buttonUrl": "/site/pages/demo-machinery-contact",
+              "image": "/showcase/machinery-factory.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "showcase-electronics",
+    "source": "b2b-electronics",
+    "label": "消费电子 / 音频 · 完整示范包",
+    "fit": "消费电子 / 音频的中文可编辑示范包，含 6 个栏目与 8 个参考选型详情。发布前需替换企业资料。",
+    "header": [
+      {
+        "label": "首页",
+        "url": "/site/pages/home"
+      },
+      {
+        "label": "音频系列",
+        "url": "/site/pages/demo-electronics-products"
+      },
+      {
+        "label": "产品定制",
+        "url": "/site/pages/demo-electronics-capabilities"
+      },
+      {
+        "label": "合作流程",
+        "url": "/site/pages/demo-electronics-process"
+      },
+      {
+        "label": "品牌理念",
+        "url": "/site/pages/demo-electronics-about"
+      },
+      {
+        "label": "联系合作",
+        "url": "/site/pages/demo-electronics-contact"
+      }
+    ],
+    "pages": [
+      {
+        "title": "首页",
+        "slug": "home",
+        "blocks": [
+          {
+            "type": "hero",
+            "variant": "centered",
+            "props": {
+              "heading": "从佩戴，到每一次连接。",
+              "subheading": "围绕日常使用体验，规划音频产品与品牌开发方向。",
+              "bgImage": "/showcase/electronics-white.webp",
+              "ctaLabel": "探索音频系列",
+              "ctaUrl": "/site/pages/demo-electronics-products"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 为你的使用场景选方向\n\n- [日常头戴音频选型](/site/pages/demo-electronics-wv-1)：围绕佩戴、收纳与使用场景讨论选型方向。\n- [桌面聆听方案](/site/pages/demo-electronics-wv-2)：展示桌面音频产品的选型信息结构。\n- [便携音频方案](/site/pages/demo-electronics-wv-3)：确认目标尺寸、连接方式与携带需求。\n- [礼赠音频方案](/site/pages/demo-electronics-wv-4)：围绕礼赠定位组织产品和包装组合。"
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "外观可以选择，体验需要确认",
+              "body": "从颜色、标识与包装开始，再通过样机记录佩戴、操作和连接反馈。",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "一份清楚的产品定义",
+              "items": [
+                {
+                  "title": "佩戴与操作",
+                  "desc": "尺寸、触感和控制方式需要实物评估。"
+                },
+                {
+                  "title": "连接与兼容",
+                  "desc": "记录设备、接口与需要验证的使用场景。"
+                },
+                {
+                  "title": "品牌与包装",
+                  "desc": "统一机身、包装及说明书的表达。"
+                },
+                {
+                  "title": "市场与资料",
+                  "desc": "按销售地区核对测试范围和交付文件。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "用样机把讨论变成记录",
+              "body": "将体验反馈与样机版本对应，区分必须保留的要求和可调整的选项。",
+              "image": "/showcase/electronics-white.webp"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "音频系列",
+        "slug": "demo-electronics-products",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-right",
+            "props": {
+              "heading": "音频系列 / 从场景定义产品",
+              "body": "通勤、桌面与礼赠有不同的佩戴、连接和包装需求。",
+              "image": "/showcase/electronics-white.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 音频使用方向\n\n- [日常头戴音频选型](/site/pages/demo-electronics-wv-1)：围绕佩戴、收纳与使用场景讨论选型方向。\n- [桌面聆听方案](/site/pages/demo-electronics-wv-2)：展示桌面音频产品的选型信息结构。\n- [便携音频方案](/site/pages/demo-electronics-wv-3)：确认目标尺寸、连接方式与携带需求。\n- [礼赠音频方案](/site/pages/demo-electronics-wv-4)：围绕礼赠定位组织产品和包装组合。"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "进入开发前先对齐",
+              "items": [
+                {
+                  "title": "产品选择",
+                  "desc": "已有产品方向，先核对体验与兼容需求。"
+                },
+                {
+                  "title": "品牌开发",
+                  "desc": "需要外观和包装协作，先确认样机及图稿范围。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 品牌与样机协作\n\n- [外观色彩开发](/site/pages/demo-electronics-wv-5)：以色板和样机统一品牌视觉。\n- [品牌包装协作](/site/pages/demo-electronics-wv-6)：对齐包装结构、说明书和标识。\n- [试样评估方案](/site/pages/demo-electronics-wv-7)：用明确的体验记录推进样机确认。\n- [市场适配方案](/site/pages/demo-electronics-wv-8)：根据目标市场核对标签、测试和资料需求。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "产品定制",
+        "slug": "demo-electronics-capabilities",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "stacked",
+            "props": {
+              "heading": "把外观、体验与市场放在一起评估",
+              "body": "用参考图和样机明确产品方向，测试与资料需求应在开发前沟通。",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "grid-2",
+            "props": {
+              "heading": "开发协作范围",
+              "items": [
+                {
+                  "title": "外观定义",
+                  "desc": "颜色、表面、标识位置与样稿。"
+                },
+                {
+                  "title": "样机评估",
+                  "desc": "佩戴、操作、连接及使用反馈。"
+                },
+                {
+                  "title": "包装资料",
+                  "desc": "包装结构、配件及说明书语言。"
+                },
+                {
+                  "title": "市场适配",
+                  "desc": "销售地区、测试要求与责任分工。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "合作流程",
+        "slug": "demo-electronics-process",
+        "blocks": [
+          {
+            "type": "steps",
+            "variant": "horizontal",
+            "props": {
+              "heading": "从使用体验到样机确认",
+              "items": [
+                {
+                  "title": "目标与场景",
+                  "desc": "明确用户、市场和使用场景。"
+                },
+                {
+                  "title": "方案选择",
+                  "desc": "确认外观、结构与开发范围。"
+                },
+                {
+                  "title": "样机评估",
+                  "desc": "记录体验与测试反馈。"
+                },
+                {
+                  "title": "交付确认",
+                  "desc": "对齐包装、标签及资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 音频产品开发简报\n\n- **使用人群**：通勤、桌面聆听或礼赠；优先解决的体验问题。\n- **产品输入**：佩戴形式、连接方式、接口、操作及兼容设备。\n- **品牌外观**：颜色、标识、表面效果、包装及说明书语言。\n- **样机评估**：佩戴、操作、连接与声音体验的确认方法。\n- **目标市场**：销售地区、渠道、首批数量与期望上市时间。\n\n续航、降噪、防护等级及认证均不能由外观图片推断。测试范围、性能与市场要求由实际供应商及相应专业人员确认。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "品牌理念",
+        "slug": "demo-electronics-about",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "image-left",
+            "props": {
+              "heading": "从外观到体验，保持一致",
+              "body": "从外观、连接方式到包装系统，探索音频产品的品牌开发方向。",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 关于本企业\n\n[待填写] 公司名称、真实业务范围与团队介绍。\n\n以下是参考站说明，请替换后发布：\n\nWAVEFORM 是音频行业的展示品牌。照片用于呈现产品视觉方向，不代表平台拥有图中产品设计，也不作续航、降噪或认证承诺。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "boxed",
+            "props": {
+              "heading": "把需求整理清楚，再开始沟通",
+              "body": "准备使用场景、目标数量与参考资料，由实际供应商确认方案。",
+              "buttonLabel": "查看联系与询价方式",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          }
+        ]
+      },
+      {
+        "title": "联系合作",
+        "slug": "demo-electronics-contact",
+        "blocks": [
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 音频产品开发简报\n\n- **使用人群**：通勤、桌面聆听或礼赠；优先解决的体验问题。\n- **产品输入**：佩戴形式、连接方式、接口、操作及兼容设备。\n- **品牌外观**：颜色、标识、表面效果、包装及说明书语言。\n- **样机评估**：佩戴、操作、连接与声音体验的确认方法。\n- **目标市场**：销售地区、渠道、首批数量与期望上市时间。\n\n续航、降噪、防护等级及认证均不能由外观图片推断。测试范围、性能与市场要求由实际供应商及相应专业人员确认。"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 联系企业\n\n[待填写] 企业名称、联系邮箱与电话。下方入口通往网站联系页；当前准备单不会上传、发送或保存资料。发布前请确认真实联系方式与询盘配置。"
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "需求准备好了",
+              "body": "请在实际联系页提交，并注明关注的方案名称。",
+              "buttonLabel": "前往联系页",
+              "buttonUrl": "/site/contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "日常头戴音频选型",
+        "slug": "demo-electronics-wv-1",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "日常头戴音频选型",
+              "body": "围绕佩戴、收纳与使用场景讨论选型方向。",
+              "image": "/showcase/electronics-white.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **选型输入**：佩戴 / 连接需求待确认\n- **合作方式**：小批量试样 · 询价确认\n- **产品编号**：WV-001\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-electronics-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "试样时记录什么",
+              "items": [
+                {
+                  "title": "佩戴与使用",
+                  "desc": "记录使用时长、场景与操作反馈，不预设性能结论。"
+                },
+                {
+                  "title": "连接与配套",
+                  "desc": "列出兼容设备、接口、配件和待验证事项。"
+                },
+                {
+                  "title": "品牌与资料",
+                  "desc": "确认样机版本、标识及目标市场资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "桌面聆听方案",
+        "slug": "demo-electronics-wv-2",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "桌面聆听方案",
+              "body": "展示桌面音频产品的选型信息结构。",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **选型输入**：外观 / 接口待确认\n- **合作方式**：常规批量 · 询价确认\n- **产品编号**：WV-002\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-electronics-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "试样时记录什么",
+              "items": [
+                {
+                  "title": "佩戴与使用",
+                  "desc": "记录使用时长、场景与操作反馈，不预设性能结论。"
+                },
+                {
+                  "title": "连接与配套",
+                  "desc": "列出兼容设备、接口、配件和待验证事项。"
+                },
+                {
+                  "title": "品牌与资料",
+                  "desc": "确认样机版本、标识及目标市场资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "便携音频方案",
+        "slug": "demo-electronics-wv-3",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "便携音频方案",
+              "body": "确认目标尺寸、连接方式与携带需求。",
+              "image": "/showcase/electronics-white.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **选型输入**：目标市场 / 测试要求待确认\n- **合作方式**：品牌定制 · 询价确认\n- **产品编号**：WV-003\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-electronics-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "试样时记录什么",
+              "items": [
+                {
+                  "title": "佩戴与使用",
+                  "desc": "记录使用时长、场景与操作反馈，不预设性能结论。"
+                },
+                {
+                  "title": "连接与配套",
+                  "desc": "列出兼容设备、接口、配件和待验证事项。"
+                },
+                {
+                  "title": "品牌与资料",
+                  "desc": "确认样机版本、标识及目标市场资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "礼赠音频方案",
+        "slug": "demo-electronics-wv-4",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "礼赠音频方案",
+              "body": "围绕礼赠定位组织产品和包装组合。",
+              "image": "/showcase/electronics-white.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **选型输入**：佩戴 / 连接需求待确认\n- **合作方式**：项目采购 · 询价确认\n- **产品编号**：WV-004\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-electronics-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "试样时记录什么",
+              "items": [
+                {
+                  "title": "佩戴与使用",
+                  "desc": "记录使用时长、场景与操作反馈，不预设性能结论。"
+                },
+                {
+                  "title": "连接与配套",
+                  "desc": "列出兼容设备、接口、配件和待验证事项。"
+                },
+                {
+                  "title": "品牌与资料",
+                  "desc": "确认样机版本、标识及目标市场资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "外观色彩开发",
+        "slug": "demo-electronics-wv-5",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "外观色彩开发",
+              "body": "以色板和样机统一品牌视觉。",
+              "image": "/showcase/electronics-white.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **选型输入**：外观 / 接口待确认\n- **合作方式**：小批量试样 · 询价确认\n- **产品编号**：WV-005\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-electronics-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "试样时记录什么",
+              "items": [
+                {
+                  "title": "佩戴与使用",
+                  "desc": "记录使用时长、场景与操作反馈，不预设性能结论。"
+                },
+                {
+                  "title": "连接与配套",
+                  "desc": "列出兼容设备、接口、配件和待验证事项。"
+                },
+                {
+                  "title": "品牌与资料",
+                  "desc": "确认样机版本、标识及目标市场资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "品牌包装协作",
+        "slug": "demo-electronics-wv-6",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "品牌包装协作",
+              "body": "对齐包装结构、说明书和标识。",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **选型输入**：目标市场 / 测试要求待确认\n- **合作方式**：常规批量 · 询价确认\n- **产品编号**：WV-006\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-electronics-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "试样时记录什么",
+              "items": [
+                {
+                  "title": "佩戴与使用",
+                  "desc": "记录使用时长、场景与操作反馈，不预设性能结论。"
+                },
+                {
+                  "title": "连接与配套",
+                  "desc": "列出兼容设备、接口、配件和待验证事项。"
+                },
+                {
+                  "title": "品牌与资料",
+                  "desc": "确认样机版本、标识及目标市场资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "试样评估方案",
+        "slug": "demo-electronics-wv-7",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "试样评估方案",
+              "body": "用明确的体验记录推进样机确认。",
+              "image": "/showcase/electronics-white.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **选型输入**：佩戴 / 连接需求待确认\n- **合作方式**：品牌定制 · 询价确认\n- **产品编号**：WV-007\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-electronics-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "试样时记录什么",
+              "items": [
+                {
+                  "title": "佩戴与使用",
+                  "desc": "记录使用时长、场景与操作反馈，不预设性能结论。"
+                },
+                {
+                  "title": "连接与配套",
+                  "desc": "列出兼容设备、接口、配件和待验证事项。"
+                },
+                {
+                  "title": "品牌与资料",
+                  "desc": "确认样机版本、标识及目标市场资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      },
+      {
+        "title": "市场适配方案",
+        "slug": "demo-electronics-wv-8",
+        "blocks": [
+          {
+            "type": "imageText",
+            "variant": "overlap",
+            "props": {
+              "heading": "市场适配方案",
+              "body": "根据目标市场核对标签、测试和资料需求。",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "## 选型资料\n\n- **选型输入**：外观 / 接口待确认\n- **合作方式**：项目采购 · 询价确认\n- **产品编号**：WV-008\n- **交付资料**：规格确认单 / 样品确认记录\n- **参数说明**：演示选型信息，以实际供应商确认为准\n\n[返回选型目录](/site/pages/demo-electronics-products)"
+            }
+          },
+          {
+            "type": "features",
+            "variant": "list-rows",
+            "props": {
+              "heading": "试样时记录什么",
+              "items": [
+                {
+                  "title": "佩戴与使用",
+                  "desc": "记录使用时长、场景与操作反馈，不预设性能结论。"
+                },
+                {
+                  "title": "连接与配套",
+                  "desc": "列出兼容设备、接口、配件和待验证事项。"
+                },
+                {
+                  "title": "品牌与资料",
+                  "desc": "确认样机版本、标识及目标市场资料。"
+                }
+              ]
+            }
+          },
+          {
+            "type": "cta",
+            "variant": "inline",
+            "props": {
+              "heading": "让产品定义，从真实的使用场景开始",
+              "body": "把佩戴、连接、外观与目标市场写进同一份简报。",
+              "buttonLabel": "准备音频开发需求",
+              "buttonUrl": "/site/pages/demo-electronics-contact",
+              "image": "/showcase/electronics-black.webp"
+            }
+          },
+          {
+            "type": "richText",
+            "variant": "default",
+            "props": {
+              "markdown": "**行业参考内容**：图片与选型用于展示，不代表本企业的库存、工厂、认证或交付承诺。对外发布前，请替换企业资料并确认全部内容。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

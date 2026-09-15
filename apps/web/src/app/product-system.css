@@ -1,0 +1,83 @@
+/* Product UI only. Tenant documents and [data-skin-root] retain their themes. */
+.builder-public,
+.product-ui,
+body:has(.product-ui) > [data-ui-overlay] {
+  --brand: 36 77 67;
+  --brand-fg: 255 255 255;
+  --canvas: 247 248 243;
+  --surface: 255 255 255;
+  --surface-2: 237 241 233;
+  --border: 203 212 201;
+  --text: 32 44 38;
+  --text-soft: 89 102 95;
+  --ui-success: 31 107 71;
+  --ui-warning: 139 83 12;
+  --ui-danger: 179 41 48;
+  --ui-info: 34 91 142;
+  --ui-radius-control: 8px;
+  --ui-radius-panel: 16px;
+  --ui-shadow: 0 1px 3px rgb(20 40 30 / .06), 0 8px 24px -16px rgb(20 40 30 / .18);
+  color-scheme: light;
+  color: rgb(var(--text));
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.product-ui, .builder-public { background-color: rgb(var(--canvas)); }
+/* Restore the pre-existing site surface ramp at embedded preview boundaries.
+   Inline tenant theme variables still take precedence. */
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-skin-root] {
+  --brand: 42 79 221; --brand-fg: 255 255 255;
+  --canvas: 247 249 252; --surface: 255 255 255; --surface-2: 241 245 249;
+  --border: 220 226 236; --text: 15 23 42; --text-soft: 91 105 126;
+  font-size: 16px; line-height: 1.5;
+}
+:root.dark :is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-skin-root] {
+  --brand: 92 132 251; --canvas: 11 18 32; --surface: 18 26 43; --surface-2: 26 36 56;
+  --border: 48 59 82; --text: 230 235 244; --text-soft: 147 161 184;
+}
+:root.dark .product-ui,
+:root.dark body:has(.product-ui) > [data-ui-overlay] {
+  --brand: 145 203 176;
+  --brand-fg: 18 43 33;
+  --canvas: 18 25 22;
+  --surface: 26 35 30;
+  --surface-2: 35 46 39;
+  --border: 66 83 72;
+  --text: 232 239 234;
+  --text-soft: 174 190 180;
+  --ui-success: 133 211 167;
+  --ui-warning: 241 197 115;
+  --ui-danger: 255 164 169;
+  --ui-info: 144 199 241;
+  color-scheme: dark;
+}
+/* Every rule below excludes the live site preview, even inside a product modal. */
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) :is(h1,h2,h3):not([data-skin-root] *) { letter-spacing: normal; text-wrap: balance; line-height: 1.4; }
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) :is(button,a,input,select,textarea):not([data-skin-root] *):focus-visible {
+  outline: 2px solid rgb(var(--brand)); outline-offset: 3px;
+}
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-ui="button"]:not([data-skin-root] *) {
+  min-height: 44px; height: auto; padding: 10px 16px; border-radius: var(--ui-radius-control); box-shadow: none; font-size: 14px; line-height: 1.5;
+}
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-ui="button"][data-size="sm"]:not([data-skin-root] *) { min-height: 36px; padding: 6px 12px; }
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea):not([data-skin-root] *) {
+  min-height: 44px; border-radius: var(--ui-radius-control); background-color: rgb(var(--surface)); color: rgb(var(--text)); border-color: rgb(var(--border)); font-size: 14px; line-height: 1.6;
+}
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) :is(input,select,textarea):not([data-skin-root] *):disabled { opacity: .55; cursor: not-allowed; }
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [aria-invalid="true"]:not([data-skin-root] *) { border-color: rgb(var(--ui-danger)); }
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-ui="card"]:not([data-skin-root] *) { border-radius: var(--ui-radius-panel); box-shadow: var(--ui-shadow); }
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-ui="card"][data-inset="true"]:not([data-skin-root] *) { padding: 24px; }
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-ui="badge"]:not([data-skin-root] *) { font-size: 12px; line-height: 1.5; border-radius: 6px; }
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-tone="success"]:not([data-skin-root] *) { color: rgb(var(--ui-success)); background-color: rgb(var(--ui-success) / .1); border-color: rgb(var(--ui-success) / .3); }
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-tone="warning"]:not([data-skin-root] *) { color: rgb(var(--ui-warning)); background-color: rgb(var(--ui-warning) / .1); border-color: rgb(var(--ui-warning) / .3); }
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-tone="danger"]:not([data-skin-root] *) { color: rgb(var(--ui-danger)); background-color: rgb(var(--ui-danger) / .1); border-color: rgb(var(--ui-danger) / .3); }
+:is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-tone="info"]:not([data-skin-root] *) { color: rgb(var(--ui-info)); background-color: rgb(var(--ui-info) / .1); border-color: rgb(var(--ui-info) / .3); }
+[data-ui="field-error"] { color: rgb(var(--ui-danger, 179 41 48)); }
+@media (pointer: coarse) {
+  :is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-ui="button"][data-size="sm"]:not([data-skin-root] *) { min-height: 44px; }
+  :is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) :is(input,select,textarea):not([data-skin-root] *) { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.product-ui, .builder-public, body:has(.product-ui) > [data-ui-overlay]) :not([data-skin-root] *) { transition-duration: 0s; animation-duration: 0s; }
+}

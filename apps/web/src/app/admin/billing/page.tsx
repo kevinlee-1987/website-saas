@@ -5,6 +5,8 @@ import { Badge, Card } from "@site-builder/ui";
 import { api } from "@/lib/api";
 import type { PlanDefinitionDto, SubscriptionDto } from "@/lib/api";
 import { PageHeader, Spinner } from "@/components/admin/PageHeader";
+import Link from "next/link";
+import { ManualBillingRecords } from "@/components/admin/ManualBillingPanel";
 
 const LABELS: Record<string, string> = {
   members: "成员席位",
@@ -34,6 +36,7 @@ export default function BillingPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader title="套餐与权益" subtitle="查看当前订阅状态、实时用量与升级后可获得的能力。" />
+      <Card inset><p className="text-sm">所有费用均人工收款，不会自动扣款。开通、续费、升级、取消和退款请联系服务人员确认。</p><Link href="/help" className="mt-2 inline-block text-brand underline">联系支持 / 办理续费或退款</Link></Card>
       {error && <Card inset><p className="text-sm text-red-400">{error}</p></Card>}
       {subscription && <>
         <Card inset className="space-y-5">
@@ -53,10 +56,11 @@ export default function BillingPage() {
             })}
           </div>
           <p className="text-xs text-text-soft">套餐降级不会删除已有内容；超过新上限时，系统只会阻止继续新增。</p>
+          <ManualBillingRecords subscription={subscription} />
         </Card>
 
         <div className="grid gap-4 md:grid-cols-3">{plans.map((plan) => <Card key={plan.key} inset className={`space-y-4 ${plan.key === subscription.planKey ? "ring-1 ring-brand" : ""}`}>
-          <div><h3 className="text-lg font-semibold text-text">{plan.name}</h3><p className="text-sm text-text-soft">{plan.monthlyPriceCents == null ? "联系销售" : plan.monthlyPriceCents === 0 ? "免费" : `$${(plan.monthlyPriceCents / 100).toFixed(0)} / 月`}</p></div>
+          <div><h3 className="text-lg font-semibold text-text">{plan.key === "free" ? "基础试用" : plan.name}</h3><p className="text-sm text-text-soft">{plan.monthlyPriceCents == null ? "人工报价" : plan.monthlyPriceCents === 0 ? "新开通默认试用14天，非永久免费" : `$${(plan.monthlyPriceCents / 100).toFixed(0)} / 月参考价`}</p></div>
           <ul className="space-y-2 text-sm text-text-soft">
             {Object.entries(plan.entitlements).filter(([key]) => key !== "publicAi").map(([key, value]) => <li key={key} className="flex justify-between"><span>{LABELS[key] ?? key}</span><span className="text-text">{limitText(value as number)}</span></li>)}
             <li className="flex justify-between"><span>匿名 AI</span><span className="text-text">{plan.entitlements.publicAi ? "包含" : "不包含"}</span></li>
@@ -67,4 +71,3 @@ export default function BillingPage() {
     </div>
   );
 }
-

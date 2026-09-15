@@ -36,6 +36,7 @@ export function BlockEditor({
   const [mode, setMode] = useState<"insert" | "settings">(
     blocks.length ? "settings" : "insert",
   );
+  const [deleted, setDeleted] = useState<{ block: BlockNode; index: number } | null>(null);
   const [q, setQ] = useState("");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   // 一键换风格(草稿态):弹层 / 加载 / 候选 blocks / 错误。
@@ -65,6 +66,9 @@ export function BlockEditor({
     setMode("settings");
   }
   function remove(id: string) {
+    const index = blocks.findIndex((b) => b.id === id);
+    if (index < 0) return;
+    setDeleted({ block: structuredClone(blocks[index]), index });
     const next = blocks.filter((b) => b.id !== id);
     onChange(next);
     if (selectedId === id) {
@@ -281,6 +285,14 @@ export function BlockEditor({
               </div>
             )}
           </div>
+          {deleted && <Button size="sm" variant="ghost" onClick={() => {
+            if (!blocks.some((b) => b.id === deleted.block.id)) {
+              const next = [...blocks];
+              next.splice(Math.min(deleted.index, next.length), 0, deleted.block);
+              onChange(next); setSelectedId(deleted.block.id); setMode("settings");
+            }
+            setDeleted(null);
+          }}>撤销删除区块</Button>}
           {/* 右:设备预览切换 */}
           <div className="flex items-center gap-1">
             <DeviceBtn active={device === "desktop"} onClick={() => setDevice("desktop")}>

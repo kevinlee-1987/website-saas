@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Card, Button, Field, Input, Textarea, Select } from "@site-builder/ui";
-import { api } from "@/lib/api";
+import { api, USE_MOCK } from "@/lib/api";
+import { useSiteGenerationTask } from "@/components/admin/useSiteGenerationTask";
+import { ShowcaseBriefImport } from "@/components/showcase/ShowcaseBriefImport";
 import type {
   AiSiteBriefDto,
   AiSiteProposal,
@@ -27,16 +30,17 @@ const PRODUCT_MAX = 8;
 const POST_MAX = 5;
 
 export default function AiGeneratePage() {
+  const { user, tenantSlug, ready } = useAuth();
   return (
     <RoleGate minRoles={["OWNER", "ADMIN"]}>
-      <AiGenerateWizard />
+      {ready && user && tenantSlug && <AiGenerateWizard key={`${user.id}:${tenantSlug}`} storageKey={`sb.site-wizard.v1:${user.id}:${tenantSlug}`} />}
     </RoleGate>
   );
 }
 
 type Step = 1 | 2 | 3;
 
-function AiGenerateWizard() {
+function AiGenerateWizard({ storageKey }: { storageKey: string }) {
   const router = useRouter();
   const { toast, flash } = useToast();
 
@@ -46,21 +50,64 @@ function AiGenerateWizard() {
   // Step1
   const [businessDesc, setBusinessDesc] = useState("");
   const [lang, setLang] = useState("en"); // 新内容默认英文(AI 生成语言)
-  const [briefBusy, setBriefBusy] = useState(false);
+  const [mockBriefBusy, setBriefBusy] = useState(false);
   const [brief, setBrief] = useState<AiSiteBriefDto | null>(null);
   const [briefText, setBriefText] = useState(""); // 可编辑摘要
   const [answers, setAnswers] = useState("");
 
   // Step2
-  const [propBusy, setPropBusy] = useState(false);
+  const [mockPropBusy, setPropBusy] = useState(false);
   const [proposals, setProposals] = useState<AiSiteProposal[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Step3
   const [productCount, setProductCount] = useState(3);
   const [postCount, setPostCount] = useState(2);
-  const [applyBusy, setApplyBusy] = useState(false);
+  const [mockApplyBusy, setApplyBusy] = useState(false);
   const [result, setResult] = useState<AiGenerateSiteResult | null>(null);
+  const task = useSiteGenerationTask(`${storageKey}:task`, (completedStep, value) => {
+    if (completedStep === "brief") {
+      const b = value as AiSiteBriefDto;
+      setBrief(b); setBriefText(b.brief); setStep(1);
+    } else if (completedStep === "proposals") {
+      const list = (value as { proposals: AiSiteProposal[] }).proposals;
+      setProposals(list); setSelectedId(list[0]?.id ?? null); setStep(2);
+    } else { setResult(value as AiGenerateSiteResult); setStep(3); router.refresh(); }
+    notifyAiCreditsChanged();
+  });
+  const briefBusy = mockBriefBusy || task.pendingStep === "brief";
+  const propBusy = mockPropBusy || task.pendingStep === "proposals";
+  const applyBusy = mockApplyBusy || task.pendingStep === "apply";
+
+  const [restored, setRestored] = useState(false);
+  const [storageUnavailable, setStorageUnavailable] = useState(false);
+  const requestBusy = useRef(false);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d.version === 1 && Date.now() - d.savedAt < 7 * 86400000) {
+          if (typeof d.businessDesc === "string") setBusinessDesc(d.businessDesc);
+          if (d.lang === "zh" || d.lang === "en") setLang(d.lang);
+          if (d.brief && typeof d.brief.brief === "string" && Array.isArray(d.brief.questions)) setBrief(d.brief);
+          if (typeof d.briefText === "string") setBriefText(d.briefText);
+          if (typeof d.answers === "string") setAnswers(d.answers);
+          const validProposals = Array.isArray(d.proposals) && d.proposals.every((p: AiSiteProposal) => p && typeof p.id === "string" && Array.isArray(p.structure));
+          if (validProposals) { setProposals(d.proposals); setSelectedId(typeof d.selectedId === "string" ? d.selectedId : null); if ([1, 2, 3].includes(d.step)) setStep(d.step); }
+          if (Number.isInteger(d.productCount)) setProductCount(Math.max(0, Math.min(PRODUCT_MAX, d.productCount)));
+          if (Number.isInteger(d.postCount)) setPostCount(Math.max(0, Math.min(POST_MAX, d.postCount)));
+          if (d.result && typeof d.result.summary === "string") setResult(d.result);
+        }
+      }
+    } catch { setStorageUnavailable(true); }
+    setRestored(true);
+  }, [storageKey]);
+  useEffect(() => {
+    if (!restored) return;
+    try { localStorage.setItem(storageKey, JSON.stringify({ version: 1, savedAt: Date.now(), step, businessDesc, lang, brief, briefText, answers, proposals, selectedId, productCount, postCount, result })); }
+    catch { setStorageUnavailable(true); }
+  }, [restored, storageKey, step, businessDesc, lang, brief, briefText, answers, proposals, selectedId, productCount, postCount, result]);
 
   const selected = proposals.find((p) => p.id === selectedId) ?? null;
 
@@ -79,6 +126,9 @@ function AiGenerateWizard() {
       flash("请先填写业务描述", "err");
       return;
     }
+    if (!USE_MOCK) { task.start("brief", { businessDesc: desc, lang }); return; }
+    if (requestBusy.current) return;
+    requestBusy.current = true;
     setBriefBusy(true);
     setInsufficient(false);
     try {
@@ -89,12 +139,16 @@ function AiGenerateWizard() {
     } catch (e) {
       handleAiError(e);
     } finally {
+      requestBusy.current = false;
       setBriefBusy(false);
     }
   }
 
   // ---- Step2: 生成方案 ----
   async function runProposals() {
+    if (!USE_MOCK) { task.start("proposals", { businessDesc: businessDesc.trim(), brief: briefText.trim() || undefined, answers: answers.trim() || undefined, lang, count: 3 }); return; }
+    if (requestBusy.current) return;
+    requestBusy.current = true;
     setPropBusy(true);
     setInsufficient(false);
     try {
@@ -112,6 +166,7 @@ function AiGenerateWizard() {
     } catch (e) {
       handleAiError(e);
     } finally {
+      requestBusy.current = false;
       setPropBusy(false);
     }
   }
@@ -122,6 +177,9 @@ function AiGenerateWizard() {
       flash("请先选择一套方案", "err");
       return;
     }
+    if (!USE_MOCK) { task.start("apply", { proposal: selected, businessDesc: businessDesc.trim(), brief: briefText.trim() || undefined, productCount, postCount, lang }); return; }
+    if (requestBusy.current) return;
+    requestBusy.current = true;
     setApplyBusy(true);
     setInsufficient(false);
     try {
@@ -140,6 +198,7 @@ function AiGenerateWizard() {
     } catch (e) {
       handleAiError(e);
     } finally {
+      requestBusy.current = false;
       setApplyBusy(false);
     }
   }
@@ -165,7 +224,11 @@ function AiGenerateWizard() {
         actions={<AiRateHint feature="site_gen" />}
       />
 
+      <p className="text-xs text-text-soft" role="status">{storageUnavailable ? "浏览器无法保存恢复记录，请勿刷新或关闭此页。" : "需求和方案会在当前浏览器保留 7 天，按账号和站点分别保存。"}</p>
+      {step === 1 && <ShowcaseBriefImport disabled={!restored || briefBusy || propBusy || applyBusy} onAdopt={text => setBusinessDesc(current => current.trim() ? `${current}\n\n参考方向：${text}` : text)} />}
       <StepIndicator step={step} />
+      {task.busy && <p role="status" className="text-sm text-text-soft">{task.status === "RUNNING" ? "正在生成" : "任务已排队"}，可离开后回来继续查看，请勿重复提交。</p>}
+      {task.error && <Card inset className="space-y-2 border-red-500/40"><p role="alert" className="text-sm">{task.error}</p>{task.busy && <Button size="sm" onClick={task.resume}>继续查询原任务</Button>}</Card>}
 
       {insufficient && (
         <Card inset className="space-y-3 border-red-500/40">
@@ -312,7 +375,7 @@ function AiGenerateWizard() {
           </div>
 
           {selected && (
-            <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2.5">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2.5">
               <ColorSwatch primary={selected.theme.primary} bg={selected.theme.bg} />
               <div className="min-w-0">
                 <p className="text-sm font-medium text-text">已选方案：{selected.name}</p>
@@ -328,7 +391,7 @@ function AiGenerateWizard() {
               {applyBusy && (
                 <div className="rounded-xl border border-border bg-surface-2 p-4 text-sm text-text-soft">
                   <span className="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-border border-t-brand align-middle" />
-                  正在生成网站内容，约 10-20 秒（正在调用 AI 模型）…
+                  正在生成网站内容，耗时取决于内容数量和模型响应，请勿重复提交…
                 </div>
               )}
 
@@ -385,7 +448,7 @@ function StepIndicator({ step }: { step: Step }) {
     { n: 3, label: "设定数量生成" },
   ];
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {steps.map((s, i) => {
         const active = s.n === step;
         const done = s.n < step;
@@ -406,7 +469,7 @@ function StepIndicator({ step }: { step: Step }) {
               </span>
               <span
                 className={
-                  "truncate text-xs " + (active ? "font-medium text-text" : "text-text-soft")
+                  "text-xs " + (active ? "font-medium text-text" : "text-text-soft")
                 }
               >
                 {s.label}
@@ -601,8 +664,9 @@ function ResultPanel({
   return (
     <div className="space-y-4 border-t border-border pt-4">
       <div className="rounded-xl border border-brand/30 bg-brand/10 p-4 text-sm text-text">
-        <p className="font-medium">生成完成</p>
+        <p className="font-medium">{(result as AiGenerateSiteResult & { status?: string }).status === "partial" ? "部分内容已生成，请检查未完成项" : "生成完成"}</p>
         <p className="mt-1 text-text-soft">{result.summary}</p>
+        {(result as AiGenerateSiteResult & { warnings?: string[] }).warnings?.map((warning, i) => <p key={i} role="alert" className="mt-2 text-sm">{warning}</p>)}
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-border bg-surface-2 p-4 text-center">
@@ -641,6 +705,7 @@ function ResultPanel({
         </div>
       )}
       <div className="flex flex-wrap gap-2">
+        <Button onClick={() => router.push("/admin/pages?guide=home")}>下一步：检查首页草稿</Button>
         <Button variant="secondary" size="sm" onClick={() => router.push("/admin/products")}>
           去产品页查看
         </Button>

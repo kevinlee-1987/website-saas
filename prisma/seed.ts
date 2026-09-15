@@ -9,6 +9,123 @@ import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
+const LEGACY_DEMO_IMAGE_MAP: Record<string, string> = {
+  'https://picsum.photos/seed/sb-about-hero/1600/700': '/showcase/seed-apparel-hero.webp',
+  'https://picsum.photos/seed/sb-about-factory/800/600': '/showcase/seed-oem-guide.webp',
+  'https://picsum.photos/seed/sb-about-g1/600/600': '/showcase/seed-apparel-hero.webp',
+  'https://picsum.photos/seed/sb-about-g2/600/600': '/showcase/seed-oem-guide.webp',
+  'https://picsum.photos/seed/sb-about-g3/600/600': '/showcase/bags-studio.webp',
+  'https://picsum.photos/seed/sb-about-g4/600/600': '/showcase/packaging-material.webp',
+  'https://picsum.photos/seed/sb-contact-hero/1600/700': '/showcase/seed-oem-guide.webp',
+  'https://picsum.photos/seed/home-hero/1600/800': '/showcase/seed-apparel-hero.webp',
+  'https://picsum.photos/seed/home-slide-1/1600/700': '/showcase/seed-apparel-hero.webp',
+  'https://picsum.photos/seed/home-slide-2/1600/700': '/showcase/seed-oem-guide.webp',
+  'https://picsum.photos/seed/home-slide-3/1600/700': '/showcase/bags-studio.webp',
+  'https://picsum.photos/seed/hoodie-1/800/800': '/showcase/seed-hoodie-black.webp',
+  'https://picsum.photos/seed/hoodie-2/800/800': '/showcase/seed-hoodie-navy.webp',
+  'https://picsum.photos/seed/hoodie-blk/800/800': '/showcase/seed-hoodie-black.webp',
+  'https://picsum.photos/seed/hoodie-nvy/800/800': '/showcase/seed-hoodie-navy.webp',
+  'https://picsum.photos/seed/tote-1/800/800': '/showcase/seed-canvas-tote.webp',
+  'https://picsum.photos/seed/tote-2/800/800': '/showcase/seed-canvas-tote.webp',
+  'https://picsum.photos/seed/sb-case-nordic/1200/900': '/showcase/bags-studio.webp',
+  'https://picsum.photos/seed/sb-case-packaging/1200/900': '/showcase/packaging-box.webp',
+  'https://picsum.photos/seed/sb-case-industrial/1200/900': '/showcase/machinery-system.webp',
+};
+
+function rewriteLegacyDemoImages(value: unknown): unknown {
+  if (typeof value === 'string') return LEGACY_DEMO_IMAGE_MAP[value] ?? value;
+  if (Array.isArray(value)) return value.map(rewriteLegacyDemoImages);
+  if (!value || typeof value !== 'object') return value;
+
+  const source = value as Record<string, unknown>;
+  const output: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(source)) {
+    // Random portraits and fake client logos must not survive as endorsements.
+    if (key === 'avatar' && typeof item === 'string' && item.includes('picsum.photos/seed/')) continue;
+    if (
+      key === 'logos' &&
+      Array.isArray(item) &&
+      item.every((logo) => {
+        const image = logo && typeof logo === 'object' ? (logo as Record<string, unknown>).image : undefined;
+        return typeof image === 'string' && image.includes('picsum.photos/seed/');
+      })
+    ) {
+      output[key] = [];
+      continue;
+    }
+    output[key] = rewriteLegacyDemoImages(item);
+  }
+  return output;
+}
+
+async function refreshExistingDemoImages(tenantId: string): Promise<number> {
+  let updated = 0;
+  const changed = (before: unknown, after: unknown) => JSON.stringify(before) !== JSON.stringify(after);
+  const asInput = (value: unknown) => value as Prisma.InputJsonValue;
+
+  const pages = await prisma.page.findMany({ where: { tenantId }, select: { id: true, blocks: true, publishedSnapshot: true } });
+  for (const page of pages) {
+    const blocks = rewriteLegacyDemoImages(page.blocks);
+    const publishedSnapshot = rewriteLegacyDemoImages(page.publishedSnapshot);
+    if (!changed(page.blocks, blocks) && !changed(page.publishedSnapshot, publishedSnapshot)) continue;
+    await prisma.page.update({ where: { id: page.id }, data: {
+      ...(page.blocks !== null ? { blocks: asInput(blocks) } : {}),
+      ...(page.publishedSnapshot !== null ? { publishedSnapshot: asInput(publishedSnapshot) } : {}),
+    } });
+    updated++;
+  }
+
+  const products = await prisma.product.findMany({ where: { tenantId }, select: { id: true, images: true, publishedSnapshot: true } });
+  for (const product of products) {
+    const images = rewriteLegacyDemoImages(product.images);
+    const publishedSnapshot = rewriteLegacyDemoImages(product.publishedSnapshot);
+    if (!changed(product.images, images) && !changed(product.publishedSnapshot, publishedSnapshot)) continue;
+    await prisma.product.update({ where: { id: product.id }, data: {
+      ...(product.images !== null ? { images: asInput(images) } : {}),
+      ...(product.publishedSnapshot !== null ? { publishedSnapshot: asInput(publishedSnapshot) } : {}),
+    } });
+    updated++;
+  }
+
+  const variants = await prisma.productVariant.findMany({ where: { product: { tenantId } }, select: { id: true, image: true } });
+  for (const variant of variants) {
+    const image = rewriteLegacyDemoImages(variant.image);
+    if (image === variant.image) continue;
+    await prisma.productVariant.update({ where: { id: variant.id }, data: { image: image as string } });
+    updated++;
+  }
+
+  const posts = await prisma.post.findMany({ where: { tenantId }, select: { id: true, slug: true, coverImage: true, publishedSnapshot: true } });
+  for (const post of posts) {
+    const coverImage = post.slug === 'low-moq-oem-china'
+      ? '/showcase/seed-oem-guide.webp'
+      : rewriteLegacyDemoImages(post.coverImage) as string | null;
+    const publishedSnapshot = rewriteLegacyDemoImages(post.publishedSnapshot);
+    if (post.coverImage === coverImage && !changed(post.publishedSnapshot, publishedSnapshot)) continue;
+    await prisma.post.update({ where: { id: post.id }, data: {
+      coverImage,
+      ...(post.publishedSnapshot !== null ? { publishedSnapshot: asInput(publishedSnapshot) } : {}),
+    } });
+    updated++;
+  }
+
+  const portfolio = await prisma.portfolioItem.findMany({ where: { tenantId }, select: { id: true, coverImage: true, images: true, publishedSnapshot: true } });
+  for (const item of portfolio) {
+    const coverImage = rewriteLegacyDemoImages(item.coverImage) as string | null;
+    const images = rewriteLegacyDemoImages(item.images);
+    const publishedSnapshot = rewriteLegacyDemoImages(item.publishedSnapshot);
+    if (item.coverImage === coverImage && !changed(item.images, images) && !changed(item.publishedSnapshot, publishedSnapshot)) continue;
+    await prisma.portfolioItem.update({ where: { id: item.id }, data: {
+      coverImage,
+      ...(item.images !== null ? { images: asInput(images) } : {}),
+      ...(item.publishedSnapshot !== null ? { publishedSnapshot: asInput(publishedSnapshot) } : {}),
+    } });
+    updated++;
+  }
+
+  return updated;
+}
+
 async function main() {
   const hash = (p: string) => bcrypt.hashSync(p, 10);
 
@@ -204,14 +321,15 @@ async function main() {
   });
 
   // 老库守卫:demo 租户已存在时,后面的裸 create 会撞唯一约束/造重复数据。
-  // 只把默认主题 tokens 刷新到当前品牌色(与 e2e 断言对齐),其余 demo 内容不再重建。
+  // 保留现有内容，只做幂等的主题与旧图片素材升级。
   const demoExisted = await prisma.tenant.findUnique({ where: { slug: 'demo' } });
   if (demoExisted) {
     await prisma.themeConfig.updateMany({
       where: { tenantId: demoExisted.id, isDefault: true },
       data: { tokens: { primary: '#2A4FDD', bg: '#0F172A' } },
     });
-    console.log('demo 租户已存在:仅刷新默认主题 tokens,跳过 demo 内容重建');
+    const refreshed = await refreshExistingDemoImages(demoExisted.id);
+    console.log(`demo 租户已存在:刷新默认主题与 ${refreshed} 条图片记录,跳过内容重建`);
     return;
   }
 
@@ -305,7 +423,7 @@ async function main() {
   });
 
   // 4.1) 示范站标准页面(关于 / 联系 / 隐私),均已发布并带区块。
-  // 图片统一用 Lorem Picsum 免版权直链(seed 命名,稳定不变)。
+  // 图片统一使用应用自带素材，避免演示站依赖随机外链。
   await prisma.page.create({
     data: {
       tenantId: tenant.id,
@@ -323,14 +441,14 @@ async function main() {
             subheading: 'From sampling to bulk production, we serve global brands and buyers with consistent quality, transparent pricing, and on-time delivery.',
             ctaLabel: 'Get a Quote',
             ctaUrl: '/site/contact',
-            bgImage: 'https://picsum.photos/seed/sb-about-hero/1600/700',
+            bgImage: '/showcase/seed-apparel-hero.webp',
           },
         },
         {
           id: 'about-intro',
           type: 'imageText',
           props: {
-            image: 'https://picsum.photos/seed/sb-about-factory/800/600',
+            image: '/showcase/seed-oem-guide.webp',
             heading: 'A Factory Built on Quality',
             body: 'Founded in 2009, we operate our own production base of over 12,000 square meters, with complete cutting, sewing, printing/embroidery, and quality-control lines. We have long provided OEM/ODM services to customers across Europe, North America, Japan, Korea, and Southeast Asia, with steady year-over-year growth in export volume.\n\nWe believe lasting business is built on dependable delivery—every shipment is inspected and released to the customer\'s standards, and every conversation is backed by data and samples.',
             imageSide: 'right',
@@ -354,10 +472,10 @@ async function main() {
           type: 'gallery',
           props: {
             images: [
-              { url: 'https://picsum.photos/seed/sb-about-g1/600/600' },
-              { url: 'https://picsum.photos/seed/sb-about-g2/600/600' },
-              { url: 'https://picsum.photos/seed/sb-about-g3/600/600' },
-              { url: 'https://picsum.photos/seed/sb-about-g4/600/600' },
+              { url: '/showcase/seed-apparel-hero.webp' },
+              { url: '/showcase/seed-oem-guide.webp' },
+              { url: '/showcase/bags-studio.webp' },
+              { url: '/showcase/packaging-material.webp' },
             ],
           },
         },
@@ -367,10 +485,10 @@ async function main() {
           props: {
             heading: 'Meet the Team',
             members: [
-              { name: 'Emma Zhang', role: 'Sales Director', avatar: 'https://picsum.photos/seed/sb-about-team-1/400/400', bio: '10+ years in foreign-trade apparel.' },
-              { name: 'David Wu', role: 'Production Manager', avatar: 'https://picsum.photos/seed/sb-about-team-2/400/400', bio: 'Runs cut-make-trim and QC.' },
-              { name: 'Lily Chen', role: 'Merchandiser', avatar: 'https://picsum.photos/seed/sb-about-team-3/400/400', bio: 'Your day-to-day contact.' },
-              { name: 'Tom Han', role: 'QC Lead', avatar: 'https://picsum.photos/seed/sb-about-team-4/400/400', bio: 'Three-stage inspection.' },
+              { name: 'Emma Zhang', role: 'Sales Director', bio: '10+ years in foreign-trade apparel.' },
+              { name: 'David Wu', role: 'Production Manager', bio: 'Runs cut-make-trim and QC.' },
+              { name: 'Lily Chen', role: 'Merchandiser', bio: 'Your day-to-day contact.' },
+              { name: 'Tom Han', role: 'QC Lead', bio: 'Three-stage inspection.' },
             ],
           },
         },
@@ -380,9 +498,9 @@ async function main() {
           props: {
             heading: 'What Our Clients Say',
             items: [
-              { quote: 'Stable quality and transparent communication. Every shipment passed our inspection.', author: 'Sarah Lin', role: 'Sourcing Manager, EU Retailer', avatar: 'https://picsum.photos/seed/sb-about-rev-1/200/200' },
-              { quote: 'Fast sampling and smooth scale-up to bulk. A reliable long-term partner.', author: 'Marco Rossi', role: 'Founder, DTC Apparel Brand', avatar: 'https://picsum.photos/seed/sb-about-rev-2/200/200' },
-              { quote: 'Honest pricing and dependable lead times. Highly recommended.', author: 'James Carter', role: 'Procurement Lead, Wholesale', avatar: 'https://picsum.photos/seed/sb-about-rev-3/200/200' },
+              { quote: 'Stable quality and transparent communication. Every shipment passed our inspection.', author: 'Sarah Lin', role: 'Sourcing Manager, EU Retailer' },
+              { quote: 'Fast sampling and smooth scale-up to bulk. A reliable long-term partner.', author: 'Marco Rossi', role: 'Founder, DTC Apparel Brand' },
+              { quote: 'Honest pricing and dependable lead times. Highly recommended.', author: 'James Carter', role: 'Procurement Lead, Wholesale' },
             ],
           },
         },
@@ -391,13 +509,7 @@ async function main() {
           type: 'logoWall',
           props: {
             heading: 'Brands We Have Worked With',
-            logos: [
-              { image: 'https://picsum.photos/seed/sb-about-logo-1/240/100', name: 'Acme' },
-              { image: 'https://picsum.photos/seed/sb-about-logo-2/240/100', name: 'Globex' },
-              { image: 'https://picsum.photos/seed/sb-about-logo-3/240/100', name: 'Umbrella' },
-              { image: 'https://picsum.photos/seed/sb-about-logo-4/240/100', name: 'Initech' },
-              { image: 'https://picsum.photos/seed/sb-about-logo-5/240/100', name: 'Soylent' },
-            ],
+            logos: [],
           },
         },
         {
@@ -431,7 +543,7 @@ async function main() {
             subheading: 'Whether it is a quote, a sample request, or a factory visit, our export team is here to help.',
             ctaLabel: 'Learn More',
             ctaUrl: '/site/products',
-            bgImage: 'https://picsum.photos/seed/sb-contact-hero/1600/700',
+            bgImage: '/showcase/seed-oem-guide.webp',
           },
         },
         {
@@ -507,7 +619,7 @@ async function main() {
               'Factory-direct OEM/ODM production with stable quality, transparent pricing, and on-time global delivery for brands and wholesale buyers.',
             ctaLabel: 'Get a quote',
             ctaUrl: '/site/contact',
-            bgImage: 'https://picsum.photos/seed/home-hero/1600/800',
+            bgImage: '/showcase/seed-apparel-hero.webp',
           },
         },
         {
@@ -515,13 +627,7 @@ async function main() {
           type: 'logoWall',
           props: {
             heading: 'Trusted by buyers worldwide',
-            logos: [
-              { image: 'https://picsum.photos/seed/logo-1/240/100', name: 'Acme' },
-              { image: 'https://picsum.photos/seed/logo-2/240/100', name: 'Globex' },
-              { image: 'https://picsum.photos/seed/logo-3/240/100', name: 'Umbrella' },
-              { image: 'https://picsum.photos/seed/logo-4/240/100', name: 'Initech' },
-              { image: 'https://picsum.photos/seed/logo-5/240/100', name: 'Soylent' },
-            ],
+            logos: [],
           },
         },
         {
@@ -530,17 +636,17 @@ async function main() {
           props: {
             slides: [
               {
-                image: 'https://picsum.photos/seed/home-slide-1/1600/700',
+                image: '/showcase/seed-apparel-hero.webp',
                 caption: '12,000 m² in-house production base',
                 ctaLabel: 'Browse products',
                 ctaUrl: '/site/products',
               },
               {
-                image: 'https://picsum.photos/seed/home-slide-2/1600/700',
+                image: '/showcase/seed-oem-guide.webp',
                 caption: 'Full cut-make-trim, printing and QC lines',
               },
               {
-                image: 'https://picsum.photos/seed/home-slide-3/1600/700',
+                image: '/showcase/bags-studio.webp',
                 caption: 'Low-MOQ custom orders with fast sampling',
               },
             ],
@@ -566,9 +672,9 @@ async function main() {
           props: {
             heading: 'What our clients say',
             items: [
-              { quote: 'Stable quality and transparent communication. Every shipment passed our inspection.', author: 'Sarah Lin', role: 'Sourcing Manager, EU Retailer', avatar: 'https://picsum.photos/seed/avatar-1/200/200' },
-              { quote: 'They turned our samples around in days and scaled to bulk without a hitch.', author: 'Marco Rossi', role: 'Founder, DTC Apparel Brand', avatar: 'https://picsum.photos/seed/avatar-2/200/200' },
-              { quote: 'Reliable lead times and honest pricing. A partner we keep coming back to.', author: 'James Carter', role: 'Procurement Lead, Wholesale', avatar: 'https://picsum.photos/seed/avatar-3/200/200' },
+              { quote: 'Stable quality and transparent communication. Every shipment passed our inspection.', author: 'Sarah Lin', role: 'Sourcing Manager, EU Retailer' },
+              { quote: 'They turned our samples around in days and scaled to bulk without a hitch.', author: 'Marco Rossi', role: 'Founder, DTC Apparel Brand' },
+              { quote: 'Reliable lead times and honest pricing. A partner we keep coming back to.', author: 'James Carter', role: 'Procurement Lead, Wholesale' },
             ],
           },
         },
@@ -603,10 +709,10 @@ async function main() {
           props: {
             heading: 'Meet the team',
             members: [
-              { name: 'Emma Zhang', role: 'Sales Director', avatar: 'https://picsum.photos/seed/team-1/400/400', bio: '10+ years in foreign-trade apparel.' },
-              { name: 'David Wu', role: 'Production Manager', avatar: 'https://picsum.photos/seed/team-2/400/400', bio: 'Runs cut-make-trim and QC.' },
-              { name: 'Lily Chen', role: 'Merchandiser', avatar: 'https://picsum.photos/seed/team-3/400/400', bio: 'Your day-to-day contact.' },
-              { name: 'Tom Han', role: 'QC Lead', avatar: 'https://picsum.photos/seed/team-4/400/400', bio: 'Three-stage inspection.' },
+              { name: 'Emma Zhang', role: 'Sales Director', bio: '10+ years in foreign-trade apparel.' },
+              { name: 'David Wu', role: 'Production Manager', bio: 'Runs cut-make-trim and QC.' },
+              { name: 'Lily Chen', role: 'Merchandiser', bio: 'Your day-to-day contact.' },
+              { name: 'Tom Han', role: 'QC Lead', bio: 'Three-stage inspection.' },
             ],
           },
         },
@@ -644,8 +750,8 @@ async function main() {
       moq: 100,
       leadTime: '25-30 days',
       images: [
-        'https://picsum.photos/seed/hoodie-1/800/800',
-        'https://picsum.photos/seed/hoodie-2/800/800',
+        '/showcase/seed-hoodie-black.webp',
+        '/showcase/seed-hoodie-navy.webp',
       ],
       publishedAt: new Date(),
       variants: {
@@ -654,13 +760,13 @@ async function main() {
             sku: 'HD-BLK-M',
             attrs: { Color: 'Black', Size: 'M' },
             basePrice: '12.50',
-            image: 'https://picsum.photos/seed/hoodie-blk/800/800',
+            image: '/showcase/seed-hoodie-black.webp',
           },
           {
             sku: 'HD-NVY-L',
             attrs: { Color: 'Navy', Size: 'L' },
             basePrice: '12.80',
-            image: 'https://picsum.photos/seed/hoodie-nvy/800/800',
+            image: '/showcase/seed-hoodie-navy.webp',
           },
         ],
       },
@@ -677,10 +783,7 @@ async function main() {
       status: 'PUBLISHED',
       moq: 200,
       leadTime: '15-20 days',
-      images: [
-        'https://picsum.photos/seed/tote-1/800/800',
-        'https://picsum.photos/seed/tote-2/800/800',
-      ],
+      images: ['/showcase/seed-canvas-tote.webp'],
       publishedAt: new Date(),
       variants: {
         create: [{ sku: 'TT-NAT', attrs: { Color: 'Natural' }, basePrice: '3.20' }],
@@ -698,6 +801,7 @@ async function main() {
       title: 'How to Place a Low-MOQ OEM Order with a Chinese Factory',
       slug: 'low-moq-oem-china',
       excerpt: 'From sampling to bulk production—a practical checklist for overseas buyers.',
+      coverImage: '/showcase/seed-oem-guide.webp',
       content:
         '# How to Place a Low-MOQ OEM Order with a Chinese Factory\n\nFor many overseas buyers, the biggest worries about placing a first order with a Chinese factory are "the minimum order quantity is too high" and "miscommunication." In reality, as long as you pick the right factory and get the process right, a low-MOQ OEM order can run smoothly. The checklist below is a useful reference for first-time brand owners and cross-border sellers.\n\n## Step 1: Define Specifications and Materials\n\nBefore you send an inquiry, write out your product specs clearly: material composition, fabric weight, dimensions, colors, processes (embroidery / screen printing / heat-transfer labels), and packaging requirements. The more specific your specs, the more accurate the factory\'s quote and the less rework later. If you do not yet have complete specs, provide a reference sample or images so the factory can make a sample based on them.\n\n## Step 2: Request and Approve a Sample\n\nAlways approve a sample before bulk production. A proper sample helps you catch color deviations, fit issues, and workmanship defects early. We recommend asking the factory for a Pre-production Sample; once both parties sign off and seal it, the bulk order is accepted against that standard.\n\n## Step 3: Confirm Incoterms and Lead Time\n\nClearly agreeing on the trade terms (FOB / CIF / DDP) directly determines who is responsible for freight, insurance, and customs clearance. At the same time, write the sampling lead time, bulk production time, and shipping date into the PI to avoid delays and disputes caused by verbal promises.\n\n## Step 4: Start with a Small Trial Order, Then Scale Up\n\nFor a first cooperation, we recommend starting with a small trial order—use one or two styles to verify the factory\'s quality consistency, on-time delivery, and communication responsiveness. Once the trial goes well, scale up gradually; this controls risk and builds the trust you need to negotiate better pricing later.\n\n> Tip: Verify quality with a sample first, then move to bulk production once confirmed—this is the single most effective way to reduce cross-border sourcing risk.',
       status: 'PUBLISHED',
@@ -720,7 +824,7 @@ async function main() {
       location: 'Sweden',
       year: 2024,
       scale: '42,000 pcs / 2 seasons',
-      coverImage: 'https://picsum.photos/seed/sb-case-nordic/1200/900',
+      coverImage: '/showcase/bags-studio.webp',
       content:
         '## Background\n\nThe customer needed a supplier able to handle pattern development, bulk production, and export documentation for a two-season outdoor jacket program.\n\n## What we did\n\n- Pattern development and three rounds of fit samples\n- Bulk production across two seasons, 42,000 pcs total\n- Full pre-shipment inspection on every batch\n\n## Result\n\nBoth seasons shipped on the agreed dates, with a defect rate below the customer threshold across all inspected batches.',
     },
@@ -733,7 +837,7 @@ async function main() {
       location: 'United States',
       year: 2025,
       scale: '18,000 sets / year',
-      coverImage: 'https://picsum.photos/seed/sb-case-packaging/1200/900',
+      coverImage: '/showcase/packaging-box.webp',
       content:
         '## Background\n\nA fast-moving e-commerce brand needed custom packaging in small, frequent batches rather than one large annual run.\n\n## What we did\n\n- Reworked the tooling so a batch could run at 1,500 sets\n- Set up a rolling four-week production and shipping cycle\n\n## Result\n\nThe brand cut packaging inventory while keeping restock lead time inside four weeks.',
     },
@@ -746,7 +850,7 @@ async function main() {
       location: 'Germany',
       year: 2023,
       scale: '6 part numbers',
-      coverImage: 'https://picsum.photos/seed/sb-case-industrial/1200/900',
+      coverImage: '/showcase/machinery-system.webp',
       content:
         '## Background\n\nThe customer supplied technical drawings for six part numbers and required third-party inspection before each shipment.\n\n## What we did\n\n- First-article inspection reports for all six part numbers\n- Third-party inspection arranged on every lot\n\n## Result\n\nAll lots passed third-party inspection on first submission.',
     },

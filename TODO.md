@@ -1,6 +1,6 @@
 # TODO / 现状快照
 
-> 单一事实来源的待办清单 + 项目现状交接。更新于 **2026-09-08**。
+> 单一事实来源的待办清单 + 项目现状交接。更新于 **2026-09-16**。
 > 文档索引见 `docs/README.md`;上线操作见 `docs/operations/deploy-runbook.md`;
 > 已完成方案与历史记录已归档到 `docs/archive/`(每份顶部有时效标注)。
 
@@ -156,6 +156,30 @@
   `docs/operations/release-checklist.md` 的「7.5 增长模块联调」。
 
 - [ ] 👤 **商业发布放行签署** —— 仓库侧已通过,待签 `docs/operations/release-checklist.md` 里标 👤 的人工项。
+
+### 2026-09-16 上线推进(按顺序做)
+
+- [x] **第 1 步:9 月 8 日整改批次进库进 CI。** 此前 125 个文件(含 2 条迁移)只在本机/隔离库验过,
+  CI 上 8 月 30 日之后一直没跑过这版代码。提交 `260ace2` 后 CI 首轮暴露 5 套 e2e 假失败,根因两个:
+  ① 新租户默认赠 1000 体验额度(`TRIAL_AI_CREDITS`),ai / ai-features / ai-image-credit-reservation
+  都假设起点为 0 —— 测试改为先断言到账再走库清零(充值接口只收正整数,没有扣减 API);
+  ② 派生图不得大于原图(配额按原图×4 预留),1px PNG 三档全跳属正确行为 —— cache-media 断言对齐;
+  ③ site-wizard:新加的 `validateSiteOutput` 按 brief/proposals/apply 分步硬校验,stub 三步都回同一份 JSON
+  → 全 500。stub 现按 `META.step` 分流。**没有一条是业务代码缺陷,但说明"本机针对性验证"≠ CI 全量。**
+- [x] **第 4 步(提前做,不依赖部署):`/security-review` 已跑**,范围 `7ad54da..0393f45`。
+  未发现 XSS / 跨租户泄漏;**1 条 Medium 已修**:整站生成"部分完成即全额退款"——
+  同一租户再点一次生成(蓝图页面已存在 → pagesCreated=0)或触到套餐上限即稳定触发,
+  内容照建、额度全退,6 次/分钟重复白拿。改为"产品/文章/页面一样都没建出来才退",
+  ai-features 加了回归(重复生成必须扣费、最新 site_gen 用量不为 0)。
+- [x] `.env.production.example` 补齐增长模块四组变量(Google OAuth / OpenAI+审核 / Perplexity / CDN_PURGE_TOKEN),
+  `REQUIRED_MIGRATION` 更新到 `20260908121000`;release-checklist 里边缘缓存变量名纠正为代码实际读的 `CF_API_TOKEN`/`CF_ZONE_ID`
+  (此前写的是 `CLOUDFLARE_*`,照抄会静默不生效)。
+- [ ] 👤 **第 2 步:预发布环境联调** —— 需要你提供/配置真实凭据后我才能继续:Google OAuth、AI provider key、
+  Resend、Perplexity、域名 HTTPS。步骤见 release-checklist「7.5」。
+- [ ] 👤 **第 3 步:法律页与公司资料** —— `/legal/terms`、`/legal/privacy` 共 9 处占位
+  (`[公司主体名称]` / `[联系邮箱]` / `[主体所在地]` / `[有管辖权的法院/仲裁机构]` / `[N]` 日 / `[姓名/职务]`),
+  给我主体信息即可替换,法务审定仍需人工。
+- [ ] 👤 **第 4 步余下:生产配置与灾备** —— 见下方「上线前必办」与 release-checklist 👤 项,均为环境侧动作。
 
 ## 现状快照（记忆 / 交接）
 

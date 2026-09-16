@@ -203,10 +203,12 @@
   只建草稿。**没有营销根域 sitemap**(与租户按 Host 的 sitemap 打架,另立任务)。
 - [x] 导航统一到 `components/marketing/MarketingShell.tsx`(行业案例 / 定价 / 博客 / 开通与帮助 / 登录 / 免费申请开通);
   登录页与帮助页加注册入口。
-- [ ] 👤 **Kevin 待办**:① 拍板定价数字(`SITE_PLANS`;pro 内部 USD 99 与对外 ¥699 要么一致要么同步改
-  `monthlyPriceCents`);② `/partners` 的渠道价里有一档也叫「专业」¥899,与 `/pricing` 的「专业」¥699 同名不同价,
-  建议改名(如「渠道专业包」)或统一;③ 生产开通 platform-blog 租户并配 `MARKETING_TENANT_SLUG` / `MARKETING_TENANT_HOST`,
-  跑导入脚本后逐篇审、配封面、发布;④ 配 `SIGNUP_NOTIFY_EMAIL`;⑤ 隐私政策真实文案(注册页采集 PII,阻塞项)。
+- [x] **定价已敲定(Kevin 2026-09-16):专业版 USD 99/月。** 对外月价不再单独存一份,`/pricing` 与 `/signup` 经
+  `planMonthlyPriceUsdCents()` 从 `PLAN_CATALOG` 读 —— 改价只改 `monthlyPriceCents`,结构上不可能出现两套价。
+  资源包对终端客户按美元(`refPriceUsd`,¥≈$7.1 换算),对国内渠道仍用人民币(`refPriceRmb`,`/partners`)。
+  `/partners` 的 ¥899 档已按 Kevin 意见改名「企业版」(渠道套餐与客户套餐是两套东西,代码里有注释说明)。
+- [ ] 👤 **Kevin 待办**:① 生产开通 platform-blog 租户并配 `MARKETING_TENANT_SLUG` / `MARKETING_TENANT_HOST`,
+  跑导入脚本后逐篇审、配封面、发布;② 配 `SIGNUP_NOTIFY_EMAIL`;③ 隐私政策真实文案(注册页采集 PII,阻塞项)。
 - [ ] 后续:营销根域 sitemap/robots(按 Host 分流);第二阶段"人工选题 + AI 写"直接用内容自动化的选题/审批流,
   但平台租户没有产品/公司资料,事实清单需要一份"平台事实"来源。
 

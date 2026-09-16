@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_PLANS } from "@contracts/commercial-pricing";
+import { SITE_PLANS, planMonthlyPriceUsdCents } from "@contracts/commercial-pricing";
 import { PLAN_CATALOG } from "@contracts/plans";
 
 // SITE_PLANS.highlights 是手写字符串,PLAN_CATALOG 是权益真值。
@@ -25,7 +25,17 @@ describe("SITE_PLANS 与 PLAN_CATALOG 一致", () => {
     }
   });
 
-  it("卖点里不出现价格数字(价格只在 refPriceRmbMonthly)", () => {
-    for (const plan of SITE_PLANS) expect(plan.highlights.join(" ")).not.toMatch(/¥\s?\d/);
+  it("卖点里不出现价格数字(月价只从 PLAN_CATALOG 读)", () => {
+    for (const plan of SITE_PLANS) {
+      expect(plan.highlights.join(" ")).not.toMatch(/[¥$]\s?\d/);
+    }
+  });
+
+  it("对外月价与内部结算口径是同一个数", () => {
+    for (const plan of SITE_PLANS) {
+      expect(planMonthlyPriceUsdCents(plan.key)).toBe(PLAN_CATALOG[plan.key].monthlyPriceCents);
+    }
+    // 专业版 = USD 99/月(Kevin 2026-09-16 敲定)。
+    expect(planMonthlyPriceUsdCents("pro")).toBe(9900);
   });
 });

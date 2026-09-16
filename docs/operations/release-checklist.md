@@ -81,7 +81,7 @@
       已在临时库实测(生产模式 demoUser=0 / tenants=0;非生产照旧完整)。
 - [ ] 👤 反代限流设 `TRUST_PROXY=1`
 - [ ] 👤 告警接收人、升级路径、值班表落实(仓库里的规则文件 ≠ 告警已送达)
-- [ ] 👤 **定价数字敲定 —— 阻塞项**:`/pricing` 与 `/signup` 读 `contracts/commercial-pricing.ts` 的 `SITE_PLANS`(占位 ¥0 / ¥699 / 面议),改一处即可;pro 内部口径是 `contracts/plans.ts` 的 USD 99,对外若不取 ¥699 须同步改 `monthlyPriceCents`,否则接支付时有两套 pro 价
+- [x] 👤 **定价数字已敲定(Kevin 2026-09-16)**:专业版 **USD 99/月**,与内部结算口径同一个数。对外月价不再单独存一份 —— `/pricing` 与 `/signup` 经 `planMonthlyPriceUsdCents()` 从 `contracts/plans.ts` 的 `PLAN_CATALOG` 读,改价只改 `monthlyPriceCents` 一处,结构上不可能出现两套价。AI 资源包对终端客户按美元(`refPriceUsd`,按 ¥≈$7.1 换算),对国内渠道仍用人民币(`refPriceRmb`,`/partners`)
 - [ ] 👤 **隐私政策真实文案 —— 阻塞项**:`/signup` 采集 PII 并链接 `/legal/privacy`,占位版不能随注册页一起上线
 
 ## 7.5 增长模块联调(部署到服务器后做)

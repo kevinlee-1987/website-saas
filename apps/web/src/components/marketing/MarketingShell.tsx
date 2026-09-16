@@ -45,22 +45,81 @@ export function MarketingHeader() {
   );
 }
 
+// 页脚按 SaaS 的常规分组:品牌块 + 三栏链接 + 底部法律栏。
+// 之前是一行八个链接平铺,读起来像临时凑的,和「我们帮你做网站」这句话互相拆台。
+//
+// 分组只有三栏是刻意的:链接总共就 8 条,硬拆成四五栏每栏只剩一两条,反而更空。
+// 行业案例与登录必须留在页脚 —— 顶部导航在小屏把它们藏掉且没有汉堡菜单。
+const FOOTER_GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
+  {
+    title: '产品',
+    links: [
+      { href: '/showcase', label: '行业案例' },
+      { href: '/pricing', label: '定价' },
+      { href: '/signup', label: '免费申请开通' },
+    ],
+  },
+  {
+    title: '资源',
+    links: [
+      { href: '/blog', label: '博客' },
+      { href: '/help', label: '开通与帮助' },
+      { href: '/login', label: '登录' },
+    ],
+  },
+  {
+    title: '合作',
+    links: [
+      { href: '/partners', label: '服务商与白标合作' },
+      { href: '/legal/terms', label: '服务条款' },
+      { href: '/legal/privacy', label: '隐私政策' },
+    ],
+  },
+];
+
 export function MarketingFooter() {
+  const year = new Date().getFullYear();
   return (
-    <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-5 px-6 py-10 text-sm text-text-soft">
-      <span>Site Builder Studio · 让业务清楚地呈现在网上</span>
-      {/* 行业案例与登录必须出现在这里。顶部导航在小屏把它们藏掉(hidden sm/md:block)
-          又没有汉堡菜单,实测 390px 手机上「登录」在全站任何地方都点不到 ——
-          老客户在手机上进不去后台。页脚是这两个入口在小屏的唯一归宿。 */}
-      <div className="flex flex-wrap gap-x-6 gap-y-1">
-        <Link href="/showcase" className="inline-flex items-center">行业案例</Link>
-        <Link href="/pricing" className="inline-flex items-center">定价</Link>
-        <Link href="/blog" className="inline-flex items-center">博客</Link>
-        <Link href="/partners" className="inline-flex items-center">服务商与白标合作</Link>
-        <Link href="/help" className="inline-flex items-center">帮助与联系</Link>
-        <Link href="/login" className="inline-flex items-center">登录</Link>
-        <Link href="/legal/terms" className="inline-flex items-center">服务条款</Link>
-        <Link href="/legal/privacy" className="inline-flex items-center">隐私政策</Link>
+    <footer className="mt-20 border-t border-border md:mt-24">
+      <div className="mx-auto max-w-7xl px-6 py-10 md:py-14">
+        <div className="grid gap-10 md:grid-cols-[1.2fr_2fr] md:gap-12">
+          {/* 品牌块:标识 + 一句定位 + 一个入口。不要塞更多东西。 */}
+          <div>
+            <Link href="/" className="inline-flex items-center gap-3 font-semibold text-text">
+              <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-white">S</span>
+              Site Builder Studio
+            </Link>
+            <p className="mt-4 max-w-xs text-sm leading-7 text-text-soft">
+              从行业样式开始，用 AI 把你的业务整理成一个能对外接询盘的网站。
+            </p>
+            <Link href="/signup" className="public-button-secondary mt-6">
+              免费申请开通
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:gap-y-10">
+            {FOOTER_GROUPS.map((group) => (
+              <div key={group.title}>
+                <h2 className="text-xs font-semibold tracking-wide text-text">{group.title}</h2>
+                <ul className="mt-4 space-y-1 text-sm text-text-soft">
+                  {group.links.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className="inline-flex items-center transition hover:text-text">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 底部法律栏:主体名是 B2B 访客会找的信任信号。机房在境外,不需要 ICP 备案号。 */}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border pt-6 text-xs text-text-soft md:mt-14 md:pt-8">
+          <span>© {year} 湖北采纳品牌管理有限公司</span>
+          <span>开通采用人工确认，不绑卡，不会自动扣款。</span>
+        </div>
       </div>
     </footer>
   );

@@ -47,7 +47,7 @@ const DEMOS: { href: string; label: string; desc: string; gated: boolean }[] = [
 
 export default function Home() {
   return (
-    <div data-skin-root className="min-h-screen bg-canvas text-text">
+    <div data-skin-root className="builder-public min-h-screen bg-canvas text-text">
       <SiteHeader />
       <main>
         <Hero />
@@ -219,7 +219,7 @@ function SiteHeader() {
           <a href="#faq" className="transition hover:text-text">FAQ</a>
         </nav>
         <div className="flex items-center gap-3">
-          <Link href="/admin" className="hidden text-sm font-medium text-text-soft transition hover:text-text sm:block">
+          <Link href="/login" className="hidden text-sm font-medium text-text-soft transition hover:text-text sm:block">
             登录
           </Link>
           <DemoLink className="inline-flex h-9 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg transition hover:brightness-110">
@@ -843,7 +843,7 @@ function SiteFooter() {
           <a href="#pricing" className="transition hover:text-text">定价</a>
           <Link href="/legal/terms" className="transition hover:text-text">服务条款</Link>
           <Link href="/legal/privacy" className="transition hover:text-text">隐私政策</Link>
-          <Link href="/admin" className="transition hover:text-text">登录后台</Link>
+          <Link href="/login" className="transition hover:text-text">登录后台</Link>
         </nav>
         <div className="text-xs text-text-soft/70">© {PRODUCT}</div>
       </Container>

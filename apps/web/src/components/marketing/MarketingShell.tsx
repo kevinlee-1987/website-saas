@@ -38,11 +38,16 @@ export function MarketingFooter() {
   return (
     <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-5 px-6 py-10 text-sm text-text-soft">
       <span>Site Builder Studio · 让业务清楚地呈现在网上</span>
-      <div className="flex flex-wrap gap-6">
+      {/* 行业案例与登录必须出现在这里。顶部导航在小屏把它们藏掉(hidden sm/md:block)
+          又没有汉堡菜单,实测 390px 手机上「登录」在全站任何地方都点不到 ——
+          老客户在手机上进不去后台。页脚是这两个入口在小屏的唯一归宿。 */}
+      <div className="flex flex-wrap gap-x-6 gap-y-1">
+        <Link href="/showcase">行业案例</Link>
         <Link href="/pricing">定价</Link>
         <Link href="/blog">博客</Link>
         <Link href="/partners">服务商与白标合作</Link>
         <Link href="/help">帮助与联系</Link>
+        <Link href="/login">登录</Link>
         <Link href="/legal/terms">服务条款</Link>
         <Link href="/legal/privacy">隐私政策</Link>
       </div>

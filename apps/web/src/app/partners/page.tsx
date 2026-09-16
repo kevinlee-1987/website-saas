@@ -6,16 +6,20 @@ import { Rise } from "@/components/site/Rise";
 import { UsageCalculator } from "@/components/marketing/UsageCalculator";
 import { MANUAL_CREDIT_PACKAGES } from "@contracts/commercial-pricing";
 import { INDUSTRIES, assetUrl } from "@/lib/showcase/catalog";
+import { canonicalFor } from "@/lib/marketing/site-url";
 
 // 产品营销页（根 /）。取代旧的 redirect('/admin')：根域名是面向潜在客户的产品门户，
 // 后台仍可直达 /admin、/platform。文案与结构见 CLI-EXEC-BRIEF-营销页.md。
 // 卖点据实（见 brief 真实性对照表）：只讲已具备/部分能力，AI 仅讲「生成」不讲 Agent 执行。
 
-export const metadata: Metadata = {
-  title: "Site Builder Studio — 两层白标 × AI 计量的 B2B 建站底座",
-  description:
-    "把建站能力变成你自己的 SaaS 生意：两层多租户白标转售 + AI 按量计费。11 个行业模板开箱可用，交付之后站点还会自己选题写稿、自查事实、异常预警。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "白标转售与渠道合作",
+    description:
+      "把建站能力变成你自己的 SaaS 生意：两层多租户白标转售 + AI 按量计费。六个行业示范站开箱可用，交付之后站点还会自己选题写稿、自查事实、异常预警。",
+    alternates: { canonical: await canonicalFor("/partners") },
+  };
+}
 
 const PRODUCT = "Site Builder Studio";
 

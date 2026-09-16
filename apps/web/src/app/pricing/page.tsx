@@ -6,11 +6,17 @@ import { MANUAL_CREDIT_PACKAGES, SITE_PLANS, type SitePlanTier } from '@contract
 import { PLAN_CATALOG } from '@contracts/plans';
 import type { EntitlementSnapshot } from '@contracts/tenant.contract';
 import { MarketingShell } from '@/components/marketing/MarketingShell';
+import { canonicalFor, marketingBaseSync } from '@/lib/marketing/site-url';
+import { JsonLd } from '@/components/site/JsonLd';
 
-export const metadata: Metadata = {
-  title: '定价',
-  description: '四档套餐：体验版免费，入门/专业/企业按月参考价。开通采用人工确认，不绑卡，不会自动扣款；AI 生成按额度扣减，额度按资源包购买。',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: '外贸工厂建站定价',
+    description:
+      '四档套餐：体验版免费，入门/专业/企业按月参考价。开通采用人工确认，不绑卡，不会自动扣款；AI 生成按额度扣减，额度按资源包购买。',
+    alternates: { canonical: await canonicalFor('/pricing') },
+  };
+}
 
 // 参考价带小数(¥19.9),不能按整数格式化 —— 否则 19.9 会被显示成 19。
 const RMB = (n: number) =>
@@ -112,9 +118,56 @@ function PlanCard({ plan }: { plan: SitePlanTier }) {
   );
 }
 
+// 结构化数据。定价页服务端已经有四档价格和六条 FAQ 的纯文本,但没有任何 JSON-LD ——
+// AI 被问「这个平台多少钱」时,这是最直接的可引用载体。
+// 价格一律从 SITE_PLANS / PLAN_CATALOG 取,不手抄(改价时不会漏掉这里)。
+function pricingJsonLd(base: string) {
+  const offers = SITE_PLANS.filter((p) => p.refPriceRmbMonthly !== null).map((plan) => ({
+    '@type': 'Offer',
+    name: plan.name,
+    description: plan.tagline,
+    price: String(plan.refPriceRmbMonthly),
+    priceCurrency: 'CNY',
+    url: `${base}/pricing#${plan.key}`,
+    availability: 'https://schema.org/InStock',
+  }));
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Product',
+        name: 'Site Builder Studio',
+        description: '面向外贸工厂的 AI 建站与询盘平台，按月订阅，AI 生成按额度计费。',
+        url: `${base}/pricing`,
+        offers: {
+          '@type': 'AggregateOffer',
+          priceCurrency: 'CNY',
+          lowPrice: '0',
+          highPrice: String(
+            Math.max(...SITE_PLANS.map((p) => p.refPriceRmbMonthly ?? 0)),
+          ),
+          offerCount: offers.length,
+          offers,
+        },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: FAQ.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
+        })),
+      },
+    ],
+  };
+}
+
 export default function PricingPage() {
+  // 同步取基址(只读 env),页面组件不变成 async —— 否则同步渲染的单元测试会崩。
+  const base = marketingBaseSync();
   return (
     <MarketingShell>
+      {base ? <JsonLd data={pricingJsonLd(base)} /> : null}
       <section className="mx-auto max-w-7xl px-6 pb-12 pt-10 lg:pt-16">
         <p className="mb-5 text-sm font-medium text-brand">定价</p>
         <h1 className="max-w-2xl text-[clamp(2rem,4vw,3.5rem)] font-semibold leading-[1.23]">按你的阶段选套餐</h1>

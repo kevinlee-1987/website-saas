@@ -1,5 +1,19 @@
 import Link from 'next/link';
 import { MarketingShell } from '@/components/marketing/MarketingShell';
+import type { Metadata } from 'next';
+import { canonicalFor } from '@/lib/marketing/site-url';
+
+// 此前这页没有任何 metadata,于是继承了 root layout 的 fallback ——
+// title 是「Site Builder Studio」、description 是「多租户建站 SAAS — 租户后台」。
+// 它有 420 个中文字的实质内容(开通、退款、AI 异常流程),却在搜索结果里写着「租户后台」。
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: '开通与使用帮助',
+    description:
+      '怎么申请开通、多久回复、怎么付款与退款、AI 生成失败怎么办。开通由服务人员人工确认，不绑卡，不会自动扣款。',
+    alternates: { canonical: await canonicalFor('/help') },
+  };
+}
 
 export default function HelpPage() {
   const contact = process.env.NEXT_PUBLIC_CONTACT_URL?.trim();

@@ -3,13 +3,18 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import type { PublicList, PublicPostListItem } from '@/lib/api';
 import { MarketingShell } from '@/components/marketing/MarketingShell';
+import { canonicalFor } from '@/lib/marketing/site-url';
 import { getMarketingTenantSlug } from '@/lib/marketing/blog-tenant';
 import { MarketingPostCard } from './MarketingPostCard';
 
-export const metadata: Metadata = {
-  title: '博客 | Site Builder Studio',
-  description: '写给外贸工厂老板的建站与获客笔记：为什么要有自己的网站、AI 建站到底做什么、网站上线后怎么持续带来询盘。',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: '建站与获客笔记',
+    description:
+      '写给外贸工厂老板的建站与获客笔记：为什么要有自己的网站、AI 建站到底做什么、网站上线后怎么持续带来询盘。',
+    alternates: { canonical: await canonicalFor('/blog') },
+  };
+}
 
 const PAGE_SIZE = 12;
 

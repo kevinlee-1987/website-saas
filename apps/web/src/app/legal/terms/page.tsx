@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
+import { canonicalFor } from "@/lib/marketing/site-url";
 
-export const metadata: Metadata = {
-  title: "服务条款 — Site Builder Studio",
-  description: "Site Builder Studio 服务条款(模板草稿)。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "服务条款",
+    description:
+      "Site Builder Studio 的服务条款：服务范围、账户责任、费用与计量、退款、知识产权与适用法律。",
+    alternates: { canonical: await canonicalFor("/legal/terms") },
+    // 页顶仍有「模板草稿」横幅,法务定稿前不该被收录 —— 草稿状态 + 实质承诺
+    // (30 天退款、12 个月责任上限)并存,法律上比单纯占位更危险。
+    robots: { index: false, follow: true },
+  };
+}
 
 // 平台级服务条款。⚠️ 模板草稿:不构成最终法律条款,正式版本以公司法务审定为准。
 // 主体/联系方式/管辖已填(2026-09-16);责任上限月数为暂定值,以法务审定为准。

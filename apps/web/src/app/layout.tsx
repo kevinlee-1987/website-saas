@@ -13,14 +13,34 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { colorModeNoFlashScript } from "@/lib/theme/ColorModeProvider";
 
+// metadataBase 决定相对 OG/图标路径怎么解析成绝对 URL;没有它,og:image 写相对路径无效。
+// 生产用 NEXT_PUBLIC_APP_BASE(与 canonical 同一个来源),本机回落到 3200。
+const APP_BASE = process.env.NEXT_PUBLIC_APP_BASE?.trim() || "http://localhost:3200";
+
 export const metadata: Metadata = {
-  title: "Site Builder Studio",
-  description: "多租户建站 SAAS — 租户后台",
+  metadataBase: new URL(APP_BASE),
+  // 品牌后缀交给 template 统一拼,各页只写业务词 —— 此前 `/pricing` 的 title 就两个字
+  // 「定价」,而 `/partners` 是 44 字,四种体例并存。
+  title: {
+    default: "Site Builder Studio — 外贸工厂的 AI 建站与获客平台",
+    template: "%s | Site Builder Studio",
+  },
+  // 这条曾经是「多租户建站 SAAS — 租户后台」,并且泄漏到 /help、/showcase/* 等
+  // 9 个公开页上,搜索结果里对着客户写「租户后台」。
+  description:
+    "从行业样式开始，用 AI 把你的业务整理成一个能对外接询盘的工厂网站。人工确认开通，不绑卡，不自动扣款。",
+  applicationName: "Site Builder Studio",
+  openGraph: {
+    type: "website",
+    siteName: "Site Builder Studio",
+    locale: "zh_CN",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh" className="dark" suppressHydrationWarning>
+    <html lang="zh-CN" className="dark" suppressHydrationWarning>
       <head>
         {/* Set color mode before paint to avoid the light->dark flash. */}
         <script dangerouslySetInnerHTML={{ __html: colorModeNoFlashScript }} />

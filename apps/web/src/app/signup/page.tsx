@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MarketingShell } from "@/components/marketing/MarketingShell";
+import { canonicalFor } from "@/lib/marketing/site-url";
 import { SignupWizard } from "./SignupWizard";
 
-export const metadata: Metadata = {
-  title: "免费申请开通",
-  description: "三步填写公司、联系方式与套餐意向，服务人员会在 1 个工作日内联系你确认开通。人工确认后再付款，不会自动扣款。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "免费申请开通",
+    description:
+      "三步填写公司、联系方式与套餐意向，服务人员会在 1 个工作日内联系你确认开通。人工确认后再付款，不会自动扣款。",
+    alternates: { canonical: await canonicalFor("/signup") },
+  };
+}
 
 export default function SignupPage() {
   return (

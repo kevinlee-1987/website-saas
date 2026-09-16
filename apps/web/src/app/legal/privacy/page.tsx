@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
+import { canonicalFor } from "@/lib/marketing/site-url";
 
-export const metadata: Metadata = {
-  title: "隐私政策 — Site Builder Studio",
-  description: "Site Builder Studio 隐私政策(模板草稿)。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "隐私政策",
+    description:
+      "Site Builder Studio 的隐私政策：收集哪些信息、如何使用、第三方子处理方、你的访问导出删除权与数据留存期限。",
+    alternates: { canonical: await canonicalFor("/legal/privacy") },
+    // 页顶仍有「模板草稿」横幅,法务定稿前不该被收录 —— 草稿状态 + 实质承诺
+    // (30 天退款、12 个月责任上限)并存,法律上比单纯占位更危险。
+    robots: { index: false, follow: true },
+  };
+}
 
 // 平台级隐私政策。⚠️ 模板草稿:不构成最终法律条款,正式版本以公司法务审定为准。
 export default function PrivacyPage() {

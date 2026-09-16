@@ -77,7 +77,8 @@ export default async function MarketingBlogDetailPage({
   const post = await fetchPost(slug);
   if (!post) notFound();
 
-  const canonical = `${await canonicalBase()}/blog/${post.slug}`;
+  const base = await canonicalBase();
+  const canonical = `${base}/blog/${post.slug}`;
   const jsonLd =
     (post.seo?.jsonLd as Record<string, unknown> | undefined) ?? {
       '@context': 'https://schema.org',
@@ -86,10 +87,23 @@ export default async function MarketingBlogDetailPage({
       description: post.excerpt,
       ...(post.coverImage ? { image: mediaSrc(post.coverImage) } : {}),
       datePublished: post.publishedAt,
+      // dateModified 是新鲜度信号,但公开文章接口(PublicPostDetail)没有 updatedAt,
+      // 要加得先改 contracts 再改 API 的公开投影 —— 改契约要单独评估,先留空。
       mainEntityOfPage: canonical,
+      inLanguage: 'zh-CN',
       ...(post.author ? { author: { '@type': 'Organization', name: post.author } } : {}),
       publisher: { '@type': 'Organization', name: SITE_NAME },
     };
+
+  // 页面上本来就有「博客 / 标题」的面包屑,补上对应的结构化数据。
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '博客', item: `${base}/blog` },
+      { '@type': 'ListItem', position: 2, name: post.title, item: canonical },
+    ],
+  };
 
   // 与租户站详情页同一套选择逻辑:有 blocks 优先区块渲染,否则回退 markdown。
   const hasBlocks = Array.isArray(post.blocks) && post.blocks.length > 0;
@@ -101,6 +115,7 @@ export default async function MarketingBlogDetailPage({
     <MarketingShell>
       <article className="mx-auto max-w-3xl px-6 py-12 sm:py-16">
         <JsonLd data={jsonLd} />
+        <JsonLd data={breadcrumbJsonLd} />
 
         <nav className="text-sm text-text-soft">
           <Link href="/blog" className="hover:text-text">博客</Link>

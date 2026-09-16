@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SignupWizard, planPriceLabel } from "./SignupWizard";
-import { SITE_PLANS, planMonthlyPriceUsdCents } from "@contracts/commercial-pricing";
+import { SITE_PLANS } from "@contracts/commercial-pricing";
 
 const mock = vi.hoisted(() => ({ createSignupApplication: vi.fn() }));
 vi.mock("@/lib/api", async (importOriginal) => ({
@@ -113,14 +113,12 @@ describe("SignupWizard", () => {
     fillStepOne();
     fillStepTwo();
     const allowed = new Set(
-      SITE_PLANS.map((p) => planMonthlyPriceUsdCents(p.key))
-        .filter((c): c is number => c != null && c > 0)
-        .map((c) => String(c / 100)),
+      SITE_PLANS.map((p) => p.refPriceRmbMonthly).filter((n): n is number => n != null && n > 0).map(String),
     );
     const text = document.body.textContent ?? "";
-    for (const m of text.matchAll(/\$\s*(\d+)/g)) expect(allowed.has(m[1])).toBe(true);
-    expect(text).not.toContain("¥");
-    expect(planPriceLabel("enterprise")).toBe("面议");
-    expect(planPriceLabel("free")).toBe("免费");
+    for (const m of text.matchAll(/¥\s*(\d+)/g)) expect(allowed.has(m[1])).toBe(true);
+    expect(text).not.toMatch(/\$\s?\d/);
+    expect(planPriceLabel(null)).toBe("面议");
+    expect(planPriceLabel(0)).toBe("免费");
   });
 });

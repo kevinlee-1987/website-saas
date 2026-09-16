@@ -203,9 +203,11 @@
   只建草稿。**没有营销根域 sitemap**(与租户按 Host 的 sitemap 打架,另立任务)。
 - [x] 导航统一到 `components/marketing/MarketingShell.tsx`(行业案例 / 定价 / 博客 / 开通与帮助 / 登录 / 免费申请开通);
   登录页与帮助页加注册入口。
-- [x] **定价已敲定(Kevin 2026-09-16):专业版 USD 99/月。** 对外月价不再单独存一份,`/pricing` 与 `/signup` 经
-  `planMonthlyPriceUsdCents()` 从 `PLAN_CATALOG` 读 —— 改价只改 `monthlyPriceCents`,结构上不可能出现两套价。
-  资源包对终端客户按美元(`refPriceUsd`,¥≈$7.1 换算),对国内渠道仍用人民币(`refPriceRmb`,`/partners`)。
+- [x] **定价已敲定(Kevin 2026-09-16):专业版档位 = 内部结算 USD 99/月,对外按人民币标 ¥699/月。**
+  主要受众在中国地区,营销站一律 ¥、不出现美元;美元只留在内部结算口径(接支付时用它)。
+  人民币价没有用"美元 × 汇率"自动算(¥702.9 不是心理价位),而是直接写明 ¥699,
+  再用一条测试约束两者:人民币价必须落在美元价按 `CNY_PER_USD` 换算的 ±5% 内,单独改一边会红。
+  资源包统一人民币(`MANUAL_CREDIT_PACKAGES`,`/pricing` 与 `/partners` 共用同一份)。
   `/partners` 的 ¥899 档已按 Kevin 意见改名「企业版」(渠道套餐与客户套餐是两套东西,代码里有注释说明)。
 - [ ] 👤 **Kevin 待办**:① 生产开通 platform-blog 租户并配 `MARKETING_TENANT_SLUG` / `MARKETING_TENANT_HOST`,
   跑导入脚本后逐篇审、配封面、发布;② 配 `SIGNUP_NOTIFY_EMAIL`;③ 隐私政策真实文案(注册页采集 PII,阻塞项)。

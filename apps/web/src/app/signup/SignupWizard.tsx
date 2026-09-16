@@ -7,7 +7,7 @@ import { Field, Input, Select, Textarea } from "@site-builder/ui";
 import { api } from "@/lib/api";
 import type { CreateSignupApplicationDto, TenantPlan } from "@/lib/api";
 import { TENANT_PLANS } from "@/lib/api";
-import { SITE_PLANS, planMonthlyPriceUsdCents } from "@contracts/commercial-pricing";
+import { SITE_PLANS } from "@contracts/commercial-pricing";
 import { INDUSTRIES } from "@/lib/showcase/catalog";
 
 // 与首页 / 帮助页保持同一句原话:开通是人工确认的,这里不做任何自动扣款承诺。
@@ -40,12 +40,11 @@ function isTenantPlan(v: string | null): v is TenantPlan {
   return v != null && (TENANT_PLANS as readonly string[]).includes(v);
 }
 
-// 参考价只能来自 PLAN_CATALOG(经 planMonthlyPriceUsdCents),页面上不出现别的价格数字。
-export function planPriceLabel(key: TenantPlan): string {
-  const cents = planMonthlyPriceUsdCents(key);
-  if (cents === null) return "面议";
-  if (cents === 0) return "免费";
-  return `$${cents / 100} / 月 参考价`;
+// 参考价只能来自 SITE_PLANS,页面上不出现别的价格数字。展示币种人民币。
+export function planPriceLabel(refPriceRmbMonthly: number | null): string {
+  if (refPriceRmbMonthly === null) return "面议";
+  if (refPriceRmbMonthly === 0) return "免费";
+  return `¥${refPriceRmbMonthly} / 月 参考价`;
 }
 
 function validateStep(step: number, form: FormState): Errors {
@@ -305,7 +304,7 @@ export function SignupWizard() {
                       )}
                     </span>
                     <span className="text-sm leading-6 text-text-soft">{p.tagline}</span>
-                    <span className="mt-auto text-sm font-medium">{planPriceLabel(p.key)}</span>
+                    <span className="mt-auto text-sm font-medium">{planPriceLabel(p.refPriceRmbMonthly)}</span>
                   </label>
                 );
               })}

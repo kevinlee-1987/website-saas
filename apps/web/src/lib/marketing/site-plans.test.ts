@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_PLANS, planMonthlyPriceUsdCents } from "@contracts/commercial-pricing";
+import { CNY_PER_USD, SITE_PLANS, planMonthlyPriceUsdCents } from "@contracts/commercial-pricing";
 import { PLAN_CATALOG } from "@contracts/plans";
 
 // SITE_PLANS.highlights 是手写字符串,PLAN_CATALOG 是权益真值。
@@ -31,11 +31,27 @@ describe("SITE_PLANS 与 PLAN_CATALOG 一致", () => {
     }
   });
 
-  it("对外月价与内部结算口径是同一个数", () => {
+  // 展示币种是人民币,内部结算口径是美元,所以这里确实有两个数字。
+  // 这条测试是它们之间的唯一约束:人民币价必须落在美元价按 CNY_PER_USD 换算的 ±5% 内。
+  // 谁单独改了其中一个(比如对外降价却没动结算口径),这里会直接红。
+  it("对外人民币价与内部美元结算口径量级一致", () => {
     for (const plan of SITE_PLANS) {
-      expect(planMonthlyPriceUsdCents(plan.key)).toBe(PLAN_CATALOG[plan.key].monthlyPriceCents);
+      const usdCents = planMonthlyPriceUsdCents(plan.key);
+      const rmb = plan.refPriceRmbMonthly;
+      // 面议档两边都必须是"没有价格",不能一边有数一边面议。
+      if (usdCents === null || rmb === null) {
+        expect(usdCents === null && rmb === null).toBe(true);
+        continue;
+      }
+      if (usdCents === 0) {
+        expect(rmb).toBe(0);
+        continue;
+      }
+      const expected = (usdCents / 100) * CNY_PER_USD;
+      expect(Math.abs(rmb - expected) / expected).toBeLessThan(0.05);
     }
-    // 专业版 = USD 99/月(Kevin 2026-09-16 敲定)。
+    // 专业版档位 = 内部结算 USD 99/月,对外 ¥699(Kevin 2026-09-16 敲定)。
     expect(planMonthlyPriceUsdCents("pro")).toBe(9900);
+    expect(SITE_PLANS.find((p) => p.key === "pro")?.refPriceRmbMonthly).toBe(699);
   });
 });

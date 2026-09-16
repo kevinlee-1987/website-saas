@@ -81,7 +81,7 @@
       已在临时库实测(生产模式 demoUser=0 / tenants=0;非生产照旧完整)。
 - [ ] 👤 反代限流设 `TRUST_PROXY=1`
 - [ ] 👤 告警接收人、升级路径、值班表落实(仓库里的规则文件 ≠ 告警已送达)
-- [x] 👤 **定价数字已敲定(Kevin 2026-09-16)**:专业版 **USD 99/月**,与内部结算口径同一个数。对外月价不再单独存一份 —— `/pricing` 与 `/signup` 经 `planMonthlyPriceUsdCents()` 从 `contracts/plans.ts` 的 `PLAN_CATALOG` 读,改价只改 `monthlyPriceCents` 一处,结构上不可能出现两套价。AI 资源包对终端客户按美元(`refPriceUsd`,按 ¥≈$7.1 换算),对国内渠道仍用人民币(`refPriceRmb`,`/partners`)
+- [x] 👤 **定价已敲定(Kevin 2026-09-16)**:专业版档位 = 内部结算口径 **USD 99/月**,**对外按人民币展示 ¥699/月**(主要受众在中国地区,营销站不出现美元)。两个数字的一致性由 `apps/web/src/lib/marketing/site-plans.test.ts` 兜住:人民币价必须落在美元价按 `CNY_PER_USD` 换算的 ±5% 内,单独改一边会红。改对外价改 `SITE_PLANS.refPriceRmbMonthly`,改结算口径改 `PLAN_CATALOG.monthlyPriceCents`(接支付时用后者)。AI 资源包统一人民币
 - [ ] 👤 **隐私政策真实文案 —— 阻塞项**:`/signup` 采集 PII 并链接 `/legal/privacy`,占位版不能随注册页一起上线
 
 ## 7.5 增长模块联调(部署到服务器后做)

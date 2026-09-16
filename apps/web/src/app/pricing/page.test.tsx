@@ -2,7 +2,7 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { MANUAL_CREDIT_PACKAGES, SITE_PLANS, planMonthlyPriceUsdCents } from "@contracts/commercial-pricing";
+import { MANUAL_CREDIT_PACKAGES, SITE_PLANS } from "@contracts/commercial-pricing";
 import { PLAN_CATALOG } from "@contracts/plans";
 import PricingPage from "./page";
 
@@ -37,29 +37,22 @@ describe("marketing pricing page", () => {
     expect(productsRow?.textContent).toContain("不限");
   });
 
-  it("only shows USD amounts that exist in the pricing contracts", () => {
+  it("only shows RMB amounts that exist in the pricing contracts", () => {
     const text = serverDocument().body.textContent ?? "";
     const allowed = new Set<number>([
-      ...SITE_PLANS.flatMap((plan) => {
-        const cents = planMonthlyPriceUsdCents(plan.key);
-        return cents === null ? [] : [cents / 100];
-      }),
-      ...MANUAL_CREDIT_PACKAGES.map((pack) => pack.refPriceUsd),
+      ...SITE_PLANS.flatMap((plan) => (plan.refPriceRmbMonthly === null ? [] : [plan.refPriceRmbMonthly])),
+      ...MANUAL_CREDIT_PACKAGES.map((pack) => pack.refPriceRmb),
     ]);
-    const amounts = Array.from(text.matchAll(/\$([\d,]+)/g)).map((match) => Number(match[1].replace(/,/g, "")));
+    const amounts = Array.from(text.matchAll(/¥([\d,]+)/g)).map((match) => Number(match[1].replace(/,/g, "")));
     expect(amounts.length).toBeGreaterThan(0);
     for (const amount of amounts) {
       expect(allowed.has(amount)).toBe(true);
     }
   });
 
-  it("shows no RMB amount at all (client-facing pricing is USD)", () => {
-    expect(serverDocument().body.textContent ?? "").not.toContain("¥");
-  });
-
-  it("quotes the professional tier at the internal settlement price", () => {
-    const text = serverDocument().body.textContent ?? "";
-    expect(text).toContain(`$${PLAN_CATALOG.pro.monthlyPriceCents! / 100}`);
+  // 主要受众在中国地区:营销站一律标人民币,不出现美元(美元只是内部结算口径)。
+  it("shows no USD amount at all (the audience is in China)", () => {
+    expect(serverDocument().body.textContent ?? "").not.toMatch(/\$\s?\d/);
   });
 
   it("states the manual-confirmation, no-card policy", () => {

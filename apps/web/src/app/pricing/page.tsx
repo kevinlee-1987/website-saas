@@ -1,13 +1,8 @@
-// 月价的唯一来源是 contracts/plans.ts 的 PLAN_CATALOG(与内部结算同一个数),
-// 经 planMonthlyPriceUsdCents 读出;资源包价在 contracts/commercial-pricing.ts。本文件不写任何价格数字。
+// 展示币种是人民币(主要受众在中国地区)。所有价格数字来自 contracts/commercial-pricing.ts,
+// 本文件不写任何价格数字;人民币价与内部美元结算口径的一致性由 site-plans.test.ts 兜住。
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  MANUAL_CREDIT_PACKAGES,
-  SITE_PLANS,
-  planMonthlyPriceUsdCents,
-  type SitePlanTier,
-} from '@contracts/commercial-pricing';
+import { MANUAL_CREDIT_PACKAGES, SITE_PLANS, type SitePlanTier } from '@contracts/commercial-pricing';
 import { PLAN_CATALOG } from '@contracts/plans';
 import type { EntitlementSnapshot } from '@contracts/tenant.contract';
 import { MarketingShell } from '@/components/marketing/MarketingShell';
@@ -17,9 +12,7 @@ export const metadata: Metadata = {
   description: '体验版免费,专业版按月参考价,企业版面议。开通采用人工确认,不绑卡,不会自动扣款;AI 生成按额度扣减,额度按资源包购买。',
 };
 
-// 套餐与资源包统一用美元计价(外贸客户结算币种),与内部结算口径一致。
-const USD = (n: number) => `$${n.toLocaleString('en-US')}`;
-const usdFromCents = (cents: number) => cents / 100;
+const RMB = (n: number) => `¥${n.toLocaleString('en-US')}`;
 
 // 对比表行:每个数字都从 PLAN_CATALOG 取,页面不手抄限额。
 const COMPARE_ROWS: { label: string; key: keyof EntitlementSnapshot }[] = [
@@ -47,14 +40,13 @@ const FAQ: { q: string; a: string }[] = [
 ];
 
 function PriceLine({ plan }: { plan: SitePlanTier }) {
-  const cents = planMonthlyPriceUsdCents(plan.key);
-  if (cents === null) {
+  const price = plan.refPriceRmbMonthly;
+  if (price === null) {
     return <p className="mt-6 text-3xl font-semibold">面议</p>;
   }
-  const price = usdFromCents(cents);
   return (
     <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
-      <span className="text-4xl font-semibold">{USD(price)}</span>
+      <span className="text-4xl font-semibold">{RMB(price)}</span>
       {price > 0 ? <span className="text-text-soft">/ 月</span> : null}
       <span className="text-xs text-text-soft">参考价</span>
       {plan.annualDiscount !== null ? (
@@ -151,7 +143,7 @@ export default function PricingPage() {
             <div key={pack.id} className="rounded-2xl bg-surface-2 p-6">
               <p className="text-sm font-medium text-text-soft">{pack.label}</p>
               <p className="mt-3 text-3xl font-semibold tabular-nums">{pack.credits.toLocaleString('en-US')}<span className="ml-1 text-base font-normal text-text-soft">额度</span></p>
-              <p className="mt-2 text-sm text-text-soft">{USD(pack.refPriceUsd)} 参考价</p>
+              <p className="mt-2 text-sm text-text-soft">{RMB(pack.refPriceRmb)} 参考价</p>
             </div>
           ))}
         </div>

@@ -11,13 +11,13 @@ export default function PrivacyPage() {
     <article className="space-y-6">
       <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
         ⚠️ 本文为<strong>模板草稿</strong>,仅用于占位与结构参考,<strong>不构成最终法律条款</strong>。
-        正式版本须由 <strong>[公司主体名称]</strong> 法务审定后发布;文中占位项需替换为真实信息,
+        正式版本须由 <strong>湖北采纳品牌管理有限公司</strong> 法务审定后发布,
         并按实际的数据处理活动、地区适用法(如 GDPR / 中国个人信息保护法)与子处理方清单核对。
       </div>
 
       <header>
         <h1 className="text-2xl font-extrabold">隐私政策</h1>
-        <p className="mt-1 text-sm text-text-soft">最后更新:[待填日期]</p>
+        <p className="mt-1 text-sm text-text-soft">最后更新:2026-09-16</p>
       </header>
 
       <Section n="1" title="我们收集的信息">
@@ -44,7 +44,7 @@ export default function PrivacyPage() {
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li><strong>数据导出</strong>:租户 OWNER 可在后台导出本站持有的个人数据(成员、买家账号、询价、表单提交)为 JSON。</li>
           <li><strong>删除权</strong>:可在后台删除买家账号,系统将删除其账号并抹除其历史询价中的个人数据;注销整个租户将级联删除其全部数据。</li>
-          <li>其他请求(更正、限制处理等)可联系 <strong>[联系邮箱]</strong> 办理,我们将在 [N] 日内响应。</li>
+          <li>其他请求(更正、限制处理等)可联系 <strong>kevin@kevinlee87.com</strong> 办理,我们将在 15 个工作日内响应。</li>
         </ul>
       </Section>
 
@@ -83,7 +83,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section n="7" title="联系我们">
-        如对本政策或您的个人信息有任何疑问或请求,请联系 <strong>[联系邮箱]</strong>(数据保护负责人:[姓名/职务])。
+        如对本政策或您的个人信息有任何疑问或请求,请联系 <strong>kevin@kevinlee87.com</strong>(数据保护负责人:Kevin,平台负责人)。
       </Section>
     </article>
   );

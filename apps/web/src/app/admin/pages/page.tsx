@@ -337,9 +337,9 @@ export default function PagesPage() {
           {mode === "custom" ? (
             <div className="space-y-3">
               <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-                整页自定义:HTML/CSS 服务端消毒后整页接管(隐藏平台头/尾),无 JS + 严格 CSP。禁脚本/事件/危险标签。
+                整页自定义：HTML/CSS 服务端消毒后整页接管(隐藏平台头/尾)，无 JS + 严格 CSP。禁脚本/事件/危险标签。
                 嵌真实动态内容用<strong>空 div 占位</strong>:<code>&lt;div data-sb-block=&quot;productGrid&quot; data-sb-props=&#39;{"{"}&quot;limit&quot;:8{"}"}&#39;&gt;&lt;/div&gt;</code>
-                (现支持 <code>productGrid</code> / <code>blogList</code>,每页 ≤20 个;表单类待 P1b)。仅 ADMIN+ 可编辑。
+                (现支持 <code>productGrid</code> / <code>blogList</code>，每页 ≤20 个；表单类待 P1b)。仅 ADMIN+ 可编辑。
               </div>
               <Field label="平台模板(可选)">
                 <select
@@ -358,7 +358,7 @@ export default function PagesPage() {
                 </select>
                 {draft.customTemplateId ? (
                   <p className="mt-1 text-xs text-text-soft">
-                    已绑定平台模板:此页渲染以模板内容为准,下方内联 HTML/CSS 被忽略(仅作留存)。改模板内容请到平台「自定义模板」库。
+                    已绑定平台模板：此页渲染以模板内容为准，下方内联 HTML/CSS 被忽略(仅作留存)。改模板内容请到平台「自定义模板」库。
                   </p>
                 ) : (
                   <p className="mt-1 text-xs text-text-soft">

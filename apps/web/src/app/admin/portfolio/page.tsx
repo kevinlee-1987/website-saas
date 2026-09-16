@@ -153,7 +153,7 @@ export default function PortfolioPage() {
       return;
     }
     if (!payload.slug) {
-      flash("slug 必填(中文标题无法自动生成,请手填英文短横线格式)", "err");
+      flash("slug 必填(中文标题无法自动生成，请手填英文短横线格式)", "err");
       return;
     }
     setBusy(true);
@@ -293,7 +293,7 @@ export default function PortfolioPage() {
         ) : items.length === 0 ? (
           <EmptyState
             title={showTrash ? "回收站是空的" : "还没有案例"}
-            hint={showTrash ? undefined : "把交付过的项目登记进来,前台可按行业筛选展示。"}
+            hint={showTrash ? undefined : "把交付过的项目登记进来，前台可按行业筛选展示。"}
           />
         ) : (
           <Card className="divide-y divide-border">
@@ -393,7 +393,7 @@ export default function PortfolioPage() {
           open={creating}
           onClose={() => setCreating(false)}
           title={editing ? "编辑案例" : "新建案例"}
-          description="发布后继续编辑不会改动线上,重新发布才生效。"
+          description="发布后继续编辑不会改动线上，重新发布才生效。"
           footer={
             <>
               <Button variant="secondary" onClick={() => setCreating(false)}>
@@ -412,10 +412,10 @@ export default function PortfolioPage() {
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
               />
             </Field>
-            <Field label="slug(进公开 URL,小写字母/数字/连字符)">
+            <Field label="slug(进公开 URL，小写字母/数字/连字符)">
               <Input
                 value={draft.slug}
-                placeholder={slugify(draft.title) || "例:wastewater-sea"}
+                placeholder={slugify(draft.title) || "例：wastewater-sea"}
                 onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
               />
             </Field>

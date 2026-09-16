@@ -22,7 +22,7 @@ async function fetchPost(slug: string): Promise<PublicPostDetail | null> {
   try {
     return await api.getPublicPost(slug, tenantSlug);
   } catch (e) {
-    if (!(e instanceof NotFoundError)) console.warn('[marketing-blog] 取文章详情失败,按 404 处理', e);
+    if (!(e instanceof NotFoundError)) console.warn('[marketing-blog] 取文章详情失败，按 404 处理', e);
     return null;
   }
 }

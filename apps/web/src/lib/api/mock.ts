@@ -924,14 +924,14 @@ function seedB2B(): B2BState {
     id: "grp_wholesale",
     name: "批发客户",
     slug: "wholesale",
-    note: "走量批发,享阶梯折扣",
+    note: "走量批发，享阶梯折扣",
     customerCount: 1,
   };
   const gVip: CustomerGroupDto = {
     id: "grp_vip",
     name: "VIP 大客户",
     slug: "vip",
-    note: "长期合作,最优价",
+    note: "长期合作，最优价",
     customerCount: 0,
   };
   const custAcme: CustomerDto = {
@@ -994,7 +994,7 @@ function recountGroups() {
 // slug 校验: ^[a-z0-9-]{1,80}$。
 function assertGroupSlug(slug: string) {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) {
-    throw new Error("slug 只能含小写字母/数字/连字符,1-80 位");
+    throw new Error("slug 只能含小写字母/数字/连字符，1-80 位");
   }
 }
 
@@ -1039,7 +1039,7 @@ function currentCustomer(): CustomerDto | null {
 function requireCustomer(): CustomerDto {
   const c = currentCustomer();
   if (!c) throw new Error("请先登录买家门户");
-  if (c.status !== "ACTIVE") throw new Error("账号已停用,请联系供应商");
+  if (c.status !== "ACTIVE") throw new Error("账号已停用，请联系供应商");
   return c;
 }
 
@@ -1298,7 +1298,7 @@ function parseDiscountRate(msg: string): number | null {
     五: "5", 六: "6", 七: "7", 八: "8", 九: "9",
   };
   const normalized = msg.replace(/[零一二两三四五六七八九]/g, (c) => cnNum[c] ?? c);
-  const m = normalized.match(/打?\s*(\d{1,2})\s*折/);
+  const m = normalized.match(/打？\s*(\d{1,2})\s*折/);
   if (!m) return null;
   const digits = m[1];
   // 「85折」=0.85; 「8折」=0.8。
@@ -1515,7 +1515,7 @@ function seedSignups(): SignupApplicationDto[] {
       id: "app_seed",
       companyName: "东莞精工五金",
       industry: "hardware",
-      businessDesc: "做不锈钢紧固件和 CNC 加工件,主要出口欧洲。",
+      businessDesc: "做不锈钢紧固件和 CNC 加工件，主要出口欧洲。",
       contactName: "陈工",
       email: "chen@jinggong-example.com",
       phone: "13800138000",
@@ -1838,7 +1838,7 @@ const MOCK_FACTS: FactRefDto[] = [
   { id: "f2", kind: "trade", text: "产品「重磅卫衣」的最小起订量为 500。", source: { type: "product", id: "p-1", field: "moq" } },
   { id: "f3", kind: "trade", text: "产品「重磅卫衣」的交期为 25 天。", source: { type: "product", id: "p-1", field: "leadTime" } },
   { id: "f4", kind: "spec", text: "产品「重磅卫衣」的成分为 80% 棉 20% 涤。", source: { type: "product", id: "p-1", field: "specs.成分" } },
-  { id: "f5", kind: "portfolio", text: "本公司交付过案例「北美连锁品牌春季订单」(行业 服装,2025 年交付)。", source: { type: "portfolio", id: "c-1", field: "title" } },
+  { id: "f5", kind: "portfolio", text: "本公司交付过案例「北美连锁品牌春季订单」(行业 服装，2025 年交付)。", source: { type: "portfolio", id: "c-1", field: "title" } },
 ];
 
 let mockAutomation: ContentAutomationDto = {
@@ -1858,20 +1858,20 @@ let mockTopics: TopicReviewDto[] = [
     sourceQuery: "custom hoodie manufacturer moq",
     sourceImpressions: 420,
     sourcePosition: 11.3,
-    title: "起订量 500 件起:定制卫衣的采购条件说明",
-    angle: "采购条件透明化,直接回答询盘里最常问的问题",
+    title: "起订量 500 件起：定制卫衣的采购条件说明",
+    angle: "采购条件透明化，直接回答询盘里最常问的问题",
     score: 88,
     postId: "post-auto-1",
     factCoverage: 100,
     unverified: [],
     createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
     annotatedBody:
-      "## 起订量 500 件起:定制卫衣的采购条件说明\n\n" +
+      "## 起订量 500 件起：定制卫衣的采购条件说明\n\n" +
       "采购方在询盘时最常问的就是起订量和交期。下面按我们实际能提供的条件逐条说明。\n\n" +
-      "我们的重磅卫衣克重为 320gsm[[f1]],属于秋冬主力克重区间。\n\n" +
-      "最小起订量为 500 件[[f2]],低于这个数量我们无法安排单独开版。\n\n" +
-      "确认版型后的交期为 25 天[[f3]],旺季会提前告知顺延情况。\n\n" +
-      "如需完整规格书或打样,请通过站内询价表单联系我们。",
+      "我们的重磅卫衣克重为 320gsm[[f1]]，属于秋冬主力克重区间。\n\n" +
+      "最小起订量为 500 件[[f2]]，低于这个数量我们无法安排单独开版。\n\n" +
+      "确认版型后的交期为 25 天[[f3]]，旺季会提前告知顺延情况。\n\n" +
+      "如需完整规格书或打样，请通过站内询价表单联系我们。",
     factsUsed: MOCK_FACTS,
   },
   {
@@ -1887,7 +1887,7 @@ let mockTopics: TopicReviewDto[] = [
     factCoverage: 67,
     unverified: [
       {
-        sentence: "此外,我们的工厂年产能达到 200 万件,交付从未延误。",
+        sentence: "此外，我们的工厂年产能达到 200 万件，交付从未延误。",
         reason: "UNCITED_CLAIM",
         detail: "200",
       },
@@ -1895,9 +1895,9 @@ let mockTopics: TopicReviewDto[] = [
     createdAt: new Date(Date.now() - 86_400_000).toISOString(),
     annotatedBody:
       "## 产能与交付能力说明\n\n" +
-      "我们的重磅卫衣克重为 320gsm[[f1]],常年备有面料。\n\n" +
+      "我们的重磅卫衣克重为 320gsm[[f1]]，常年备有面料。\n\n" +
       "最小起订量为 500 件[[f2]]。\n\n" +
-      "此外,我们的工厂年产能达到 200 万件,交付从未延误。",
+      "此外，我们的工厂年产能达到 200 万件，交付从未延误。",
     factsUsed: MOCK_FACTS,
   },
 ];
@@ -3020,9 +3020,9 @@ export const mockClient: ApiClient = {
       { id: rid("blk"), type: "features", variant: "grid-3", props: { heading: "Highlights", items: [{ title: "A", desc: "" }, { title: "B", desc: "" }, { title: "C", desc: "" }] } },
     ];
     return [
-      { key: "b2b-classic", label: "B2B 定制现货展示", fit: "外贸 / 制造 / 批发,有产品目录与询价流程", modules: ["products", "quote", "priceTier", "customerGroup", "blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "pro-blue" as SkinId, preview: heroPrev("Custom & In-Stock Manufacturing", "Low MOQ, OEM/ODM, fast lead times.") },
-      { key: "blog-editorial", label: "博客 · 作品集", fit: "博客 / 内容 / 媒体 / 作品集,以文章和案例为主", modules: ["blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "mono-ink" as SkinId, preview: heroPrev("Words & Work", "Essays, notes, and selected projects.") },
-      { key: "corp-clean", label: "企业官网", fit: "咨询 / 服务 / 机构官网,重品牌介绍不重产品目录", modules: ["pages", "blog", "forms"] as ModuleId[], defaultSkin: "corp-calm" as SkinId, preview: heroPrev("Reliable Solutions for Growing Businesses", "Consulting, delivery, and support.") },
+      { key: "b2b-classic", label: "B2B 定制现货展示", fit: "外贸 / 制造 / 批发，有产品目录与询价流程", modules: ["products", "quote", "priceTier", "customerGroup", "blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "pro-blue" as SkinId, preview: heroPrev("Custom & In-Stock Manufacturing", "Low MOQ, OEM/ODM, fast lead times.") },
+      { key: "blog-editorial", label: "博客 · 作品集", fit: "博客 / 内容 / 媒体 / 作品集，以文章和案例为主", modules: ["blog", "portfolio", "pages", "forms"] as ModuleId[], defaultSkin: "mono-ink" as SkinId, preview: heroPrev("Words & Work", "Essays, notes, and selected projects.") },
+      { key: "corp-clean", label: "企业官网", fit: "咨询 / 服务 / 机构官网，重品牌介绍不重产品目录", modules: ["pages", "blog", "forms"] as ModuleId[], defaultSkin: "corp-calm" as SkinId, preview: heroPrev("Reliable Solutions for Growing Businesses", "Consulting, delivery, and support.") },
     ];
   },
   async listSkins() {
@@ -4715,7 +4715,7 @@ export const mockClient: ApiClient = {
     await delay(260);
     const c = b2b.customers.find((x) => x.email.toLowerCase() === dto.email.trim().toLowerCase());
     if (!c || b2b.customerPw[c.id] !== dto.password) throw new Error("邮箱或密码错误");
-    if (c.status !== "ACTIVE") throw new Error("账号已停用,请联系供应商");
+    if (c.status !== "ACTIVE") throw new Error("账号已停用，请联系供应商");
     const session: CustomerSessionDto = {
       token: `mock.customer.${c.id}.${Math.random().toString(36).slice(2, 9)}`,
       customer: {

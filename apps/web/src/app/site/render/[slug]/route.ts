@@ -55,7 +55,7 @@ export async function GET(
   const { slug } = await ctx.params;
   const tenantSlug = resolvePublicTenantSlug(req.headers.get("host"));
 
-  // lang 要透传:其余公开路由都按 ?lang= 取译文,只有这条不传的话,访客切到英文后
+  // lang 要透传：其余公开路由都按 ?lang= 取译文，只有这条不传的话，访客切到英文后
   // 拿到的是英文外壳 + 中文标题 + 中文产品卡。
   const lang = req.nextUrl.searchParams.get("lang") ?? undefined;
   let page;
@@ -64,12 +64,12 @@ export async function GET(
   } catch {
     return new Response("Not found", { status: 404 });
   }
-  // 仅服务 custom + 有内容的页;其余(blocks/markdown)不归本路径。
+  // 仅服务 custom + 有内容的页；其余(blocks/markdown)不归本路径。
   if (!page || page.renderMode !== "custom" || !page.customHtml) {
     return new Response("Not found", { status: 404 });
   }
 
-  // 动态插槽:custom body 内 <div data-sb-block="..."></div> → 静态区块 HTML(无 JS)。
+  // 动态插槽：custom body 内 <div data-sb-block="..."></div> → 静态区块 HTML(无 JS)。
   // 传入回跳路径(表单)与提交结果态(?sb_sent/?sb_err)。
   const sp = req.nextUrl.searchParams;
   const body = await renderCustomSlots(page.customHtml, {

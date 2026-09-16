@@ -123,7 +123,7 @@ export default function PlatformTenantsPage() {
 
       <PageHeader
         title="用户管理"
-        subtitle="开通、封禁与恢复用户;点「详情」查看账户明细，并可编辑套餐与联系资料。"
+        subtitle="开通、封禁与恢复用户；点「详情」查看账户明细，并可编辑套餐与联系资料。"
         actions={
           <Button size="sm" onClick={() => setCreateOpen(true)}>
             开通用户
@@ -789,7 +789,7 @@ function ResetOwnerPasswordModal({
       size="md"
     >
       <form onSubmit={submit} className="space-y-4">
-        <Field label="管理账号邮箱" htmlFor="ro-email" hint={loading ? "正在读取管理账号…" : "已自动带出当前管理账号;若有多个可修改。"}>
+        <Field label="管理账号邮箱" htmlFor="ro-email" hint={loading ? "正在读取管理账号…" : "已自动带出当前管理账号；若有多个可修改。"}>
           <Input
             id="ro-email"
             type="email"
@@ -964,7 +964,7 @@ function CreateTenantModal({
           </Select>
         </Field>
 
-        <Field label="联系人" htmlFor="t-cname" hint="可选,销售/客服记录。">
+        <Field label="联系人" htmlFor="t-cname" hint="可选，销售/客服记录。">
           <Input
             id="t-cname"
             value={form.contactName ?? ""}
@@ -982,7 +982,7 @@ function CreateTenantModal({
             autoComplete="off"
           />
         </Field>
-        <Field label="联系邮箱" htmlFor="t-cemail" hint="可选,可与管理账号邮箱不同。">
+        <Field label="联系邮箱" htmlFor="t-cemail" hint="可选，可与管理账号邮箱不同。">
           <Input
             id="t-cemail"
             type="email"

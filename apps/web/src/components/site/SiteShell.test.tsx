@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 
 describe("SiteShell 窄屏导航", () => {
-  it("汉堡按钮初始是收起的,点击后展开、再点收起", async () => {
+  it("汉堡按钮初始是收起的，点击后展开、再点收起", async () => {
     const user = userEvent.setup();
     renderShell();
 
@@ -98,7 +98,7 @@ describe("SiteShell 窄屏导航", () => {
 });
 
 describe("SiteShell 模块门控", () => {
-  it("模块缺省(未回填)时全开,产品与博客入口都在", () => {
+  it("模块缺省(未回填)时全开，产品与博客入口都在", () => {
     mockCtx.cfg = makeCfg(); // 不带 modules
     renderShell();
 
@@ -106,7 +106,7 @@ describe("SiteShell 模块门控", () => {
     expect(screen.getAllByRole("link", { name: "nav.blog" }).length).toBeGreaterThan(0);
   });
 
-  it("只开 blog 时,产品入口不渲染(不给用户看到死链)", () => {
+  it("只开 blog 时，产品入口不渲染(不给用户看到死链)", () => {
     mockCtx.cfg = makeCfg(["blog", "pages", "forms"]);
     renderShell();
 
@@ -114,7 +114,7 @@ describe("SiteShell 模块门控", () => {
     expect(screen.getAllByRole("link", { name: "nav.blog" }).length).toBeGreaterThan(0);
   });
 
-  it("空数组 = 显式全关,两个入口都不渲染", () => {
+  it("空数组 = 显式全关，两个入口都不渲染", () => {
     mockCtx.cfg = makeCfg([]);
     renderShell();
 
@@ -130,7 +130,7 @@ describe("SiteShell 语言切换器", () => {
     expect(screen.queryByRole("combobox", { name: "lang.select" })).toBeNull();
   });
 
-  it("多语言时渲染切换器,选择即回调 setLang", async () => {
+  it("多语言时渲染切换器，选择即回调 setLang", async () => {
     const user = userEvent.setup();
     mockCtx.locales = ["zh", "en"];
     renderShell();

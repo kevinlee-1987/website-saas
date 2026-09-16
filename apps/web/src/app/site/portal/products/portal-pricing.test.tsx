@@ -82,14 +82,14 @@ function priceLineText(): string {
   return el?.textContent ?? "";
 }
 
-describe("门户阶梯价:命中哪一档", () => {
-  it("列出全部阶梯,按 minQty 升序", async () => {
+describe("门户阶梯价：命中哪一档", () => {
+  it("列出全部阶梯，按 minQty 升序", async () => {
     await renderPage();
     expect(screen.getByText("≥100 → 8.50")).toBeInTheDocument();
     expect(screen.getByText("≥500 → 7.00")).toBeInTheDocument();
   });
 
-  it("数量在最低阶梯以下 → 用基础价,并标注(基础价)", async () => {
+  it("数量在最低阶梯以下 → 用基础价，并标注(基础价)", async () => {
     const user = userEvent.setup();
     await renderPage();
 
@@ -115,7 +115,7 @@ describe("门户阶梯价:命中哪一档", () => {
     expect(line).toContain("850.00");
   });
 
-  it("数量跨过更高一档 → 取更优的那档,而不是第一个匹配的", async () => {
+  it("数量跨过更高一档 → 取更优的那档，而不是第一个匹配的", async () => {
     const user = userEvent.setup();
     await renderPage();
 
@@ -130,7 +130,7 @@ describe("门户阶梯价:命中哪一档", () => {
 });
 
 describe("门户阶梯价:MOQ 提示", () => {
-  it("数量低于 MOQ 时给出提示(下单会被后端拒,得先在页面上拦住)", async () => {
+  it("数量低于 MOQ 时给出提示(下单会被后端拒，得先在页面上拦住)", async () => {
     const user = userEvent.setup();
     await renderPage();
 
@@ -151,8 +151,8 @@ describe("门户阶梯价:MOQ 提示", () => {
   });
 });
 
-describe("门户阶梯价:无阶梯时", () => {
-  it("没有配阶梯的变体直接用基础价,不渲染阶梯标签", async () => {
+describe("门户阶梯价：无阶梯时", () => {
+  it("没有配阶梯的变体直接用基础价，不渲染阶梯标签", async () => {
     portalProducts.mockResolvedValue([
       {
         productId: "p2",

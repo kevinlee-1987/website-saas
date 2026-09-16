@@ -19,7 +19,7 @@ describe("resolveLayout", () => {
     expect(resolveLayout(undefined)).toEqual(DEFAULT_LAYOUT);
   });
 
-  it("非法值逐项独立回退,合法项保留", () => {
+  it("非法值逐项独立回退，合法项保留", () => {
     const r = resolveLayout({ navLayout: "center", heroLayout: "evil; }", cardLayout: 123 as unknown as string });
     expect(r.nav).toBe("center"); // 合法保留
     expect(r.hero).toBe(DEFAULT_LAYOUT.hero); // 非法回退

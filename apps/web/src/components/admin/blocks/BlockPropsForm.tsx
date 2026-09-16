@@ -160,7 +160,7 @@ function AiTextAssist({
       const res = await api.aiComposeField({ fieldLabel, blockType, current, maxLen });
       setDraft(res.text);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "AI 生成失败,请稍后重试");
+      setErr(e instanceof Error ? e.message : "AI 生成失败，请稍后重试");
     } finally {
       setLoading(false);
     }

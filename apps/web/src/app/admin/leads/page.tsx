@@ -185,7 +185,7 @@ export default function LeadsPage() {
         <Toast toast={toast} />
         <PageHeader
           title="线索"
-          subtitle="表单询盘与询价单自动汇入,分配负责人、推进阶段、留跟进记录。"
+          subtitle="表单询盘与询价单自动汇入，分配负责人、推进阶段、留跟进记录。"
           actions={<Button size="sm" onClick={() => setCreating(true)}>手工建线索</Button>}
         />
 

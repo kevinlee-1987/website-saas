@@ -362,7 +362,7 @@ function LivePreviewPanel({
         device={device}
       />
       <p className="text-[11px] leading-relaxed text-text-soft">
-        这是<span className="text-text">草稿预览</span>。选用模板会<span className="text-text">自动应用到站点</span>;主题控制台 / 语言 / 导航需点各自的<span className="text-text">保存</span>按钮,对外站点(/site)随即生效——无需额外发布。
+        这是<span className="text-text">草稿预览</span>。选用模板会<span className="text-text">自动应用到站点</span>;主题控制台 / 语言 / 导航需点各自的<span className="text-text">保存</span>按钮，对外站点(/site)随即生效——无需额外发布。
       </p>
     </div>
   );
@@ -485,11 +485,11 @@ function GenerateSiteModal({
             <p className="font-medium">会覆盖当前站点配置</p>
             <p className="mt-1 text-text-soft">
               套用模板会重写<strong className="font-medium text-text">模板、主题、页头/页脚导航、启用模块</strong>
-              ——你之前手动排过的导航和模块开关会被替换掉,且无法撤销。
-              产品、文章、页面只新增草稿,不会动已有内容。
+              ——你之前手动排过的导航和模块开关会被替换掉，且无法撤销。
+              产品、文章、页面只新增草稿，不会动已有内容。
             </p>
             <p className="mt-1 text-text-soft">
-              只想让 AI 出配色和栏目方案、不动现有配置的话,用「AI 建站向导」。
+              只想让 AI 出配色和栏目方案、不动现有配置的话，用「AI 建站向导」。
             </p>
           </div>
           {busy && (
@@ -636,7 +636,7 @@ function IndustryTemplateCard({ onApplied }: { onApplied: (msg: string) => void 
       {err && <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-500">{err}</p>}
 
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-text-soft">你的业务是?</p>
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-text-soft">你的业务是？</p>
         <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {blueprints.filter(b => showMore || b.key.startsWith('showcase-') || !blueprints.some(x => x.key.startsWith('showcase-'))).map((b) => (
             <button

@@ -160,7 +160,7 @@ export function AiAssistantDrawer({ open, onClose }: { open: boolean; onClose: (
             <Textarea
               rows={2}
               value={input}
-              placeholder="用自然语言描述要做的后台操作,写操作会先出计划等你确认…"
+              placeholder="用自然语言描述要做的后台操作，写操作会先出计划等你确认…"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -185,7 +185,7 @@ export function AiAssistantDrawer({ open, onClose }: { open: boolean; onClose: (
           <div className="rounded-xl border border-dashed border-border p-4 text-sm text-text-soft">
             <p className="font-medium text-text">✦ 我能帮你操作后台。</p>
             <p className="mt-1">
-              例如新建页面、改产品价格、润色文案。所有写操作会先生成计划,由你逐项勾选确认后才执行,不会无确认覆盖数据。
+              例如新建页面、改产品价格、润色文案。所有写操作会先生成计划，由你逐项勾选确认后才执行，不会无确认覆盖数据。
             </p>
           </div>
         )}
@@ -207,7 +207,7 @@ export function AiAssistantDrawer({ open, onClose }: { open: boolean; onClose: (
                 <p className="mt-1 text-sm text-text">{e.plan.summary}</p>
                 {e.plan.clarification && (
                   <p className="mt-1.5 rounded-lg bg-surface-2 px-2.5 py-1.5 text-xs text-text-soft">
-                    需要澄清:{e.plan.clarification}
+                    需要澄清：{e.plan.clarification}
                   </p>
                 )}
                 {e.plan.actions.length > 0 && (

@@ -86,7 +86,7 @@ export default function CustomersPage() {
         onClose={() => setEraseFor(null)}
         size="md"
         title="抹除买家账号"
-        description="不可逆:删除该买家账号,并抹除其历史询价中的姓名/邮箱(GDPR/PIPL 删除权)。"
+        description="不可逆：删除该买家账号，并抹除其历史询价中的姓名/邮箱(GDPR/PIPL 删除权)。"
         footer={
           <>
             <Button variant="secondary" size="sm" onClick={() => setEraseFor(null)}>
@@ -102,7 +102,7 @@ export default function CustomersPage() {
                 try {
                   await api.eraseCustomer(eraseFor.id);
                   setCustomers((cs) => cs.filter((x) => x.id !== eraseFor.id));
-                  flash("买家已抹除,历史询价个人数据已清除");
+                  flash("买家已抹除，历史询价个人数据已清除");
                   setEraseFor(null);
                 } catch (e) {
                   flash((e as Error).message, "err");

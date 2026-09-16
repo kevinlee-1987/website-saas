@@ -695,8 +695,8 @@ function ResultPanel({
             </p>
             <p className="mt-0.5 text-xs text-text-soft">
               {applied
-                ? "站点已切换到新主题,可在「站点 & 主题」里随时换回。"
-                : "主题已建好但未启用 —— 应用后会立刻改变线上站点的样子,所以留给你决定。"}
+                ? "站点已切换到新主题，可在「站点 & 主题」里随时换回。"
+                : "主题已建好但未启用 —— 应用后会立刻改变线上站点的样子，所以留给你决定。"}
             </p>
           </div>
           <Button size="sm" onClick={applyTheme} disabled={applying || applied}>

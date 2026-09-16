@@ -67,7 +67,7 @@ export default function PostTaxonomyPage() {
   }
 
   async function delCat(c: PostCategoryDto) {
-    if (!confirm(`删除分类「${c.name}」?关联文章会移除该分类(文章保留)。`)) return;
+    if (!confirm(`删除分类「${c.name}」？关联文章会移除该分类(文章保留)。`)) return;
     try {
       await api.deletePostCategory(c.id);
       setCats((cs) => cs.filter((x) => x.id !== c.id));
@@ -106,7 +106,7 @@ export default function PostTaxonomyPage() {
         <Toast toast={toast} />
         <PageHeader
           title="文章分类 / 标签"
-          subtitle="管理文章分类与标签,文章可多选归类并在列表按分类筛选。"
+          subtitle="管理文章分类与标签，文章可多选归类并在列表按分类筛选。"
           actions={<Button onClick={() => setEdit({ kind: "cat", draft: { name: "", slug: "" } })}>+ 新建分类</Button>}
         />
 

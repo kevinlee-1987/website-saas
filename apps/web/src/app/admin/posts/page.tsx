@@ -262,7 +262,7 @@ export default function PostsPage() {
   }
 
   async function softDelete(p: PostDto) {
-    if (!confirm(`将「${p.title}」移入回收站?`)) return;
+    if (!confirm(`将「${p.title}」移入回收站？`)) return;
     try {
       await api.deletePost(p.id);
       flash("已移入回收站");
@@ -281,7 +281,7 @@ export default function PostsPage() {
     }
   }
   async function purge(p: PostDto) {
-    if (!confirm(`彻底删除「${p.title}」?此操作不可恢复。`)) return;
+    if (!confirm(`彻底删除「${p.title}」？此操作不可恢复。`)) return;
     try {
       await api.purgePost(p.id);
       flash("已彻底删除");
@@ -389,7 +389,7 @@ export default function PostsPage() {
             ) : posts.length === 0 ? (
               <EmptyState
                 title={tab === "trash" ? "回收站为空" : "没有匹配的文章"}
-                hint={tab === "trash" ? "被移入回收站的文章会显示在这里。" : "调整筛选条件,或写一篇新文章。"}
+                hint={tab === "trash" ? "被移入回收站的文章会显示在这里。" : "调整筛选条件，或写一篇新文章。"}
                 action={tab === "trash" ? undefined : <Button onClick={openCreate}>+ 新建文章</Button>}
               />
             ) : (
@@ -498,7 +498,7 @@ export default function PostsPage() {
           <Field label="摘要">
             <Textarea rows={2} value={draft.excerpt} onChange={(e) => setDraft({ ...draft, excerpt: e.target.value })} />
           </Field>
-          <Field label="作者" hint="详情页标题下显示「作者 · 日期」;留空则只显示日期">
+          <Field label="作者" hint="详情页标题下显示「作者 · 日期」；留空则只显示日期">
             <Input
               placeholder="如：编辑部 / 张三"
               value={draft.author ?? ""}
@@ -552,7 +552,7 @@ export default function PostsPage() {
             </Field>
           </div>
 
-          <Field label="封面图" hint="列表缩略 / 详情头图 / 社交分享图;本地上传或媒体库选择">
+          <Field label="封面图" hint="列表缩略 / 详情头图 / 社交分享图；本地上传或媒体库选择">
             <CoverImageInput
               value={draft.coverImage ?? ""}
               onChange={(url) => setDraft((d) => ({ ...d, coverImage: url }))}

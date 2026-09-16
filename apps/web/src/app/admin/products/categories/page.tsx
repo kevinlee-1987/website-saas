@@ -79,7 +79,7 @@ export default function ProductCategoriesPage() {
   }
 
   async function remove(c: CategoryDto) {
-    if (!confirm(`删除分类「${c.name}」?关联产品将变为未分类(产品保留)。`)) return;
+    if (!confirm(`删除分类「${c.name}」？关联产品将变为未分类(产品保留)。`)) return;
     try {
       await api.deleteCategory(c.id);
       setCats((cs) => cs.filter((x) => x.id !== c.id));
@@ -95,7 +95,7 @@ export default function ProductCategoriesPage() {
         <Toast toast={toast} />
         <PageHeader
           title="产品分类"
-          subtitle="管理商品分类(支持二级父分类),产品可归入分类并按分类筛选。"
+          subtitle="管理商品分类(支持二级父分类)，产品可归入分类并按分类筛选。"
           actions={<Button onClick={openCreate}>+ 新建分类</Button>}
         />
 
@@ -104,7 +104,7 @@ export default function ProductCategoriesPage() {
         ) : cats.length === 0 ? (
           <EmptyState
             title="还没有分类"
-            hint="创建分类后,可在产品编辑里归类,并在列表按分类筛选。"
+            hint="创建分类后，可在产品编辑里归类，并在列表按分类筛选。"
             action={<Button onClick={openCreate}>+ 新建分类</Button>}
           />
         ) : (
@@ -115,7 +115,7 @@ export default function ProductCategoriesPage() {
                   <p className="truncate font-medium text-text">{c.name}</p>
                   <p className="mt-0.5 truncate text-xs text-text-soft">
                     /{c.slug}
-                    {c.parentId ? ` · 父:${nameOf(c.parentId) ?? "—"}` : ""}
+                    {c.parentId ? ` · 父：${nameOf(c.parentId) ?? "—"}` : ""}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -166,7 +166,7 @@ export default function ProductCategoriesPage() {
               <Input value={draft.slug} placeholder="auto" onChange={(e) => setDraft({ ...draft, slug: e.target.value })} />
             </Field>
           </div>
-          <Field label="父分类" hint="可选;不选为顶级分类">
+          <Field label="父分类" hint="可选；不选为顶级分类">
             <Select value={draft.parentId ?? ""} onChange={(e) => setDraft({ ...draft, parentId: e.target.value || undefined })}>
               <option value="">(顶级)</option>
               {cats

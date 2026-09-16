@@ -387,7 +387,7 @@ export default function ProductsPage() {
 
   // 软删除 / 恢复 / 彻底删除(回收站)。
   async function softDelete(p: ProductDto) {
-    if (!confirm(`将「${p.title}」移入回收站?`)) return;
+    if (!confirm(`将「${p.title}」移入回收站？`)) return;
     try {
       await api.deleteProduct(p.id);
       flash("已移入回收站");
@@ -406,7 +406,7 @@ export default function ProductsPage() {
     }
   }
   async function purge(p: ProductDto) {
-    if (!confirm(`彻底删除「${p.title}」?此操作不可恢复。`)) return;
+    if (!confirm(`彻底删除「${p.title}」？此操作不可恢复。`)) return;
     try {
       await api.purgeProduct(p.id);
       flash("已彻底删除");
@@ -534,7 +534,7 @@ export default function ProductsPage() {
             ) : products.length === 0 ? (
               <EmptyState
                 title={tab === "trash" ? "回收站为空" : "没有匹配的产品"}
-                hint={tab === "trash" ? "被移入回收站的产品会显示在这里。" : "调整筛选条件,或新建一个产品。"}
+                hint={tab === "trash" ? "被移入回收站的产品会显示在这里。" : "调整筛选条件，或新建一个产品。"}
                 action={tab === "trash" ? undefined : <Button onClick={openCreate}>+ 新建产品</Button>}
               />
             ) : (
@@ -759,7 +759,7 @@ export default function ProductsPage() {
           </Field>
           {/* 类型(现货/定制)+ 品牌 */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="类型" hint="现货=有库存可直接采购;定制=按需 OEM/ODM">
+            <Field label="类型" hint="现货=有库存可直接采购；定制=按需 OEM/ODM">
               <div className="inline-flex overflow-hidden rounded-lg border border-border">
                 {(["IN_STOCK", "CUSTOM"] as const).map((t) => (
                   <button
@@ -777,7 +777,7 @@ export default function ProductsPage() {
                 ))}
               </div>
             </Field>
-            <Field label="品牌" hint="可选;在「品牌」页维护">
+            <Field label="品牌" hint="可选；在「品牌」页维护">
               <Select
                 value={draft.brandId ?? ""}
                 onChange={(e) => setDraft({ ...draft, brandId: e.target.value || undefined })}

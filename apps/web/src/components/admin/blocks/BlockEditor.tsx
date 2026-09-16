@@ -108,7 +108,7 @@ export function BlockEditor({
       const res = await api.aiRestyle({ blocks, style });
       setRestyleDraft(res.blocks);
     } catch (e) {
-      setRestyleErr(e instanceof Error ? e.message : "换风格失败,请稍后重试");
+      setRestyleErr(e instanceof Error ? e.message : "换风格失败，请稍后重试");
     } finally {
       setRestyling(false);
     }
@@ -313,7 +313,7 @@ export function BlockEditor({
         {/* 换风格草稿条:预览候选版式,采用或丢弃(只动版式,文案图片不变) */}
         {restyleDraft && (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand/10 px-3 py-2 text-xs">
-            <span className="text-text">AI 换风格预览 —— 只动了版式与顺序,文案/图片未改</span>
+            <span className="text-text">AI 换风格预览 —— 只动了版式与顺序，文案/图片未改</span>
             <span className="flex shrink-0 gap-2">
               <Button type="button" size="sm" onClick={acceptRestyle}>
                 采用
@@ -328,7 +328,7 @@ export function BlockEditor({
         <div className="min-h-[440px] overflow-auto rounded-xl border border-border bg-canvas">
           {blocks.length === 0 ? (
             <div className="grid h-full min-h-[440px] place-items-center p-10 text-center text-sm text-text-soft">
-              从左侧区块库点选区块,即可添加到这里实时编辑。
+              从左侧区块库点选区块，即可添加到这里实时编辑。
             </div>
           ) : (
             <div

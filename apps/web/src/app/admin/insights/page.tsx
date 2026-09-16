@@ -104,7 +104,7 @@ export default function InsightsPage() {
     setConnecting(true);
     try {
       setConn(await api.connectInsights());
-      flash("已开始接入,正在向 Google 验证站点", "ok");
+      flash("已开始接入，正在向 Google 验证站点", "ok");
     } catch (e) {
       flash((e as Error).message, "err");
     } finally {

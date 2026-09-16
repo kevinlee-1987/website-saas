@@ -367,13 +367,13 @@ function DnsGuidance({
   // 实践中最常见的卡点:老板找不到域名注册商的密码,域名是五年前代理商买的。
   // 所以给一段能整段转发的文字,而不是指望他自己去操作 DNS 面板。
   const forwardText = [
-    `请为域名 ${domain.hostname} 添加以下 DNS 记录:`,
+    `请为域名 ${domain.hostname} 添加以下 DNS 记录：`,
     "",
     ...records.map(
-      (r, i) => `${i + 1}. 类型:${r.type}\n   主机记录:${r.name}\n   记录值:${r.value}`,
+      (r, i) => `${i + 1}. 类型：${r.type}\n   主机记录：${r.name}\n   记录值：${r.value}`,
     ),
     "",
-    "添加后请回复我。谢谢!",
+    "添加后请回复我。谢谢！",
   ].join("\n");
 
   return (

@@ -8,7 +8,7 @@ import { MarketingPostCard } from './MarketingPostCard';
 
 export const metadata: Metadata = {
   title: '博客 | Site Builder Studio',
-  description: '写给外贸工厂老板的建站与获客笔记:为什么要有自己的网站、AI 建站到底做什么、网站上线后怎么持续带来询盘。',
+  description: '写给外贸工厂老板的建站与获客笔记：为什么要有自己的网站、AI 建站到底做什么、网站上线后怎么持续带来询盘。',
 };
 
 const PAGE_SIZE = 12;
@@ -27,7 +27,7 @@ async function fetchPosts(page: number): Promise<PublicList<PublicPostListItem> 
   try {
     return await api.getPublicPosts({ tenantSlug, page, pageSize: PAGE_SIZE });
   } catch (e) {
-    console.warn('[marketing-blog] 取文章列表失败,渲染空态', e);
+    console.warn('[marketing-blog] 取文章列表失败，渲染空态', e);
     return null;
   }
 }
@@ -41,7 +41,7 @@ function EmptyState({ beyondLastPage }: { beyondLastPage: boolean }) {
       <p className="mt-3 text-sm leading-7 text-text-soft">
         {beyondLastPage
           ? '你翻到的页码超出了文章数量。'
-          : '我们正在整理第一批写给外贸工厂老板的建站与获客笔记,先看看行业案例吧。'}
+          : '我们正在整理第一批写给外贸工厂老板的建站与获客笔记，先看看行业案例吧。'}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         {beyondLastPage ? (
@@ -76,7 +76,7 @@ export default async function BlogPage({
           写给外贸工厂老板的建站与获客笔记
         </h1>
         <p className="mt-4 max-w-2xl leading-7 text-text-soft">
-          不讲概念,只讲一个工厂网站从做出来到持续带来询盘,中间每一步具体要做什么。
+          不讲概念，只讲一个工厂网站从做出来到持续带来询盘，中间每一步具体要做什么。
         </p>
 
         <div className="mt-10">

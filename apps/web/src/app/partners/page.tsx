@@ -25,8 +25,8 @@ const PRODUCT = "Site Builder Studio";
 //
 // 站点 Demo 的地址必须走环境变量,不能写死 "/site"。
 // 原因是前台租户是按 **hostname** 路由的(见 lib/api/public-tenant.ts):
-// 本机 host 是 localhost,会回退到 slug "demo",所以本地点 /site 正常;
-// 但线上营销页跑在平台主域上,/site 的 routing key 就变成平台自己的域名,
+// 本机 host 是 localhost,会回退到 slug "demo",所以本地点 /site 正常；
+// 但线上营销页跑在平台主域上,/site 的 routing key 就变成平台自己的域名，
 // API 拿它去查 ACTIVE Domain 查不到 —— 按钮点下去是坏的,而且只在生产坏。
 // 所以生产必须把这个变量指向 demo 租户自己的域名(如 https://demo.example.com)。
 const DEMO_SITE_URL = process.env.NEXT_PUBLIC_DEMO_SITE_URL?.trim() || "/site";
@@ -262,7 +262,7 @@ function Hero() {
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-text-soft">
             两层白标多租户 × AI 按量计费 —— 一套能转售、能靠 AI
             用量持续赢利的 B2B 建站底座。交付之后站点还会自己找选题、写稿、自查事实、
-            发现异常就提醒,让你卖的不只是一次建站。
+            发现异常就提醒，让你卖的不只是一次建站。
           </p>
         </Rise>
         <Rise delay={200}>
@@ -487,34 +487,34 @@ function GlobalSeo() {
 // 我们做完了"站点自己会运营",外面看到的还是"多租户白标 + 询价表单"。
 //
 // 文案口径按本文件开头那条规矩:只讲已具备的能力,且**说清前提**。
-// 增长四期的外部服务(Search Console / AI provider / Perplexity)都要运营方自己配凭据,
+// 增长四期的外部服务(Search Console / AI provider / Perplexity)都要运营方自己配凭据，
 // 所以措辞是"接上 Search Console 之后",不是"自动同步你的搜索数据" ——
 // 后者会让人以为开箱即用,上线第一天就产生一次失望。
 function Growth() {
   const items = [
     {
       title: "按真实搜索数据选题",
-      desc: "接上 Search Console 之后,从真实排名与点击里找有机会的题目,而不是拍脑袋写。",
+      desc: "接上 Search Console 之后，从真实排名与点击里找有机会的题目，而不是拍脑袋写。",
     },
     {
       title: "写完先自查事实",
-      desc: "文中每条数字和规格都要能在站内找到出处;找不到就退回待审,不会替客户编造参数。",
+      desc: "文中每条数字和规格都要能在站内找到出处；找不到就退回待审，不会替客户编造参数。",
     },
     {
       title: "异常主动提醒",
-      desc: "排名或流量掉了会提醒。按周对比、设绝对量下限、跳过数据回填期,避免小波动天天报警。",
+      desc: "排名或流量掉了会提醒。按周对比、设绝对量下限、跳过数据回填期，避免小波动天天报警。",
     },
     {
       title: "AI 搜索收录追踪",
-      desc: "追踪 AI 问答里有没有引用到客户站点。引用、提到、没出现分开记,不合成一个看着好看的比率。",
+      desc: "追踪 AI 问答里有没有引用到客户站点。引用、提到、没出现分开记，不合成一个看着好看的比率。",
     },
   ];
   return (
     <Section id="growth">
       <Heading
         eyebrow="增长自动化"
-        title="交付之后,站点自己会运营"
-        lead="建站只是第一天。真正难卖的是第二年 —— 客户凭什么继续付费。这套东西是你可以持续转售的价值,不是一次性交付。"
+        title="交付之后，站点自己会运营"
+        lead="建站只是第一天。真正难卖的是第二年 —— 客户凭什么继续付费。这套东西是你可以持续转售的价值，不是一次性交付。"
       />
       <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2">
         {items.map((x, i) => (
@@ -529,11 +529,11 @@ function Growth() {
           </div>
         ))}
       </div>
-      {/* "不编造"是贯穿全系统的一条线,也是这类产品最容易翻车的地方,
+      {/* "不编造"是贯穿全系统的一条线,也是这类产品最容易翻车的地方，
           值得单独说一句 —— 它比任何功能列表都更能回答"AI 写的东西能用吗"。 */}
       <p className="mt-8 max-w-3xl text-sm leading-relaxed text-text-soft">
-        贯穿其中的是同一条底线:<span className="font-medium text-text">不替客户编造事实</span>。
-        AI 生成的内容只能引用站点里已有的产品与参数,行业模板的默认文案里也不会出现「15 年经验」「99% 准时」
+        贯穿其中的是同一条底线：<span className="font-medium text-text">不替客户编造事实</span>。
+        AI 生成的内容只能引用站点里已有的产品与参数，行业模板的默认文案里也不会出现「15 年经验」「99% 准时」
         这类客户没说过的话。你的客户不必先逐字校对一遍才敢发布。
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
@@ -657,7 +657,7 @@ function Pricing() {
     {
       // 入门 ¥99 到企业版 ¥899 是 9 倍跳档,中间空着的结果是大多数人卡在入门档不动 ——
       // 不是他们不需要更多,是下一步太贵、不值得为多两个站点付 9 倍。
-      // 这一档的分界线是"建站模块给全",把"多语言 SEO / AI 向导 / 优先支持"留给企业版,
+      // 这一档的分界线是"建站模块给全",把"多语言 SEO / AI 向导 / 优先支持"留给企业版，
       // 让每一档都有一个说得清的理由,而不是单纯按数量摊。
       name: "标准",
       note: "模块要给全",
@@ -735,7 +735,7 @@ function Pricing() {
           ))}
         </div>
       </div>
-      <p className="mt-4 text-xs text-text-soft/80">* 以上为建议价,最终价格与权益以正式商务为准。</p>
+      <p className="mt-4 text-xs text-text-soft/80">* 以上为建议价，最终价格与权益以正式商务为准。</p>
     </Section>
   );
 }

@@ -79,7 +79,7 @@ export default function BrandsPage() {
   }
 
   async function remove(b: BrandDto) {
-    if (!confirm(`删除品牌「${b.name}」?关联产品将解除该品牌(产品本身保留)。`)) return;
+    if (!confirm(`删除品牌「${b.name}」？关联产品将解除该品牌(产品本身保留)。`)) return;
     try {
       await api.deleteBrand(b.id);
       setBrands((bs) => bs.filter((x) => x.id !== b.id));
@@ -95,7 +95,7 @@ export default function BrandsPage() {
         <Toast toast={toast} />
         <PageHeader
           title="品牌"
-          subtitle="管理产品品牌,产品可关联品牌并按品牌筛选。"
+          subtitle="管理产品品牌，产品可关联品牌并按品牌筛选。"
           actions={<Button onClick={openCreate}>+ 新建品牌</Button>}
         />
 
@@ -104,7 +104,7 @@ export default function BrandsPage() {
         ) : brands.length === 0 ? (
           <EmptyState
             title="还没有品牌"
-            hint="创建品牌后,可在产品编辑里关联,并在列表按品牌筛选。"
+            hint="创建品牌后，可在产品编辑里关联，并在列表按品牌筛选。"
             action={<Button onClick={openCreate}>+ 新建品牌</Button>}
           />
         ) : (
@@ -174,7 +174,7 @@ export default function BrandsPage() {
               <Input value={draft.slug} placeholder="auto" onChange={(e) => setDraft({ ...draft, slug: e.target.value })} />
             </Field>
           </div>
-          <Field label="Logo" hint="可选;支持本地上传 / URL">
+          <Field label="Logo" hint="可选；支持本地上传 / URL">
             <div className="flex items-center gap-2">
               {draft.logo ? (
                 // eslint-disable-next-line @next/next/no-img-element

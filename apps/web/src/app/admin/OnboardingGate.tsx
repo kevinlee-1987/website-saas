@@ -67,7 +67,7 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
         setBlueprints(bps);
         setSkins(sks);
       })
-      .catch(() => setErr("加载行业模板失败,请刷新重试"));
+      .catch(() => setErr("加载行业模板失败，请刷新重试"));
   }, [needs, blueprints.length]);
 
   function pick(b: Bp) {
@@ -93,7 +93,7 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
       setFinished({ pages: result.pagesCreated, warnings });
       setBusy(false);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "建站失败,请重试");
+      setErr(e instanceof Error ? e.message : "建站失败，请重试");
       setBusy(false);
     }
   }
@@ -177,12 +177,12 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
               onChange={(e) => setBizDesc(e.target.value)}
               rows={2}
               maxLength={400}
-              placeholder="例:宁波的五金厂,做不锈钢紧固件和 CNC 车削件,按图纸生产"
+              placeholder="例：宁波的五金厂，做不锈钢紧固件和 CNC 车削件，按图纸生产"
               className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text outline-none transition-colors placeholder:text-text-soft/60 focus:border-brand"
             />
             <p className="mt-1.5 text-xs text-text-soft">
-              填了的话,我们会把默认页面的文案改写成贴合你业务的版本,并生成一张首屏配图。
-              留空也能直接开始,之后随时能在 AI 建站向导里补。
+              填了的话，我们会把默认页面的文案改写成贴合你业务的版本，并生成一张首屏配图。
+              留空也能直接开始，之后随时能在 AI 建站向导里补。
               个性化会使用 AI 额度；失败时会保留已创建的模板草稿并显示提示。
             </p>
           </div>

@@ -27,7 +27,7 @@ describe('行业案例保留营销站导航', () => {
     ['画廊页', () => <IndustryGallery />],
     ['案例详情页', () => <ShowcaseViewer demo={INDUSTRIES[0]} page="" style="signature" phone={false} />],
     ['参考此风格生成页', () => <ShowcaseStart demo={INDUSTRIES[0]} style="signature" />],
-  ])('%s 能直接去定价/博客/帮助/注册,也能回首页', (_label, renderNode) => {
+  ])('%s 能直接去定价/博客/帮助/注册，也能回首页', (_label, renderNode) => {
     render(renderNode());
     const nav = screen.getByRole('navigation', { name: '主导航' });
     for (const href of ['/showcase', '/pricing', '/blog', '/help']) {

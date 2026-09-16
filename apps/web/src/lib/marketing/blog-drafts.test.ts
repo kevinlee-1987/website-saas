@@ -87,7 +87,7 @@ describe("营销博客初稿", () => {
     }
   });
 
-  it("slug 不重复(导入脚本按 slug 幂等,重名会被静默跳过)", () => {
+  it("slug 不重复(导入脚本按 slug 幂等，重名会被静默跳过)", () => {
     const slugs = drafts().map(({ text }) => /slug:\s*(\S+)/.exec(text)?.[1]);
     expect(new Set(slugs).size).toBe(slugs.length);
   });

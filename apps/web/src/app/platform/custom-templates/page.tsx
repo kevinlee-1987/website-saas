@@ -114,13 +114,13 @@ export default function PlatformCustomTemplatesPage() {
 
       <PageHeader
         title="自定义模板库"
-        subtitle="整页 HTML/CSS 模板，建一份可 assign 给多个租户(仿站量产)。模板只存标记 + data-sb-* 插槽,零租户数据;写入服务端消毒 + 无 JS + 严格 CSP。"
+        subtitle="整页 HTML/CSS 模板，建一份可 assign 给多个租户(仿站量产)。模板只存标记 + data-sb-* 插槽，零租户数据；写入服务端消毒 + 无 JS + 严格 CSP。"
         actions={<Button onClick={openCreate}>+ 新建模板</Button>}
       />
 
       <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-        动态内容用空 div 占位:<code>&lt;div data-sb-block=&quot;productGrid&quot; data-sb-props=&#39;{"{"}&quot;limit&quot;:8{"}"}&#39;&gt;&lt;/div&gt;</code>
-        (渲染时按消费方租户注入,每页 ≤20 个)。未发布的模板不可被租户绑定。
+        动态内容用空 div 占位：<code>&lt;div data-sb-block=&quot;productGrid&quot; data-sb-props=&#39;{"{"}&quot;limit&quot;:8{"}"}&#39;&gt;&lt;/div&gt;</code>
+        (渲染时按消费方租户注入，每页 ≤20 个)。未发布的模板不可被租户绑定。
       </div>
 
       {loading ? (
@@ -135,7 +135,7 @@ export default function PlatformCustomTemplatesPage() {
       ) : templates.length === 0 ? (
         <EmptyState
           title="还没有自定义模板"
-          hint="新建一份整页 HTML/CSS 模板,发布后即可在租户页编辑器中绑定。"
+          hint="新建一份整页 HTML/CSS 模板，发布后即可在租户页编辑器中绑定。"
           action={<Button onClick={openCreate}>+ 新建模板</Button>}
         />
       ) : (

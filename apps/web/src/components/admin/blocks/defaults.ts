@@ -15,11 +15,11 @@ const DEFAULTS: Record<BlockType, Record<string, unknown>> = {
   blogList: { heading: "最新文章", limit: 6 },
   testimonials: {
     heading: "客户评价",
-    items: [{ quote: "合作非常顺畅,品质稳定。", author: "客户名", role: "" }],
+    items: [{ quote: "合作非常顺畅，品质稳定。", author: "客户名", role: "" }],
   },
   faq: {
     heading: "常见问题",
-    items: [{ q: "起订量是多少?", a: "" }],
+    items: [{ q: "起订量是多少？", a: "" }],
   },
   pricing: {
     heading: "价格方案",

@@ -31,7 +31,7 @@ import {
   safeHref,
 } from "./types";
 
-describe("区块强制转换层:脏输入不进渲染", () => {
+describe("区块强制转换层：脏输入不进渲染", () => {
   it("缺字段的 hero 也能得到可渲染的形状", () => {
     const p = asHero({});
     expect(typeof p.heading).toBe("string");
@@ -40,7 +40,7 @@ describe("区块强制转换层:脏输入不进渲染", () => {
     expect(document.body).toBeTruthy();
   });
 
-  it("列表型字段收到非数组时退化为空列表,而不是抛错", () => {
+  it("列表型字段收到非数组时退化为空列表，而不是抛错", () => {
     expect(asFeatures({ items: "not-an-array" }).items).toEqual([]);
     expect(asFaq({ items: { a: 1 } }).items).toEqual([]);
     expect(asLogoWall({ logos: null }).logos).toEqual([]);
@@ -152,7 +152,7 @@ describe("logoWall 的 heading(契约同源化修复的回归)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("logo 的外链经 safeHref 过滤,危险协议不落到 href", () => {
+  it("logo 的外链经 safeHref 过滤，危险协议不落到 href", () => {
     render(
       <LogoWallBlock
         {...asLogoWall({

@@ -19,7 +19,7 @@ describe("tokensToCssVars — 颜色白名单", () => {
     expect(out["--brand"]).toBe("255 0 0");
   });
 
-  it("非 hex 的恶意串 → 丢弃并回退默认,绝不写入原文", () => {
+  it("非 hex 的恶意串 → 丢弃并回退默认，绝不写入原文", () => {
     const evil = "red; } body { display:none } .x{color:red";
     const out = tokensToCssVars({ primary: evil, bg: "javascript:alert(1)" });
     // 回退到默认 cobalt,而非注入原文
@@ -45,7 +45,7 @@ describe("tokensToCssVars — 颜色白名单", () => {
 });
 
 describe("tokensToCssVars — 字体/密度枚举", () => {
-  it("合法 FontId → 固定字体栈(引用 next/font 变量,非原文)", () => {
+  it("合法 FontId → 固定字体栈(引用 next/font 变量，非原文)", () => {
     const out = tokensToCssVars({ fontHead: "playfair", fontBody: "inter" });
     expect(out["--site-font-head"]).toContain("var(--font-playfair");
     expect(out["--site-font-head"]).toContain("serif");
@@ -57,7 +57,7 @@ describe("tokensToCssVars — 字体/密度枚举", () => {
     expect(out["--site-font-head"]).toBeUndefined();
   });
 
-  it("typeScale / spacing 仅接受枚举,非法丢弃", () => {
+  it("typeScale / spacing 仅接受枚举，非法丢弃", () => {
     expect(tokensToCssVars({ typeScale: "relaxed" })["--site-type-scale"]).toBe("1.12");
     expect(tokensToCssVars({ typeScale: "huge" })["--site-type-scale"]).toBeUndefined();
     expect(tokensToCssVars({ spacing: "roomy" })["--site-space"]).toBe("1.2");
@@ -72,7 +72,7 @@ describe("tokensToCssVars — 圆角夹取", () => {
     expect(tokensToCssVars({ radius: 12.6 })["--site-r-md"]).toBe("13px");
   });
 
-  it("数字字符串接受;非数字丢弃(不产出圆角变量)", () => {
+  it("数字字符串接受；非数字丢弃(不产出圆角变量)", () => {
     expect(tokensToCssVars({ radius: "10" })["--site-r-md"]).toBe("10px");
     const bad = tokensToCssVars({ radius: "abc" as unknown as number });
     expect(bad["--site-r-md"]).toBeUndefined();

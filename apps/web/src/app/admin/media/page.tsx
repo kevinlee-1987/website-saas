@@ -153,7 +153,7 @@ export default function MediaPage() {
                     <p className="text-xs text-text-soft">转码中…（稍后刷新可见多档尺寸）</p>
                   )}
                   {m.derivativeStatus === "FAILED" && (
-                    <p className="text-xs text-red-500 dark:text-red-400">转码失败,前台将使用原图</p>
+                    <p className="text-xs text-red-500 dark:text-red-400">转码失败，前台将使用原图</p>
                   )}
                   <Input
                     value={altDrafts[m.id] ?? m.alt ?? ""}

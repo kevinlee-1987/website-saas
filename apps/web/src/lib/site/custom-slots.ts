@@ -155,7 +155,7 @@ function renderField(f: FormFieldDef): string {
   return `<label class="sb-form-field" for="${id}"><span class="sb-form-label">${label}${f.required ? " *" : ""}</span>${control}</label>`;
 }
 
-// contactForm / quoteForm 插槽:渲染原生 <form>(POST 到 web route handler → PRG)。
+// contactForm / quoteForm 插槽：渲染原生 <form>(POST 到 web route handler → PRG)。
 // 无 JS;经 ?sb_sent/?sb_err 显示成功/失败态。props.formSlug 指定后台哪个表单。
 async function renderContactForm(
   ctx: SlotContext,
@@ -164,7 +164,7 @@ async function renderContactForm(
   const formSlug = typeof props.formSlug === "string" ? props.formSlug.trim() : "";
   if (!formSlug) return "";
   if (ctx.sent === formSlug) {
-    return `<section class="sb-slot sb-form">${headingHtml(props)}<div class="sb-form-ok">✓ 提交成功,我们会尽快与你联系。</div></section>`;
+    return `<section class="sb-slot sb-form">${headingHtml(props)}<div class="sb-form-ok">✓ 提交成功，我们会尽快与你联系。</div></section>`;
   }
   let form;
   try {
@@ -174,7 +174,7 @@ async function renderContactForm(
   }
   const errBanner =
     ctx.err === formSlug
-      ? `<div class="sb-form-err">✗ 提交失败,请检查必填项后重试。</div>`
+      ? `<div class="sb-form-err">✗ 提交失败，请检查必填项后重试。</div>`
       : "";
   const fieldsHtml = (form.fields ?? []).map(renderField).join("");
   const submitLabel = escapeHtml(
@@ -199,10 +199,10 @@ async function renderOneSlot(tag: string, ctx: SlotContext): Promise<string> {
     case "blogList":
       return renderBlogList(ctx.tenantSlug, props, ctx.lang);
     case "contactForm":
-    case "quoteForm": // 均为 formSlug 驱动的原生表单(quoteForm=询价用途,同机制)
+    case "quoteForm": // 均为 formSlug 驱动的原生表单(quoteForm=询价用途，同机制)
       return renderContactForm(ctx, props);
     default:
-      return ""; // 未知 → 清空,不报错
+      return ""; // 未知 → 清空，不报错
   }
 }
 

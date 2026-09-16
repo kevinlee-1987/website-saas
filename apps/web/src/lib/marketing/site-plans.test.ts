@@ -28,7 +28,7 @@ describe("SITE_PLANS 与 PLAN_CATALOG 一致", () => {
     }
   });
 
-  it("有限额的档位,卖点里的数字与权益真值一致", () => {
+  it("有限额的档位，卖点里的数字与权益真值一致", () => {
     for (const plan of SITE_PLANS) {
       const e = PLAN_CATALOG[plan.key].entitlements;
       const text = plan.highlights.join("\n");

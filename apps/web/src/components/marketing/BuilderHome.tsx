@@ -35,7 +35,7 @@ export function BuilderHome() {
               ['体验版', '免费，先把站做出来看看 AI 整理得对不对'],
               ['怎么开通', '服务人员人工确认，不绑卡，不会自动扣款']].map(([term, desc]) => (
               <div key={term} className="py-7 sm:px-7 sm:first:pl-0 sm:last:pr-0">
-                <dt className="text-sm font-medium">{term}</dt>
+                <dt className="text-sm font-semibold">{term}</dt>
                 <dd className="mt-2 text-sm leading-6 text-text-soft">{desc}</dd>
               </div>
             ))}
@@ -93,7 +93,7 @@ export function BuilderHome() {
           <p className="mt-10 text-xs text-text-soft">示范品牌和内容用于展示；参考风格生成不等于逐像素复制案例。</p>
         </div>
       </section>
-      <section id="how" className="mx-auto grid max-w-7xl gap-10 px-6 py-20 md:grid-cols-[0.8fr_1.2fr]"><div><p className="text-sm text-text-soft">不需要从空白页面开始</p><h2 className="mt-4 text-3xl font-semibold leading-relaxed">你了解自己的业务，<br />我们帮你整理成网站。</h2><Link href="/help" className="mt-6 inline-block underline underline-offset-4">第一次建站？查看使用帮助</Link></div><ol className="divide-y divide-border">{[['选一个合适的方向','浏览行业案例，选择你喜欢的结构与视觉风格。'],['填上你的业务内容','告诉 AI 你做什么，检查草稿中的文字、图片和联系方式。'],['预览、确认，再发布','先检查电脑和手机效果。内容保存为草稿，发布后访客才能看到。']].map(([title,desc],i)=><li className="flex gap-5 py-6 first:pt-0" key={title}><span className="mt-1 text-sm text-text-soft">0{i+1}</span><div><h3 className="text-xl font-medium">{title}</h3><p className="mt-3 text-base leading-7 text-text-soft">{desc}</p></div></li>)}</ol></section>
-      <section id="contact" className="mx-6 rounded-2xl bg-brand px-6 py-14 text-white sm:mx-auto sm:max-w-7xl sm:px-12"><div className="flex flex-wrap items-center justify-between gap-8"><div><h2 className="text-3xl font-semibold leading-snug">先找到适合你的样子。</h2><p className="mt-4 max-w-xl leading-7 text-white/80">开通采用人工确认。套餐、额度和服务时间确认后再付款，不会自动扣款。</p></div><div className="flex flex-wrap gap-3"><Link href="/signup" className="inline-flex min-h-12 items-center rounded-lg bg-white px-6 font-medium text-brand">免费申请开通 ↗</Link><Link href="/help" className="inline-flex min-h-12 items-center rounded-lg border border-white/40 px-6 font-medium text-white">查看开通方式</Link></div></div></section>
+      <section id="how" className="mx-auto grid max-w-7xl gap-10 px-6 py-20 md:grid-cols-[0.8fr_1.2fr]"><div><p className="text-sm text-text-soft">不需要从空白页面开始</p><h2 className="mt-4 text-3xl font-semibold leading-relaxed">你了解自己的业务，<br />我们帮你整理成网站。</h2><Link href="/help" className="mt-6 inline-block underline underline-offset-4">第一次建站？查看使用帮助</Link></div><ol className="divide-y divide-border">{[['选一个合适的方向','浏览行业案例，选择你喜欢的结构与视觉风格。'],['填上你的业务内容','告诉 AI 你做什么，检查草稿中的文字、图片和联系方式。'],['预览、确认，再发布','先检查电脑和手机效果。内容保存为草稿，发布后访客才能看到。']].map(([title,desc],i)=><li className="flex gap-5 py-6 first:pt-0" key={title}><span className="mt-1 text-sm text-text-soft">0{i+1}</span><div><h3 className="text-xl font-semibold">{title}</h3><p className="mt-3 text-base leading-7 text-text-soft">{desc}</p></div></li>)}</ol></section>
+      <section id="contact" className="mx-6 rounded-2xl bg-brand px-6 py-14 text-white sm:mx-auto sm:max-w-7xl sm:px-12"><div className="flex flex-wrap items-center justify-between gap-8"><div><h2 className="text-3xl font-semibold leading-snug">先找到适合你的样子。</h2><p className="mt-4 max-w-xl leading-7 text-white/80">开通采用人工确认。套餐、额度和服务时间确认后再付款，不会自动扣款。</p></div><div className="flex flex-wrap gap-3"><Link href="/signup" className="inline-flex min-h-12 items-center rounded-lg bg-white px-6 font-semibold text-brand">免费申请开通 ↗</Link><Link href="/help" className="inline-flex min-h-12 items-center rounded-lg border border-white/40 px-6 font-semibold text-white">查看开通方式</Link></div></div></section>
   </MarketingShell>;
 }

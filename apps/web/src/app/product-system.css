@@ -24,6 +24,37 @@ body:has(.product-ui) > [data-ui-overlay] {
   line-height: 1.7;
 }
 .product-ui, .builder-public { background-color: rgb(var(--canvas)); }
+
+/* 营销页整页是浅色的,但 <html> 上还挂着深色模式的画布(配色偏好默认深色),
+   营销站只是盖在上面的一个 div。内容不满一屏、回弹滚动、以及移动端地址栏取色
+   都会露出底下的深蓝。把根元素一起改成营销站的画布,并声明 color-scheme。 */
+:root { --marketing-canvas: 242 243 236; }
+html:has(.builder-public),
+body:has(.builder-public) {
+  background-color: rgb(var(--marketing-canvas));
+  color-scheme: light;
+}
+
+/* ---------- 营销站独有的表面层级 ----------
+   只覆盖 .builder-public,后台 .product-ui 保持原样。
+
+   原来画布 #F7F8F3、副面 #EDF1E9、白卡 #FFF 三者的 CIELAB 明度差只有
+   ΔL* 2.6 / 2.7 —— 低于"能察觉"的门槛,所以白卡浮在页面上没有边界,
+   整页读起来像线框图。这是 2026-09-16 审查里"像 demo"的第二类原因。
+   (别用 WCAG 对比度判断浅色相邻面:比值在亮端会压缩,
+    1.07 和 1.13 看着差不多,实际一个看不见一个看得见。用 ΔL*。)
+
+   下面这组把 ΔL* 提到 4.4 / 3.8,白卡和副面都能读出边界,页面仍然是浅色。
+   色相不动 —— 深绿品牌色是已锁定的决定。 */
+.builder-public {
+  --canvas: var(--marketing-canvas);
+  --surface-2: 230 233 219;
+  --border: 198 205 185;
+  --text: 27 38 32;
+  --text-soft: 84 97 89;
+  /* 阴影染上背景的色相,不用纯黑 —— 纯黑阴影在暖色底上会发灰。 */
+  --ui-shadow: 0 1px 2px rgb(30 48 36 / .05), 0 10px 30px -18px rgb(30 48 36 / .22);
+}
 /* Restore the pre-existing site surface ramp at embedded preview boundaries.
    Inline tenant theme variables still take precedence. */
 :is(.product-ui, body:has(.product-ui) > [data-ui-overlay]) [data-skin-root] {

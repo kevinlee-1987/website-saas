@@ -69,7 +69,7 @@ function PlanCard({ plan }: { plan: SitePlanTier }) {
       }
     >
       {recommended ? (
-        <span className="absolute -top-3 left-7 rounded-full bg-brand px-3 py-1 text-xs font-medium text-white">最受欢迎</span>
+        <span className="absolute -top-3 left-7 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">最受欢迎</span>
       ) : null}
       <h2 className="text-xl font-semibold">{plan.name}</h2>
       <p className="mt-2 text-sm leading-6 text-text-soft">{plan.tagline}</p>
@@ -160,7 +160,7 @@ export default function PricingPage() {
           <div className="divide-y divide-border">
             {FAQ.map((item) => (
               <details key={item.q} className="group py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
                   {item.q}
                   <span aria-hidden className="text-text-soft transition group-open:rotate-45">+</span>
                 </summary>
@@ -178,8 +178,8 @@ export default function PricingPage() {
             <p className="mt-4 max-w-xl leading-7 text-white/80">开通采用人工确认。套餐、额度和服务时间确认后再付款，不会自动扣款。</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/signup" className="inline-flex min-h-12 items-center rounded-lg bg-white px-6 font-medium text-brand">免费申请开通 ↗</Link>
-            <Link href="/help" className="inline-flex min-h-12 items-center rounded-lg border border-white/40 px-6 font-medium text-white">查看开通方式</Link>
+            <Link href="/signup" className="inline-flex min-h-12 items-center rounded-lg bg-white px-6 font-semibold text-brand">免费申请开通 ↗</Link>
+            <Link href="/help" className="inline-flex min-h-12 items-center rounded-lg border border-white/40 px-6 font-semibold text-white">查看开通方式</Link>
           </div>
         </div>
       </section>

@@ -11,9 +11,15 @@
   font-family: var(--font-sans);
 }
 .builder-public :is(h1,h2,h3) { text-wrap: balance; }
+/* 中文字重的现实:Windows 上中文落到微软雅黑,只有 Light / Regular / Bold 三档。
+   实测同一个字的墨量,400 与 500 完全相同、600 与 700 完全相同 ——
+   也就是说 font-medium 在中文里等于不加粗,font-semibold 直接变成全粗。
+   (Mac 的苹方有 6 档,所以两边看到的层次本来就不一样。)
+   结论:中文界面不要指望 500 做层次,该强调就用 600(=粗),其余一律 400,
+   层次靠字号、颜色和间距拉开。改这里的字重前先想清楚它在 Windows 上会落到哪一档。 */
 .builder-public :is(a,button,input,select):focus-visible,
 .showcase-controls :is(a,button,input,select):focus-visible {
-  outline: 3px solid #38745b;
+  outline: 3px solid rgb(var(--brand));
   outline-offset: 4px;
 }
 .public-button, .public-button-secondary {
@@ -25,12 +31,16 @@
   border-radius: 8px;
   padding: 10px 20px;
   font-size: 14px;
-  font-weight: 500;
+  /* 600 而不是 500:中文在 Windows 上 500 等同于正文字重,按钮会读起来像一句话。
+     600 在那边落到粗体,是这三档里唯一能让 CTA 站出来的选择。 */
+  font-weight: 600;
 }
+/* hover 从品牌色推导,不再写死 #173b31 / #edf1e9 ——
+   写死的十六进制会在换品牌色时被落下,页面上出现两种绿。 */
 .public-button { background: rgb(var(--brand)); color: rgb(var(--brand-fg)); }
-.public-button:hover { background: #173b31; }
+.public-button:hover { background: color-mix(in srgb, rgb(var(--brand)) 82%, #000); }
 .public-button-secondary { border: 1px solid rgb(var(--border)); background: rgb(var(--surface)); color: rgb(var(--text)); }
-.public-button-secondary:hover { background: #edf1e9; }
+.public-button-secondary:hover { background: rgb(var(--surface-2)); }
 .showcase-controls { color-scheme: light; }
 .showcase-controls select { background: white; color: #202c26; }
 

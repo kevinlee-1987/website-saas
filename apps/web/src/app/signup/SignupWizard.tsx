@@ -134,7 +134,7 @@ export function SignupWizard() {
     return (
       <div className="space-y-6 rounded-2xl border border-border bg-surface p-6 sm:p-10" role="status">
         <p className="text-sm font-medium text-brand">开通申请</p>
-        <h1 className="text-3xl font-semibold leading-snug sm:text-4xl">申请已收到</h1>
+        <h2 className="text-3xl font-semibold leading-snug sm:text-4xl">申请已收到</h2>
         <p className="text-sm text-text-soft">
           申请号 <span className="font-mono text-text">{receiptId}</span>
         </p>
@@ -150,14 +150,12 @@ export function SignupWizard() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <p className="mb-3 text-sm font-medium text-brand">免费申请开通</p>
-        <h1 className="text-3xl font-semibold leading-snug sm:text-4xl">三步告诉我们你的业务</h1>
-        <p className="mt-4 max-w-xl text-sm leading-7 text-text-soft">
-          填完后由服务人员联系确认，不需要现在付款。已有账号？
-          <Link href="/login" className="underline underline-offset-2">直接登录</Link>
-        </p>
-      </div>
+      {/* 标题与说明已移到 page.tsx —— 那里是服务端渲染的,爬虫能看到。
+          这里只留「已有账号」这条,它对已登录用户才有意义。 */}
+      <p className="text-sm leading-7 text-text-soft">
+        已有账号？
+        <Link href="/login" className="underline underline-offset-2">直接登录</Link>
+      </p>
 
       <ol className="flex flex-wrap gap-2 text-sm" aria-label="申请步骤">
         {STEPS.map((label, i) => {

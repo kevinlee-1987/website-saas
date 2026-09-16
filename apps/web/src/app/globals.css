@@ -42,13 +42,14 @@
 .public-button-secondary { border: 1px solid rgb(var(--border)); background: rgb(var(--surface)); color: rgb(var(--text)); }
 .public-button-secondary:hover { background: rgb(var(--surface-2)); }
 /* 触屏上导航与页脚的文字链只有 20px 高,手指点不准(实测 390px 手机上
-   「定价」的可点区域是 28×20px)。这里只放大命中区域,不改版面:
-   用 inline-flex 撑到 44px,行距靠父级的 gap-y 吸收。 */
+   「定价」的可点区域是 28×20px)。用上下内边距把命中区域撑到 44px,
+   显示类型(inline-flex)写在组件的 className 里,这里只管高度。
+   **不要在这里写 display**:导航项靠 Tailwind 的 `hidden sm:*` 做响应式,
+   这条规则的优先级高于 `.hidden`,写了 display 会把小屏该藏的导航项重新显示出来,
+   而且挤成两行。踩过一次。 */
 @media (pointer: coarse) {
   .builder-public nav a,
   .builder-public footer a {
-    display: inline-flex;
-    align-items: center;
     min-height: 44px;
   }
 }

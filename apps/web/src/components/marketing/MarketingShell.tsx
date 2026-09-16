@@ -17,17 +17,28 @@ export function MarketingHeader() {
         <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-white">S</span>
         Site Builder <span className="hidden font-normal text-text-soft sm:inline">/ 网站工作室</span>
       </Link>
+      {/* 响应式显隐用 `hidden sm:inline-flex` 而不是 `hidden sm:block`:
+          触屏上要把命中区域撑到 44px,那需要一个 flex 盒子。
+          若改用 CSS 规则统一设 display,优先级会盖过 `.hidden`,
+          小屏该藏的导航项会重新冒出来并挤成两行(踩过一次)。
+          所以显示类型写在这里,高度交给 globals.css 的 pointer: coarse。 */}
       <nav aria-label="主导航" className="flex items-center gap-5 text-sm">
         {NAV.map((item) => (
           <Link
             key={item.href}
             href={item.href}
-            className={item.hide === 'sm' ? 'hidden sm:block' : item.hide === 'md' ? 'hidden md:block' : undefined}
+            className={
+              item.hide === 'sm'
+                ? 'hidden items-center sm:inline-flex'
+                : item.hide === 'md'
+                  ? 'hidden items-center md:inline-flex'
+                  : 'inline-flex items-center'
+            }
           >
             {item.label}
           </Link>
         ))}
-        <Link href="/login" className="hidden sm:block">登录</Link>
+        <Link href="/login" className="hidden items-center sm:inline-flex">登录</Link>
         <Link href="/signup" className="public-button-secondary">免费申请开通</Link>
       </nav>
     </header>
@@ -42,14 +53,14 @@ export function MarketingFooter() {
           又没有汉堡菜单,实测 390px 手机上「登录」在全站任何地方都点不到 ——
           老客户在手机上进不去后台。页脚是这两个入口在小屏的唯一归宿。 */}
       <div className="flex flex-wrap gap-x-6 gap-y-1">
-        <Link href="/showcase">行业案例</Link>
-        <Link href="/pricing">定价</Link>
-        <Link href="/blog">博客</Link>
-        <Link href="/partners">服务商与白标合作</Link>
-        <Link href="/help">帮助与联系</Link>
-        <Link href="/login">登录</Link>
-        <Link href="/legal/terms">服务条款</Link>
-        <Link href="/legal/privacy">隐私政策</Link>
+        <Link href="/showcase" className="inline-flex items-center">行业案例</Link>
+        <Link href="/pricing" className="inline-flex items-center">定价</Link>
+        <Link href="/blog" className="inline-flex items-center">博客</Link>
+        <Link href="/partners" className="inline-flex items-center">服务商与白标合作</Link>
+        <Link href="/help" className="inline-flex items-center">帮助与联系</Link>
+        <Link href="/login" className="inline-flex items-center">登录</Link>
+        <Link href="/legal/terms" className="inline-flex items-center">服务条款</Link>
+        <Link href="/legal/privacy" className="inline-flex items-center">隐私政策</Link>
       </div>
     </footer>
   );

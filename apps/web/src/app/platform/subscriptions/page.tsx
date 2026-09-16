@@ -9,7 +9,7 @@ import { EmptyState, PageHeader, Spinner } from "@/components/admin/PageHeader";
 import { ManualBillingPanel } from "@/components/admin/ManualBillingPanel";
 
 const STATUSES: SubscriptionStatus[] = ["TRIALING", "ACTIVE", "PAST_DUE", "SUSPENDED", "CANCELED", "EXPIRED"];
-const PLANS: TenantPlan[] = ["free", "pro", "enterprise"];
+const PLANS: TenantPlan[] = ["free", "starter", "pro", "enterprise"];
 
 function mutationKey(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto

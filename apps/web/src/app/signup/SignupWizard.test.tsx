@@ -116,7 +116,9 @@ describe("SignupWizard", () => {
       SITE_PLANS.map((p) => p.refPriceRmbMonthly).filter((n): n is number => n != null && n > 0).map(String),
     );
     const text = document.body.textContent ?? "";
-    for (const m of text.matchAll(/¥\s*(\d+)/g)) expect(allowed.has(m[1])).toBe(true);
+    // 参考价带一位小数(¥19.9):正则必须吃掉小数部分,否则 ¥19.9 被读成 "19",
+    // 在 allowed 里找不到,报成"页面上有未授权价格"——实际页面完全正确。
+    for (const m of text.matchAll(/¥\s*(\d+(?:\.\d+)?)/g)) expect(allowed.has(m[1])).toBe(true);
     expect(text).not.toMatch(/\$\s?\d/);
     expect(planPriceLabel(null)).toBe("面议");
     expect(planPriceLabel(0)).toBe("免费");

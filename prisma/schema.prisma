@@ -44,7 +44,7 @@ model Tenant {
   slug         String       @unique // 子域名: {slug}.yourdomain.com
   name         String
   status       TenantStatus @default(TRIAL)
-  plan         String       @default("free") // free/pro/enterprise
+  plan         String       @default("free") // free/starter/pro/enterprise(存字符串不是枚举,加档位无需迁移)
   contactName  String? // 联系人(销售/客服记录)
   contactPhone String? // 手机号
   contactEmail String? // 联系邮箱(可与 OWNER 邮箱不同)

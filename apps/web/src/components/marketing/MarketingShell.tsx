@@ -42,7 +42,6 @@ export function MarketingFooter() {
         <Link href="/pricing">定价</Link>
         <Link href="/blog">博客</Link>
         <Link href="/partners">服务商与白标合作</Link>
-        <Link href="/showcase/credits">素材来源</Link>
         <Link href="/help">帮助与联系</Link>
         <Link href="/legal/terms">服务条款</Link>
         <Link href="/legal/privacy">隐私政策</Link>

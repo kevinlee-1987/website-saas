@@ -11,6 +11,23 @@ describe("SITE_PLANS 与 PLAN_CATALOG 一致", () => {
     for (const plan of SITE_PLANS) expect(PLAN_CATALOG[plan.key]).toBeTruthy();
   });
 
+  // 加了档位却忘了挂到营销站,页面会静默少一张卡;反过来同理。
+  it("每个真实套餐 key 都有对外档位", () => {
+    expect(SITE_PLANS.map((p) => p.key).sort()).toEqual(Object.keys(PLAN_CATALOG).sort());
+  });
+
+  // 档位必须是单调递增的阶梯,否则"升级"没有意义(限额 -1 = 不限,排在最后)。
+  it("限额随档位单调不降", () => {
+    const rank = (v: number) => (v === -1 ? Number.POSITIVE_INFINITY : v);
+    const keys = ["members", "customDomains", "products", "pages", "forms"] as const;
+    for (const key of keys) {
+      const values = SITE_PLANS.map((p) => rank(PLAN_CATALOG[p.key].entitlements[key]));
+      for (let i = 1; i < values.length; i += 1) {
+        expect(values[i]).toBeGreaterThanOrEqual(values[i - 1]);
+      }
+    }
+  });
+
   it("有限额的档位,卖点里的数字与权益真值一致", () => {
     for (const plan of SITE_PLANS) {
       const e = PLAN_CATALOG[plan.key].entitlements;
@@ -50,8 +67,9 @@ describe("SITE_PLANS 与 PLAN_CATALOG 一致", () => {
       const expected = (usdCents / 100) * CNY_PER_USD;
       expect(Math.abs(rmb - expected) / expected).toBeLessThan(0.05);
     }
-    // 专业版档位 = 内部结算 USD 99/月,对外 ¥699(Kevin 2026-09-16 敲定)。
-    expect(planMonthlyPriceUsdCents("pro")).toBe(9900);
-    expect(SITE_PLANS.find((p) => p.key === "pro")?.refPriceRmbMonthly).toBe(699);
+    // 四档对外月价(Kevin 2026-09-16 第二次拍板):0 / 19.9 / 39.9 / 99.9。
+    // 写死在这里是为了"改价必须是一次有意识的改动" —— 顺手动 SITE_PLANS 会直接红。
+    const rmbByKey = Object.fromEntries(SITE_PLANS.map((p) => [p.key, p.refPriceRmbMonthly]));
+    expect(rmbByKey).toEqual({ free: 0, starter: 19.9, pro: 39.9, enterprise: 99.9 });
   });
 });

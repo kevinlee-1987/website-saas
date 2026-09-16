@@ -121,7 +121,7 @@ export interface TenantContext {
 
 // ---------- 平台层:租户管理 (PlatformAdmin 调用) ----------
 // 套餐枚举(线下销售开通,套餐决定档位/权益;值可后续扩展)
-export const TENANT_PLANS = ['free', 'pro', 'enterprise'] as const;
+export const TENANT_PLANS = ['free', 'starter', 'pro', 'enterprise'] as const;
 export type TenantPlan = (typeof TENANT_PLANS)[number];
 
 export interface CreateTenantDto {

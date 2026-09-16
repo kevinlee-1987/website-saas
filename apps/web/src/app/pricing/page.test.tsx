@@ -43,7 +43,11 @@ describe("marketing pricing page", () => {
       ...SITE_PLANS.flatMap((plan) => (plan.refPriceRmbMonthly === null ? [] : [plan.refPriceRmbMonthly])),
       ...MANUAL_CREDIT_PACKAGES.map((pack) => pack.refPriceRmb),
     ]);
-    const amounts = Array.from(text.matchAll(/¥([\d,]+)/g)).map((match) => Number(match[1].replace(/,/g, "")));
+    // 参考价带一位小数(¥19.9),正则必须吃掉小数部分 —— 只匹配整数会把 19.9 读成 19,
+    // 然后拿 19 去比对 allowed 里的 19.9,报出一个根本不存在的"页面上有未授权价格"。
+    const amounts = Array.from(text.matchAll(/¥([\d,]+(?:\.\d+)?)/g)).map((match) =>
+      Number(match[1].replace(/,/g, "")),
+    );
     expect(amounts.length).toBeGreaterThan(0);
     for (const amount of amounts) {
       expect(allowed.has(amount)).toBe(true);

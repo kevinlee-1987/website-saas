@@ -715,8 +715,9 @@ let staff: PlatformAdminDto[] = loadStaff();
 let resellers: ResellerDto[] = [];
 const mockPlans: PlanDefinitionDto[] = [
   { key: "free", name: "Free", currency: "USD", monthlyPriceCents: 0, entitlements: { members: 1, customDomains: 0, products: 25, pages: 10, forms: 1, publicAi: false } },
-  { key: "pro", name: "Pro", currency: "USD", monthlyPriceCents: 9900, entitlements: { members: 10, customDomains: 3, products: 1000, pages: 100, forms: 20, publicAi: true } },
-  { key: "enterprise", name: "Enterprise", currency: "USD", monthlyPriceCents: null, entitlements: { members: -1, customDomains: -1, products: -1, pages: -1, forms: -1, publicAi: true } },
+  { key: "starter", name: "Starter", currency: "USD", monthlyPriceCents: 280, entitlements: { members: 3, customDomains: 1, products: 200, pages: 30, forms: 5, publicAi: false } },
+  { key: "pro", name: "Pro", currency: "USD", monthlyPriceCents: 562, entitlements: { members: 10, customDomains: 3, products: 1000, pages: 100, forms: 20, publicAi: true } },
+  { key: "enterprise", name: "Enterprise", currency: "USD", monthlyPriceCents: 1407, entitlements: { members: -1, customDomains: -1, products: -1, pages: -1, forms: -1, publicAi: true } },
 ];
 const mockSubscriptionState = new Map<string, { status: SubscriptionDto["status"]; version: number }>();
 

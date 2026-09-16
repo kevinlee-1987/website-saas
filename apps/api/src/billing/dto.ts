@@ -2,7 +2,7 @@ import { IsIn, IsOptional, IsString, MinLength, MaxLength, IsInt, Min, Max, IsIS
 import { Type } from 'class-transformer';
 import type { SubscriptionStatus, TenantPlan } from '../common/contract.types';
 
-const PLANS: TenantPlan[] = ['free', 'pro', 'enterprise'];
+const PLANS: TenantPlan[] = ['free', 'starter', 'pro', 'enterprise'];
 const STATUSES: SubscriptionStatus[] = [
   'TRIALING',
   'ACTIVE',

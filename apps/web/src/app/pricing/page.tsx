@@ -9,10 +9,12 @@ import { MarketingShell } from '@/components/marketing/MarketingShell';
 
 export const metadata: Metadata = {
   title: '定价',
-  description: '体验版免费,专业版按月参考价,企业版面议。开通采用人工确认,不绑卡,不会自动扣款;AI 生成按额度扣减,额度按资源包购买。',
+  description: '四档套餐:体验版免费,入门/专业/企业按月参考价。开通采用人工确认,不绑卡,不会自动扣款;AI 生成按额度扣减,额度按资源包购买。',
 };
 
-const RMB = (n: number) => `¥${n.toLocaleString('en-US')}`;
+// 参考价带小数(¥19.9),不能按整数格式化 —— 否则 19.9 会被显示成 19。
+const RMB = (n: number) =>
+  `¥${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 // 对比表行:每个数字都从 PLAN_CATALOG 取,页面不手抄限额。
 const COMPARE_ROWS: { label: string; key: keyof EntitlementSnapshot }[] = [
@@ -32,10 +34,10 @@ function entitlementText(value: number | boolean) {
 
 const FAQ: { q: string; a: string }[] = [
   { q: '需要绑卡吗?', a: '不需要。开通由服务人员人工确认,套餐和金额确认后再付款,系统不会自动扣款。' },
-  { q: '体验版能用多久?', a: '体验版的服务期由服务人员在开通时确认。之后升级到专业版或企业版,站点内容、产品和页面都会保留,不会丢数据。' },
+  { q: '体验版能用多久?', a: '体验版的服务期由服务人员在开通时确认。之后升级到入门版、专业版或企业版,站点内容、产品和页面都会保留,不会丢数据。' },
   { q: 'AI 额度怎么算?', a: 'AI 生成按调用消耗额度,失败的调用不计费。额度按资源包购买,由服务人员开通后计入账户。' },
   { q: '怎么升级套餐?', a: '联系服务人员说明目标套餐,确认报价后付款,当月按约定处理开通。' },
-  { q: '企业版包含什么?', a: '成员、产品、页面、域名不限量,配备专属服务人员协助开通,并支持经销商后台与白标合作,按需求报价。' },
+  { q: '企业版包含什么?', a: '成员、产品、页面、域名不限量,配备专属服务人员协助开通,并支持经销商后台与白标合作。' },
   { q: '以后能在线支付吗?', a: '目前采用人工收款。在线支付在规划中,暂不承诺上线时间。' },
 ];
 
@@ -97,7 +99,7 @@ export default function PricingPage() {
       </section>
 
       <section aria-label="套餐" className="mx-auto max-w-7xl px-6 pb-16">
-        <div className="grid gap-6 pt-3 md:grid-cols-3">
+        <div className="grid gap-6 pt-3 sm:grid-cols-2 xl:grid-cols-4">
           {SITE_PLANS.map((plan) => (
             <PlanCard key={plan.key} plan={plan} />
           ))}
@@ -106,7 +108,7 @@ export default function PricingPage() {
 
       <section aria-label="套餐对比" className="border-y border-border bg-white py-16">
         <div className="mx-auto max-w-7xl px-6">
-          <h2 className="text-3xl font-semibold">三档能做什么</h2>
+          <h2 className="text-3xl font-semibold">四档能做什么</h2>
           <p className="mt-3 text-sm text-text-soft">限额与后台实际生效的套餐边界一致。</p>
           <div className="mt-8 overflow-x-auto rounded-2xl border border-border">
             <table className="w-full min-w-[560px] text-left text-sm">

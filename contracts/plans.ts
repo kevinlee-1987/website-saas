@@ -28,11 +28,25 @@ export const PLAN_CATALOG: Record<TenantPlan, PlanDefinition> = {
       publicAi: false,
     },
   },
+  starter: {
+    key: 'starter',
+    name: 'Starter',
+    currency: 'USD',
+    monthlyPriceCents: 280,
+    entitlements: {
+      members: 3,
+      customDomains: 1,
+      products: 200,
+      pages: 30,
+      forms: 5,
+      publicAi: false,
+    },
+  },
   pro: {
     key: 'pro',
     name: 'Pro',
     currency: 'USD',
-    monthlyPriceCents: 9900,
+    monthlyPriceCents: 562,
     entitlements: {
       members: 10,
       customDomains: 3,
@@ -46,7 +60,7 @@ export const PLAN_CATALOG: Record<TenantPlan, PlanDefinition> = {
     key: 'enterprise',
     name: 'Enterprise',
     currency: 'USD',
-    monthlyPriceCents: null,
+    monthlyPriceCents: 1407,
     entitlements: {
       members: -1,
       customDomains: -1,

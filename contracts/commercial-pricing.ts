@@ -9,15 +9,18 @@ export const MANUAL_CREDIT_PACKAGES = [
 ] as const;
 
 // ---------- 对外套餐(营销站 /pricing 与 /signup 共用) ----------
-// 定价档位已敲定(Kevin 2026-09-16):专业版 = 内部结算口径 USD 99/月。
+// 定价档位(Kevin 2026-09-16 第二次拍板):四档 —— 体验 ¥0 / 入门 ¥19.9 / 专业 ¥39.9 / 企业 ¥99.9(每月)。
 // **展示币种是人民币** —— 主要受众在中国地区,营销站一律标 ¥,不出现美元。
 //
 // 于是这里确实存在两个数字:内部结算的 `PLAN_CATALOG.monthlyPriceCents`(USD 分)与对外展示的
 // `refPriceRmbMonthly`(¥/月)。不把人民币价写成"美元 × 汇率"自动算出来,是因为营销价要落在
-// ¥699 这种心理价位上,而汇率换算给的是 ¥702.9 —— 自动取整规则解释不清,不如把定价直接写明。
-// 代价用一条测试兜住:`apps/web/src/lib/marketing/site-plans.test.ts` 断言人民币价必须落在
-// 美元价按 CNY_PER_USD 换算的 ±5% 内,两个数字漂到不同量级会直接红。
+// ¥19.9/¥39.9/¥99.9 这种心理价位上,而汇率换算给的是带零头的数 —— 自动取整规则解释不清,
+// 不如把定价直接写明。代价用一条测试兜住:`apps/web/src/lib/marketing/site-plans.test.ts`
+// 断言人民币价必须落在美元价按 CNY_PER_USD 换算的 ±5% 内,两个数字漂到不同量级会直接红。
 // 汇率变动导致超出区间时,改 refPriceRmbMonthly(或调 CNY_PER_USD),不要去动内部结算口径。
+//
+// 人民币价是**带一位小数**的(19.9 而非 19),渲染与测试都不能假设整数 —— 只匹配 `¥\d+` 的正则
+// 会把 ¥19.9 读成 19,看着像价格对不上。
 //
 // 数据库 / 邮件 / 申请单只存 plan key,不存价格,所以改价没有下游残留。
 
@@ -51,10 +54,19 @@ export const SITE_PLANS: readonly SitePlanTier[] = [
     cta: '免费申请开通',
   },
   {
+    key: 'starter',
+    name: '入门',
+    tagline: '有了自己的域名,可以开始发给客户看。',
+    refPriceRmbMonthly: 19.9,
+    annualDiscount: null,
+    highlights: ['3 个成员协作', '200 个产品、30 个页面、5 个表单', '1 个自定义域名 + HTTPS', '多语言 SEO 与站点地图', 'AI 额度按资源包购买'],
+    cta: '申请开通入门版',
+  },
+  {
     key: 'pro',
     name: '专业',
     tagline: '正式对外接询盘的工厂站。',
-    refPriceRmbMonthly: 699, // ≈ USD 99(内部结算口径),落在 ¥699 心理价位
+    refPriceRmbMonthly: 39.9,
     annualDiscount: null,
     highlights: ['10 个成员协作', '1,000 个产品、100 个页面、20 个表单', '3 个自定义域名 + HTTPS', '前台 AI 客服问答', '搜索数据接入、自动选题写稿、掉量预警', 'AI 额度按资源包购买'],
     recommended: true,
@@ -64,9 +76,9 @@ export const SITE_PLANS: readonly SitePlanTier[] = [
     key: 'enterprise',
     name: '企业',
     tagline: '多站点、多品牌或渠道商白标。',
-    refPriceRmbMonthly: null,
+    refPriceRmbMonthly: 99.9,
     annualDiscount: null,
-    highlights: ['专业版全部功能(含前台 AI 客服问答与增长自动化)', '成员、产品、页面、域名不限量', '专属服务人员与开通协助', '经销商后台与白标合作', '按需求报价'],
-    cta: '联系我们',
+    highlights: ['专业版全部功能(含前台 AI 客服问答与增长自动化)', '成员、产品、页面、域名不限量', '专属服务人员与开通协助', '经销商后台与白标合作'],
+    cta: '申请开通企业版',
   },
 ] as const;

@@ -42,7 +42,57 @@ export function BuilderHome() {
           </dl>
         </div>
       </section>
-      <section id="templates" className="border-y border-border bg-white py-16 sm:py-20"><div className="mx-auto max-w-7xl px-6"><div className="mb-9 flex flex-wrap items-end justify-between gap-5"><div><p className="text-sm text-text-soft">从熟悉的行业开始</p><h2 className="mt-3 text-3xl font-semibold leading-snug">先看成品，再选方向。</h2></div><Link href="/showcase" className="public-button-secondary">浏览全部行业 ↗</Link></div><div className="grid gap-7 md:grid-cols-3">{[INDUSTRIES[0],INDUSTRIES[1],INDUSTRIES[3]].map(d=><Link href={`/showcase/${d.slug}`} key={d.slug} className="group"><div className="overflow-hidden rounded-lg border border-border bg-surface-2 p-3"><img src={`/showcase/screens/${d.slug}.webp`} alt={`${d.label}网站页面截图`} width={1200} height={900} className="aspect-[4/3] w-full object-cover object-top transition-transform motion-safe:group-hover:scale-[1.015]" loading="lazy"/></div><h3 className="mt-5 text-lg font-semibold">{d.label} <span aria-hidden className="float-right">↗</span></h3><p className="mt-2 text-sm leading-7 text-text-soft">{d.description}</p></Link>)}</div><p className="mt-8 text-xs text-text-soft">示范品牌和内容用于展示；参考风格生成不等于逐像素复制案例。</p></div></section>
+      {/* 此前是三张等宽卡,每张截图只有 ~350px 宽。源图 1200px,缩了 3.4 倍,
+          里面的中文糊成灰块 —— 这是整站唯一能证明"我们能做出什么"的证据,
+          做成看不清的贴图,比不放更糟。
+          现在改成一大两小:主图约 740px(缩 1.6 倍),两张次图各约 600px(缩 2 倍),
+          文字都能读出来。顺带去掉了本节的小标签,标题本身已经说清楚了。 */}
+      <section id="templates" className="border-y border-border bg-white py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="mb-9 flex flex-wrap items-end justify-between gap-5">
+            <h2 className="text-3xl font-semibold leading-snug">先看成品，再选方向。</h2>
+            <Link href="/showcase" className="public-button-secondary">浏览全部行业 ↗</Link>
+          </div>
+
+          <Link href={`/showcase/${INDUSTRIES[0].slug}`} className="group grid items-center gap-8 lg:grid-cols-[1.6fr_1fr]">
+            <div className="overflow-hidden rounded-xl border border-border bg-surface-2 p-3">
+              <img
+                src={`/showcase/screens/${INDUSTRIES[0].slug}.webp`}
+                alt={`${INDUSTRIES[0].label}示范站的完整首页`}
+                width={1200}
+                height={900}
+                className="aspect-[4/3] w-full rounded-lg object-cover object-top transition-transform motion-safe:group-hover:scale-[1.01]"
+              />
+            </div>
+            <div>
+              <h3 className="text-2xl font-semibold">{INDUSTRIES[0].label} <span aria-hidden>↗</span></h3>
+              <p className="mt-4 text-base leading-8 text-text-soft">{INDUSTRIES[0].description}</p>
+              <p className="mt-5 text-sm text-text-soft">进去可以切换三种风格，也能看手机上的样子。</p>
+            </div>
+          </Link>
+
+          <div className="mt-10 grid gap-8 md:grid-cols-2">
+            {[INDUSTRIES[1], INDUSTRIES[3]].map((d) => (
+              <Link href={`/showcase/${d.slug}`} key={d.slug} className="group">
+                <div className="overflow-hidden rounded-xl border border-border bg-surface-2 p-3">
+                  <img
+                    src={`/showcase/screens/${d.slug}.webp`}
+                    alt={`${d.label}示范站的完整首页`}
+                    width={1200}
+                    height={900}
+                    className="aspect-[4/3] w-full rounded-lg object-cover object-top transition-transform motion-safe:group-hover:scale-[1.01]"
+                    loading="lazy"
+                  />
+                </div>
+                <h3 className="mt-5 text-lg font-semibold">{d.label} <span aria-hidden>↗</span></h3>
+                <p className="mt-2 text-sm leading-7 text-text-soft">{d.description}</p>
+              </Link>
+            ))}
+          </div>
+
+          <p className="mt-10 text-xs text-text-soft">示范品牌和内容用于展示；参考风格生成不等于逐像素复制案例。</p>
+        </div>
+      </section>
       <section id="how" className="mx-auto grid max-w-7xl gap-10 px-6 py-20 md:grid-cols-[0.8fr_1.2fr]"><div><p className="text-sm text-text-soft">不需要从空白页面开始</p><h2 className="mt-4 text-3xl font-semibold leading-relaxed">你了解自己的业务，<br />我们帮你整理成网站。</h2><Link href="/help" className="mt-6 inline-block underline underline-offset-4">第一次建站？查看使用帮助</Link></div><ol className="divide-y divide-border">{[['选一个合适的方向','浏览行业案例，选择你喜欢的结构与视觉风格。'],['填上你的业务内容','告诉 AI 你做什么，检查草稿中的文字、图片和联系方式。'],['预览、确认，再发布','先检查电脑和手机效果。内容保存为草稿，发布后访客才能看到。']].map(([title,desc],i)=><li className="flex gap-5 py-6 first:pt-0" key={title}><span className="mt-1 text-sm text-text-soft">0{i+1}</span><div><h3 className="text-xl font-medium">{title}</h3><p className="mt-3 text-base leading-7 text-text-soft">{desc}</p></div></li>)}</ol></section>
       <section id="contact" className="mx-6 rounded-2xl bg-brand px-6 py-14 text-white sm:mx-auto sm:max-w-7xl sm:px-12"><div className="flex flex-wrap items-center justify-between gap-8"><div><h2 className="text-3xl font-semibold leading-snug">先找到适合你的样子。</h2><p className="mt-4 max-w-xl leading-7 text-white/80">开通采用人工确认。套餐、额度和服务时间确认后再付款，不会自动扣款。</p></div><div className="flex flex-wrap gap-3"><Link href="/signup" className="inline-flex min-h-12 items-center rounded-lg bg-white px-6 font-medium text-brand">免费申请开通 ↗</Link><Link href="/help" className="inline-flex min-h-12 items-center rounded-lg border border-white/40 px-6 font-medium text-white">查看开通方式</Link></div></div></section>
   </MarketingShell>;

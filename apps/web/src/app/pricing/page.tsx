@@ -41,19 +41,42 @@ const FAQ: { q: string; a: string }[] = [
   { q: '以后能在线支付吗？', a: '目前采用人工收款。在线支付在规划中，暂不承诺上线时间。' },
 ];
 
+// 勾号用内联 SVG,不用文本 ✓ —— 文本勾号的粗细和基线跟着当前字体走,
+// 中文回退字体一换就变形,四张卡里会出现粗细不一的勾。项目已有这个写法(见 /partners)。
+function IconCheck() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="rgb(var(--brand))"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="mt-1 shrink-0"
+      aria-hidden
+    >
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
+
 function PriceLine({ plan }: { plan: SitePlanTier }) {
   const price = plan.refPriceRmbMonthly;
   if (price === null) {
-    return <p className="mt-6 text-3xl font-semibold">面议</p>;
+    return <p className="mt-6 text-4xl font-semibold">面议</p>;
   }
   return (
+    // 价格是这张卡上最该被看见的东西,之前 text-4xl 被卡里其它文字淹没。
+    // tabular-nums 让四张卡的数字宽度一致,横向扫一眼不会左右跳。
     <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
-      <span className="text-4xl font-semibold">{RMB(price)}</span>
-      {price > 0 ? <span className="text-text-soft">/ 月</span> : null}
-      <span className="text-xs text-text-soft">参考价</span>
-      {plan.annualDiscount !== null ? (
-        <span className="text-xs text-text-soft">年付 {Math.round(plan.annualDiscount * 10)} 折</span>
-      ) : null}
+      <span className="text-5xl font-semibold tabular-nums tracking-tight">{RMB(price)}</span>
+      {price > 0 ? <span className="text-sm text-text-soft">/ 月</span> : null}
+      <span className="w-full text-xs text-text-soft">
+        参考价
+        {plan.annualDiscount !== null ? `，年付 ${Math.round(plan.annualDiscount * 10)} 折` : ''}
+      </span>
     </p>
   );
 }
@@ -74,10 +97,10 @@ function PlanCard({ plan }: { plan: SitePlanTier }) {
       <h2 className="text-xl font-semibold">{plan.name}</h2>
       <p className="mt-2 text-sm leading-6 text-text-soft">{plan.tagline}</p>
       <PriceLine plan={plan} />
-      <ul className="mt-6 flex-1 space-y-3 text-sm leading-6">
+      <ul className="mt-7 flex-1 space-y-3 border-t border-border pt-6 text-sm leading-6">
         {plan.highlights.map((item) => (
-          <li key={item} className="flex gap-2">
-            <span aria-hidden className="text-brand">✓</span>
+          <li key={item} className="flex gap-2.5">
+            <IconCheck />
             <span>{item}</span>
           </li>
         ))}
@@ -115,8 +138,15 @@ export default function PricingPage() {
               <thead className="bg-surface-2">
                 <tr>
                   <th scope="col" className="px-5 py-4 font-medium text-text-soft">权益</th>
+                  {/* 推荐档整列加底色:四列样式完全一样时,横向扫一行很容易串到隔壁列。 */}
                   {SITE_PLANS.map((plan) => (
-                    <th key={plan.key} scope="col" className="px-5 py-4 font-semibold">{plan.name}</th>
+                    <th
+                      key={plan.key}
+                      scope="col"
+                      className={plan.recommended ? 'bg-brand/[0.07] px-5 py-4 font-semibold' : 'px-5 py-4 font-semibold'}
+                    >
+                      {plan.name}
+                    </th>
                   ))}
                 </tr>
               </thead>
@@ -125,7 +155,12 @@ export default function PricingPage() {
                   <tr key={row.key} className="border-t border-border">
                     <th scope="row" className="px-5 py-4 font-normal text-text-soft">{row.label}</th>
                     {SITE_PLANS.map((plan) => (
-                      <td key={plan.key} className="px-5 py-4 tabular-nums">{entitlementText(PLAN_CATALOG[plan.key].entitlements[row.key])}</td>
+                      <td
+                        key={plan.key}
+                        className={plan.recommended ? 'bg-brand/[0.07] px-5 py-4 tabular-nums' : 'px-5 py-4 tabular-nums'}
+                      >
+                        {entitlementText(PLAN_CATALOG[plan.key].entitlements[row.key])}
+                      </td>
                     ))}
                   </tr>
                 ))}

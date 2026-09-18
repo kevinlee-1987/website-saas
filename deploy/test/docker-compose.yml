@@ -1,0 +1,122 @@
+# 测试环境编排(单机全栈)。与 docker-compose.production.yml 的区别:
+#
+#   · 数据库 / Redis 跑在同一台机器上,不用托管服务。
+#     对象存储直接不装:未配 S3 时 API 回退到本地 uploads/ 并经 /uploads 暴露,
+#     测试机上比多跑一个 MinIO 省内存、少一个零件(但生产必须用真对象存储)。
+#     代价:没有时间点恢复,机器挂了要从备份重建。这是测试机上有意接受的取舍。
+#   · 镜像在本地构建好传过来,这里只引用 tag,不带 build 段 ——
+#     2 核 3.6GB 跑 Next 生产构建大概率 OOM。
+#   · API 以 NODE_ENV=staging 跑:跳过生产硬校验,允许 AI 与邮件走 stub,
+#     这样不需要 Cloudflare / Resend / AI 服务商账号。
+#     **灌初始数据时必须显式用 NODE_ENV=production 跑 seed**,
+#     否则会种下 owner@demo.com / demo1234 这个固定弱口令 OWNER —— 公网机器上就是后门。
+#
+# 真上线要换回 docker-compose.production.yml:那边有生产硬校验兜底。
+
+name: site-builder-test
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # 只绑回环:数据库端口绝不对外,防火墙之外再加一道。
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  migration:
+    image: site-builder-migration:${RELEASE_SHA:?set RELEASE_SHA}
+    env_file: .env.test
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: site-builder-api:${RELEASE_SHA:?set RELEASE_SHA}
+    env_file: .env.test
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:3001"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
+    # 不配 S3 时 StorageService 回退到本地 uploads/,经 API 的 /uploads 静态暴露。
+    # 这里必须是**持久卷**不能是 tmpfs —— 否则容器一重启,租户上传的图全没了。
+    volumes:
+      - uploads:/app/uploads
+    security_opt:
+      - no-new-privileges:true
+
+  web:
+    image: site-builder-web:${RELEASE_SHA:?set RELEASE_SHA}
+    # web 容器也要这些运行时变量:canonical / sitemap / 结构化数据读 APP_PUBLIC_BASE,
+    # 博客读 MARKETING_TENANT_SLUG。生产 compose 里 web 没挂 env_file,那是个缺口。
+    # (NEXT_PUBLIC_API_BASE 是构建期变量,已编进镜像,这里设了也没用。)
+    environment:
+      NODE_ENV: production
+      APP_PUBLIC_BASE: ${APP_PUBLIC_BASE:?set APP_PUBLIC_BASE}
+      MARKETING_TENANT_SLUG: ${MARKETING_TENANT_SLUG:-}
+      MARKETING_TENANT_HOST: ${MARKETING_TENANT_HOST:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3200:3200"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/apps/web/.next/cache
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2-alpine
+    network_mode: host
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    environment:
+      SITE_HOSTS: ${SITE_HOSTS:?set SITE_HOSTS}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    restart: unless-stopped
+
+volumes:
+  uploads:
+  pgdata:
+  redisdata:
+  caddydata:
+  caddyconfig:

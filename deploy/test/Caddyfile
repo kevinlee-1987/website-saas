@@ -1,0 +1,32 @@
+# 测试环境反代。拓扑与仓库归档的部署方案一致:同源反代,免 CORS。
+#
+#   主机名 ──┬── /api/*  ──(剥掉 /api 前缀)──▶ API  127.0.0.1:3001
+#            └── 其余                        ──▶ Web  127.0.0.1:3200
+#
+# 前端用相对路径 NEXT_PUBLIC_API_BASE=/api,浏览器请求与页面同源,不触发跨域。
+#
+# 关于租户子域的证书:
+#   sslip.io 拿不到泛证书(要 DNS-01 验证,它不提供 API),所以每个租户子域都得单签。
+#   一开始我写的是 Caddy 按需签发(on_demand)配一个 /site/tls-check 询问端点 ——
+#   **那个端点在 API 里并不存在**,照那样配的话所有子域都会被拒签。
+#   不加 ask 又等于任何人随便请求一个子域就能触发一次 Let's Encrypt 签发。
+#   所以这里改成显式列出主机名:开通新租户时,把它的子域加进下面 SITE_HOST 那一行
+#   (逗号分隔),再 `docker compose restart caddy`。测试机租户数不多,够用。
+#   真上线换真实域名时走泛证书 + DNS-01,不再需要逐个列。
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_HOSTS} {
+	encode zstd gzip
+
+	# API 路由是裸路径(/auth /admin /site /platform),所以要剥掉 /api 前缀。
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:3001
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:3200
+	}
+}

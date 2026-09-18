@@ -88,6 +88,8 @@ services:
       APP_PUBLIC_BASE: ${APP_PUBLIC_BASE:?set APP_PUBLIC_BASE}
       MARKETING_TENANT_SLUG: ${MARKETING_TENANT_SLUG:-}
       MARKETING_TENANT_HOST: ${MARKETING_TENANT_HOST:-}
+      # 未上线前整站禁收录(robots.txt + 页面级 noindex)。正式上线改为 1。
+      SITE_INDEXABLE: ${SITE_INDEXABLE:-0}
     depends_on:
       api:
         condition: service_healthy

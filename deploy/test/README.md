@@ -45,6 +45,19 @@ ssh web-site '/opt/site-builder/gen-env.sh <SHA> 43.161.195.248.sslip.io kevin@k
 ssh web-site 'cd /opt/site-builder && gunzip -c site-builder.tar.gz | docker load && docker compose up -d'
 ```
 
+## 传镜像时的坑
+
+`scp` 传 300MB 级的包会被中断且**不报错**:文件大小看着差不多,`docker load`
+才报 `invalid compressed data` / `short read`。2026-09-18 踩到一次,服务器上少了 52KB。
+**传完必须比对 md5,不要只看文件大小**:
+
+```bash
+md5sum site-builder.tar.gz                      # 本地
+ssh web-site 'md5sum /opt/site-builder/site-builder.tar.gz'   # 服务器
+```
+
+上行带宽有限时 300MB 要传十几分钟,等它真的结束再 `docker load`。
+
 ## 换成真实域名时
 
 1. 域名 A 记录指向 `43.161.195.248`。
@@ -53,6 +66,15 @@ ssh web-site 'cd /opt/site-builder && gunzip -c site-builder.tar.gz | docker loa
    其余(canonical / sitemap / 结构化数据)读运行时的 `APP_PUBLIC_BASE`,不用重建。
 4. 租户子域要逐个加进 `.env` 的 `SITE_HOSTS`(逗号分隔)后 `docker compose restart caddy`;
    真实域名可以改用泛证书 + DNS-01,就不必逐个列了。
+5. **域名商那边要加泛解析**:主机名 `*`、类型 A、指向服务器 IP。
+   这个产品按子域名分租户,没有泛解析则 `<租户>.域名` 全部解析不到。
+
+## 关于收录
+
+`SITE_INDEXABLE` 默认 `0`:robots.txt 整站 Disallow + 页面级 meta noindex 双保险。
+测试部署跑在正式域名上,内容却是半成品(法律页草稿、Demo 链接占位、AI 走 stub),
+这时被收录,真上线要处理重复内容和留在索引里的草稿条款。
+**正式上线时改为 `1` 并重启 web。**
 
 ## 真上线前还缺的
 

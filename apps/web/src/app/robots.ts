@@ -13,6 +13,15 @@ export const dynamic = 'force-dynamic';
 export default async function robots(): Promise<MetadataRoute.Robots> {
   if (!(await isMarketingRootRequest())) notFound();
   const base = await canonicalBase();
+
+  // 未正式上线的部署(测试机、预发布)必须整站禁收录:
+  // 它跑在正式域名上,内容却是半成品 —— 法律页还是草稿、Demo 链接是占位、
+  // AI 走 stub。这时被收录,等真上线要处理重复内容和留在索引里的草稿条款。
+  // 正式上线时把 SITE_INDEXABLE 设为 1,只改一行配置。
+  if (process.env.SITE_INDEXABLE?.trim() !== '1') {
+    return { rules: [{ userAgent: '*', disallow: '/' }] };
+  }
+
   return {
     rules: [
       {

@@ -30,6 +30,11 @@ export const metadata: Metadata = {
   description:
     "从行业样式开始，用 AI 把你的业务整理成一个能对外接询盘的工厂网站。人工确认开通，不绑卡，不自动扣款。",
   applicationName: "Site Builder Studio",
+  // robots.txt 只拦抓取,拦不住「已知 URL 被直接收录」。未上线的部署再加一道页面级
+  // noindex,与 robots.ts 用同一个开关。正式上线设 SITE_INDEXABLE=1 两处一起放开。
+  ...(process.env.SITE_INDEXABLE?.trim() === "1"
+    ? {}
+    : { robots: { index: false, follow: false } }),
   openGraph: {
     type: "website",
     siteName: "Site Builder Studio",

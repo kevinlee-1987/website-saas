@@ -22,6 +22,11 @@ RUN npx prisma generate && npm run build:api
 FROM dependencies AS migration
 ENV NODE_ENV=production
 COPY prisma ./prisma
+# seed.ts 直接 import '../contracts/plans' 的 **源码**(tsx 现编,见 seed.ts 顶部注释),
+# 所以这一层必须带 contracts 源码。少了它 `prisma db seed` 会以
+# `Cannot find module '../contracts/plans'` 失败 —— 而 runbook 把灌初始数据
+# 写成生产必做步骤,等于那一步根本没有镜像能执行。2026-09-18 实机部署时踩到。
+COPY contracts ./contracts
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 CMD ["npx", "prisma", "migrate", "deploy"]
 

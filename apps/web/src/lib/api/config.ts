@@ -1,6 +1,17 @@
 // Central config for the API client layer. Mock vs real is decided here ONLY.
+//
+// 同源反代方案下 NEXT_PUBLIC_API_BASE 是相对路径 `/api`,浏览器用没问题,
+// **服务端渲染时却拼不出绝对 URL** —— Node 的 fetch 会直接抛,页面静默退化成空状态。
+// (2026-09-19 上线后博客一直是「即将上线」,根因就是这个;归档部署文档推荐的
+//  `/api` 配置对 SSR 从来就不成立。)
+//
+// 所以服务端走容器内网地址 API_INTERNAL_BASE(如 http://api:3001):
+// 既解决相对路径问题,又不用绕一圈出去再经 TLS 回来。浏览器仍走相对路径,免跨域。
+const PUBLIC_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
+const INTERNAL_BASE = process.env.API_INTERNAL_BASE?.trim();
+
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3001";
+  typeof window === "undefined" && INTERNAL_BASE ? INTERNAL_BASE : PUBLIC_BASE;
 
 // MediaAsset.url from the real backend is relative (e.g. "/uploads/…"), served by
 // the API origin — NOT the web app. Prefix relative paths with API_BASE so <img>

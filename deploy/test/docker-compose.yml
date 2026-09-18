@@ -90,6 +90,9 @@ services:
       MARKETING_TENANT_HOST: ${MARKETING_TENANT_HOST:-}
       # 未上线前整站禁收录(robots.txt + 页面级 noindex)。正式上线改为 1。
       SITE_INDEXABLE: ${SITE_INDEXABLE:-0}
+      # 服务端渲染取数走容器内网。浏览器仍用构建期编进去的相对路径 /api(同源免跨域),
+      # 但相对路径在服务端拼不出绝对 URL,不给这个变量博客等 SSR 页面会静默空掉。
+      API_INTERNAL_BASE: http://api:3001
     depends_on:
       api:
         condition: service_healthy
